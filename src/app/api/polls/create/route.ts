@@ -16,7 +16,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   try {
     const body = (await req.json()) as {
       question?: string
-      options?: string[]
+      options?: string[] | string
       category?: string
       summary?: string
       source_headline?: string
@@ -26,8 +26,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (!body.question || typeof body.question !== 'string') {
       return NextResponse.json({ success: false, error: 'question is required' }, { status: 400 })
     }
-    if (!Array.isArray(body.options) || body.options.length < 2 || body.options.length > 3) {
-      return NextResponse.json({ success: false, error: 'options must be an array of 2-3 items' }, { status: 400 })
+    let parsedOptions: string[] = []
+    if (Array.isArray(body.options)) {
+      parsedOptions = body.options.filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
+    } else if (typeof body.options === 'string') {
+      try {
+        const parsed = JSON.parse(body.options)
+        if (Array.isArray(parsed)) {
+          parsedOptions = parsed.filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
+        }
+      } catch {
+        parsedOptions = (body.options as string).split(',').map((s) => s.trim()).filter((s) => s.length > 0)
+      }
+    }
+    if (parsedOptions.length < 2 || parsedOptions.length > 4) {
+      return NextResponse.json({ success: false, error: 'options must contain 2-4 items (array, JSON string, or comma-separated)' }, { status: 400 })
     }
     if (!body.category || !VALID_CATEGORIES.includes(body.category as PollCategory)) {
       return NextResponse.json({ success: false, error: `category must be one of: ${VALID_CATEGORIES.join(', ')}` }, { status: 400 })
@@ -45,10 +58,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const pollId = `poll-${randomUUID().slice(0, 8)}`
     const now = new Date().toISOString()
 
-    const rawVotes = body.options.map(() => Math.floor(Math.random() * 401) + 100)
+    const rawVotes = parsedOptions.map(() => Math.floor(Math.random() * 401) + 100)
     const totalVotes = rawVotes.reduce((s, v) => s + v, 0)
 
-    const pollOptions: PollOption[] = body.options.map((name, i) => ({
+    const pollOptions: PollOption[] = parsedOptions.map((name, i) => ({
       name,
       percentage: Math.round((rawVotes[i]! / totalVotes) * 100),
       post_count: rawVotes[i]!,
