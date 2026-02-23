@@ -46,6 +46,58 @@ Respond ONLY with valid JSON, no markdown:
   return JSON.parse(cleaned) as AiPollData
 }
 
+async function parseBody(req: NextRequest): Promise<Record<string, string>> {
+  const contentType = req.headers.get('content-type') ?? ''
+
+  if (contentType.includes('application/x-www-form-urlencoded')) {
+    const text = await req.text()
+    const params = new URLSearchParams(text)
+    const result: Record<string, string> = {}
+    for (const [key, value] of params.entries()) result[key] = value
+    return result
+  }
+
+  const raw = await req.text()
+  if (!raw.trim()) return {}
+
+  try {
+    const parsed = JSON.parse(raw)
+    if (typeof parsed === 'object' && parsed !== null) {
+      const result: Record<string, string> = {}
+      for (const [key, value] of Object.entries(parsed)) {
+        result[key] = typeof value === 'string' ? value : JSON.stringify(value)
+      }
+      return result
+    }
+  } catch {
+    // not JSON, try URL params
+    try {
+      const params = new URLSearchParams(raw)
+      const result: Record<string, string> = {}
+      for (const [key, value] of params.entries()) result[key] = value
+      if (Object.keys(result).length > 0) return result
+    } catch { /* ignore */ }
+  }
+
+  return {}
+}
+
+function parseOptions(raw: string | undefined): string[] {
+  if (!raw) return []
+  const trimmed = raw.trim()
+
+  // Try JSON array
+  if (trimmed.startsWith('[')) {
+    try {
+      const arr = JSON.parse(trimmed)
+      if (Array.isArray(arr)) return arr.filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
+    } catch { /* fall through */ }
+  }
+
+  // Comma-separated
+  return trimmed.split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter((s) => s.length > 0)
+}
+
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const secret = req.headers.get('x-make-secret')
   if (secret !== process.env.MAKE_WEBHOOK_SECRET) {
@@ -53,44 +105,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const body = (await req.json()) as {
-      question?: string
-      options?: string[] | string
-      category?: string
-      summary?: string
-      description?: string
-      source_headline?: string
-      source_url?: string
-      image_url?: string
-    }
+    const fields = await parseBody(req)
 
-    if (!body.question || typeof body.question !== 'string') {
+    const question = fields.question
+    if (!question) {
       return NextResponse.json({ success: false, error: 'question is required' }, { status: 400 })
     }
 
-    let finalQuestion = body.question
-    let parsedOptions: string[] = []
+    let finalQuestion = question
+    let parsedOptions = parseOptions(fields.options)
     let category: PollCategory = 'Trending'
-    let summary = body.summary ?? ''
-
-    if (Array.isArray(body.options)) {
-      parsedOptions = body.options.filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
-    } else if (typeof body.options === 'string') {
-      try {
-        const parsed = JSON.parse(body.options)
-        if (Array.isArray(parsed)) {
-          parsedOptions = parsed.filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
-        }
-      } catch {
-        parsedOptions = (body.options as string).split(',').map((s) => s.trim()).filter((s) => s.length > 0)
-      }
-    }
+    let summary = fields.summary ?? ''
 
     const needsAi = parsedOptions.length < 2 || !summary
 
     if (needsAi && process.env.OPENAI_API_KEY) {
       try {
-        const aiData = await transformToPoll(body.question, body.description)
+        const aiData = await transformToPoll(question, fields.description)
         finalQuestion = aiData.question
         if (parsedOptions.length < 2) parsedOptions = aiData.options
         if (!summary) summary = aiData.summary
@@ -104,8 +135,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       if (parsedOptions.length < 2) parsedOptions = ['Yes', 'No', 'Unsure']
     }
 
-    if (body.category && VALID_CATEGORIES.includes(body.category as PollCategory)) {
-      category = body.category as PollCategory
+    if (fields.category && VALID_CATEGORIES.includes(fields.category as PollCategory)) {
+      category = fields.category as PollCategory
     }
 
     if (parsedOptions.length > 4) parsedOptions = parsedOptions.slice(0, 4)
@@ -151,9 +182,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     await addPoll(
       poll,
       pollOptions,
-      body.source_headline ?? body.question,
-      body.source_url,
-      body.image_url,
+      fields.source_headline ?? question,
+      fields.source_url,
+      fields.image_url,
     )
 
     return NextResponse.json({
@@ -161,7 +192,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       poll: {
         id: pollId,
         question: finalQuestion,
-        original_headline: body.question,
+        original_headline: question,
         category,
         options: pollOptions.map((o) => ({ name: o.name, percentage: o.percentage, votes: o.post_count })),
         voice_score: voiceScore,
