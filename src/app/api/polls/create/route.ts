@@ -40,13 +40,16 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         parsedOptions = (body.options as string).split(',').map((s) => s.trim()).filter((s) => s.length > 0)
       }
     }
-    if (parsedOptions.length < 2 || parsedOptions.length > 4) {
-      return NextResponse.json({ success: false, error: 'options must contain 2-4 items (array, JSON string, or comma-separated)' }, { status: 400 })
+    if (parsedOptions.length < 2) {
+      parsedOptions = ['Yes', 'No', 'Unsure']
+    }
+    if (parsedOptions.length > 4) {
+      parsedOptions = parsedOptions.slice(0, 4)
     }
 
-    if (!body.category || !VALID_CATEGORIES.includes(body.category as PollCategory)) {
-      return NextResponse.json({ success: false, error: `category must be one of: ${VALID_CATEGORIES.join(', ')}` }, { status: 400 })
-    }
+    const category = (body.category && VALID_CATEGORIES.includes(body.category as PollCategory))
+      ? body.category as PollCategory
+      : 'Trending'
 
     const pollId = `poll-${randomUUID().slice(0, 8)}`
     const now = new Date().toISOString()
@@ -80,7 +83,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       tier_required: 'free',
       sources: ['x', 'reddit'],
       languages: ['en'],
-      category: body.category as PollCategory,
+      category,
       community_summary: body.summary ?? '',
       created_at: now,
       updated_at: now,
@@ -93,7 +96,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       poll: {
         id: pollId,
         question: body.question,
-        category: body.category,
+        category,
         options: pollOptions.map((o) => ({ name: o.name, percentage: o.percentage, votes: o.post_count })),
         voice_score: voiceScore,
         source: 'ai_generated',
