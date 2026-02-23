@@ -1,6 +1,9 @@
-import { SEED_POLLS, SEED_OPTIONS } from '@/lib/seed'
+import { getAllPolls, getAllOptions } from '@/lib/poll-store'
 import { HomeClient } from './client'
 
-export default function HomePage(): React.ReactElement {
-  return <HomeClient polls={SEED_POLLS} options={SEED_OPTIONS} userTier="free" />
+export const dynamic = 'force-dynamic'
+
+export default async function HomePage(): Promise<React.ReactElement> {
+  const [polls, options] = await Promise.all([getAllPolls(), getAllOptions()])
+  return <HomeClient polls={polls} options={options} userTier="free" />
 }

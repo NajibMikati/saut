@@ -40,7 +40,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     const incoming = tokenize(body.question)
-    const existing = getAllQuestions()
+    const existing = await getAllQuestions()
 
     let isDuplicate = false
     let bestScore = 0

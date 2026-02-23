@@ -26,6 +26,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (!body.question || typeof body.question !== 'string') {
       return NextResponse.json({ success: false, error: 'question is required' }, { status: 400 })
     }
+
     let parsedOptions: string[] = []
     if (Array.isArray(body.options)) {
       parsedOptions = body.options.filter((o): o is string => typeof o === 'string' && o.trim().length > 0)
@@ -42,17 +43,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (parsedOptions.length < 2 || parsedOptions.length > 4) {
       return NextResponse.json({ success: false, error: 'options must contain 2-4 items (array, JSON string, or comma-separated)' }, { status: 400 })
     }
+
     if (!body.category || !VALID_CATEGORIES.includes(body.category as PollCategory)) {
       return NextResponse.json({ success: false, error: `category must be one of: ${VALID_CATEGORIES.join(', ')}` }, { status: 400 })
-    }
-    if (!body.summary || typeof body.summary !== 'string') {
-      return NextResponse.json({ success: false, error: 'summary is required' }, { status: 400 })
-    }
-    if (!body.source_headline || typeof body.source_headline !== 'string') {
-      return NextResponse.json({ success: false, error: 'source_headline is required' }, { status: 400 })
-    }
-    if (!body.source_url || typeof body.source_url !== 'string') {
-      return NextResponse.json({ success: false, error: 'source_url is required' }, { status: 400 })
     }
 
     const pollId = `poll-${randomUUID().slice(0, 8)}`
@@ -88,12 +81,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       sources: ['x', 'reddit'],
       languages: ['en'],
       category: body.category as PollCategory,
-      community_summary: body.summary,
+      community_summary: body.summary ?? '',
       created_at: now,
       updated_at: now,
     }
 
-    addPoll(poll, pollOptions)
+    await addPoll(poll, pollOptions, body.source_headline, body.source_url)
 
     return NextResponse.json({
       success: true,
@@ -107,7 +100,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         created_at: now,
       },
     }, { status: 201 })
-  } catch {
-    return NextResponse.json({ success: false, error: 'Invalid JSON body' }, { status: 400 })
+  } catch (err) {
+    const message = err instanceof Error ? err.message : 'Invalid request'
+    return NextResponse.json({ success: false, error: message }, { status: 400 })
   }
 }

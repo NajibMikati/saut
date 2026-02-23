@@ -34,7 +34,7 @@ export async function GET(): Promise<NextResponse> {
     "Is AI replacing jobs too fast?",
   ]
 
-  const existing = getAllQuestions()
+  const existing = await getAllQuestions()
 
   const results = testCases.map((question) => {
     const incoming = tokenize(question)

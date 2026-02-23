@@ -1,26 +1,166 @@
-import type { Poll, PollOption } from '@/types'
-import { SEED_POLLS, SEED_OPTIONS } from './seed'
+import type { Poll, PollOption, PollCategory } from '@/types'
+import { createServiceClient } from './supabase/server'
 
-const polls: Poll[] = [...SEED_POLLS]
-const options: Record<string, PollOption[]> = { ...SEED_OPTIONS }
-
-export function getAllPolls(): Poll[] {
-  return polls
+interface DbPoll {
+  id: string
+  topic: string
+  status: string
+  is_live: boolean
+  created_by: string
+  tier_required: string
+  sources: string[]
+  languages: string[]
+  category: string
+  community_summary: string
+  source_headline: string | null
+  source_url: string | null
+  created_at: string
+  updated_at: string
 }
 
-export function getAllOptions(): Record<string, PollOption[]> {
-  return options
+interface DbOption {
+  id: number
+  poll_id: string
+  name: string
+  percentage: number
+  post_count: number
+  delta_24h: number
+  keywords: string[]
+  sentiment_score: number
 }
 
-export function addPoll(poll: Poll, pollOptions: PollOption[]): void {
-  polls.push(poll)
-  options[poll.id] = pollOptions
+function dbPollToApp(row: DbPoll): Poll {
+  return {
+    id: row.id,
+    topic: row.topic,
+    status: row.status as Poll['status'],
+    is_live: row.is_live,
+    created_by: row.created_by,
+    tier_required: row.tier_required as Poll['tier_required'],
+    sources: row.sources as Poll['sources'],
+    languages: row.languages,
+    category: row.category as PollCategory,
+    community_summary: row.community_summary,
+    created_at: row.created_at,
+    updated_at: row.updated_at,
+  }
 }
 
-export function getPollById(id: string): Poll | undefined {
-  return polls.find((p) => p.id === id)
+function dbOptionToApp(row: DbOption): PollOption {
+  return {
+    name: row.name,
+    percentage: row.percentage,
+    post_count: row.post_count,
+    delta_24h: row.delta_24h,
+    keywords: row.keywords,
+    top_posts: [],
+    sentiment_score: row.sentiment_score,
+  }
 }
 
-export function getAllQuestions(): string[] {
-  return polls.map((p) => p.topic)
+export async function getAllPolls(): Promise<Poll[]> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('polls')
+    .select('*')
+    .order('created_at', { ascending: false })
+
+  if (error) throw new Error(`Failed to fetch polls: ${error.message}`)
+  return (data as DbPoll[]).map(dbPollToApp)
+}
+
+export async function getAllOptions(): Promise<Record<string, PollOption[]>> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_options')
+    .select('*')
+
+  if (error) throw new Error(`Failed to fetch options: ${error.message}`)
+
+  const grouped: Record<string, PollOption[]> = {}
+  for (const row of data as DbOption[]) {
+    if (!grouped[row.poll_id]) grouped[row.poll_id] = []
+    grouped[row.poll_id]!.push(dbOptionToApp(row))
+  }
+  return grouped
+}
+
+export async function getPollById(id: string): Promise<Poll | null> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('polls')
+    .select('*')
+    .eq('id', id)
+    .single()
+
+  if (error || !data) return null
+  return dbPollToApp(data as DbPoll)
+}
+
+export async function getOptionsByPollId(pollId: string): Promise<PollOption[]> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_options')
+    .select('*')
+    .eq('poll_id', pollId)
+
+  if (error) return []
+  return (data as DbOption[]).map(dbOptionToApp)
+}
+
+export async function addPoll(poll: Poll, pollOptions: PollOption[], sourceHeadline?: string, sourceUrl?: string): Promise<void> {
+  const supabase = createServiceClient()
+
+  const { error: pollError } = await supabase.from('polls').insert({
+    id: poll.id,
+    topic: poll.topic,
+    status: poll.status,
+    is_live: poll.is_live,
+    created_by: poll.created_by,
+    tier_required: poll.tier_required,
+    sources: poll.sources,
+    languages: poll.languages,
+    category: poll.category,
+    community_summary: poll.community_summary,
+    source_headline: sourceHeadline ?? null,
+    source_url: sourceUrl ?? null,
+    created_at: poll.created_at,
+    updated_at: poll.updated_at,
+  })
+
+  if (pollError) throw new Error(`Failed to insert poll: ${pollError.message}`)
+
+  const optionRows = pollOptions.map((o) => ({
+    poll_id: poll.id,
+    name: o.name,
+    percentage: o.percentage,
+    post_count: o.post_count,
+    delta_24h: o.delta_24h,
+    keywords: o.keywords,
+    sentiment_score: o.sentiment_score,
+  }))
+
+  const { error: optError } = await supabase.from('poll_options').insert(optionRows)
+  if (optError) throw new Error(`Failed to insert options: ${optError.message}`)
+}
+
+export async function getAllQuestions(): Promise<string[]> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('polls')
+    .select('topic')
+
+  if (error) return []
+  return (data as { topic: string }[]).map((r) => r.topic)
+}
+
+export async function getRelatedPolls(currentId: string, count = 3): Promise<Poll[]> {
+  const current = await getPollById(currentId)
+  const all = await getAllPolls()
+
+  if (!current) return all.slice(0, count)
+
+  const sameCategory = all.filter((p) => p.id !== currentId && p.category === current.category)
+  const others = all.filter((p) => p.id !== currentId && p.category !== current.category)
+  return [...sameCategory, ...others].slice(0, count)
 }
