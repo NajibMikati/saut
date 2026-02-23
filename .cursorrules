@@ -1,0 +1,875 @@
+# ============================================================================
+# SAUT — AI-Powered Social Polling Platform
+# Cursor System Prompt / .cursorrules
+# ============================================================================
+# Tagline: "Turn any social conversation into a live poll."
+# Stack: Next.js 15 · Supabase · Clerk · Recharts · Framer Motion · Stripe
+# ============================================================================
+
+# -----------------------------------------------------------------------------
+# 1. PROJECT OVERVIEW
+# -----------------------------------------------------------------------------
+# SAUT ingests public posts from Reddit, X (Twitter), and YouTube.
+# AI (Qwen3 + Claude) auto-detects questions being debated, extracts 3–6 poll
+# options, assigns each post a position, and calculates % support per option.
+# The output is "Dynamic Polls" — live data cards that update hourly.
+# Think: Kalshi UI but for public opinion instead of betting markets.
+
+# -----------------------------------------------------------------------------
+# 2. TECH STACK (strict — do not introduce alternatives)
+# -----------------------------------------------------------------------------
+# Framework:        Next.js 15 (App Router, TypeScript, React Server Components)
+# Database:         Supabase (Postgres + Realtime + Row Level Security)
+# Auth:             Clerk (@clerk/nextjs) — user identity, roles, session
+# Charts:           Recharts (PieChart, LineChart, BarChart, Sparkline)
+# Animation:        Framer Motion (layout animations, stagger, presence)
+# Styling:          Tailwind CSS v4 (dark theme default, mobile-first)
+# Payments:         Stripe (Checkout, Customer Portal, Webhooks)
+# Deployment:       Vercel (Edge Functions, ISR, Middleware)
+# Real-time:        Pusher (WebSocket live poll updates)
+# Client Fetching:  SWR (stale-while-revalidate with Supabase)
+# AI:               Qwen3 (option extraction) + Claude (classification/summary)
+
+# Do NOT add: Prisma, Drizzle, NextAuth, Chart.js, Socket.IO, Redux, Zustand,
+# or any ORM/auth/chart/state library not listed above.
+
+# -----------------------------------------------------------------------------
+# 3. DIRECTORY STRUCTURE
+# -----------------------------------------------------------------------------
+# Follow this layout exactly. All new files must slot into this tree.
+#
+# saut/
+# ├── src/
+# │   ├── app/                          # Next.js App Router
+# │   │   ├── layout.tsx                # Root layout (ClerkProvider, ThemeProvider, dark default)
+# │   │   ├── page.tsx                  # Landing page: hero + example cards + pricing
+# │   │   ├── dashboard/
+# │   │   │   └── page.tsx              # Main Kalshi-style card grid (authenticated)
+# │   │   ├── poll/
+# │   │   │   └── [id]/
+# │   │   │       └── page.tsx          # Full expanded poll page
+# │   │   ├── create/
+# │   │   │   └── page.tsx              # Create new poll (topic input + settings)
+# │   │   ├── account/
+# │   │   │   └── page.tsx              # Subscription + usage management
+# │   │   ├── api/
+# │   │   │   ├── polls/
+# │   │   │   │   └── route.ts          # REST API — Pro only
+# │   │   │   ├── webhooks/
+# │   │   │   │   ├── stripe/
+# │   │   │   │   │   └── route.ts      # Stripe webhook handler
+# │   │   │   │   └── clerk/
+# │   │   │   │       └── route.ts      # Clerk webhook handler
+# │   │   │   ├── ingest/
+# │   │   │   │   └── route.ts          # AI ingestion pipeline trigger
+# │   │   │   └── export/
+# │   │   │       └── route.ts          # CSV/JSON/PNG export — Pro only
+# │   │   └── globals.css               # Tailwind base + custom vars
+# │   │
+# │   ├── components/
+# │   │   ├── ui/                       # Primitives (Button, Badge, Card, Overlay, Modal)
+# │   │   ├── polls/                    # Poll-specific components
+# │   │   │   ├── PollCard.tsx          # Compact card (dashboard grid)
+# │   │   │   ├── PollCardExpanded.tsx  # Full-page expanded view
+# │   │   │   ├── PollPieChart.tsx      # Recharts PieChart wrapper
+# │   │   │   ├── PollLineChart.tsx     # 30-day trend line chart
+# │   │   │   ├── PollBarChart.tsx      # Platform breakdown bar chart
+# │   │   │   ├── PollSparkline.tsx     # Compact 3-day sparkline
+# │   │   │   ├── PollKeywords.tsx      # Keyword tag chips per option
+# │   │   │   ├── PollQuoteCard.tsx     # Expandable viral post quote
+# │   │   │   ├── PollSourceBadges.tsx  # Reddit/X/YouTube icon badges
+# │   │   │   ├── PollGeoBreakdown.tsx  # Geographic breakdown (Pro)
+# │   │   │   ├── PollSentiment.tsx     # Sentiment intensity gauge (Pro)
+# │   │   │   └── PollShareButton.tsx   # Share (watermark logic)
+# │   │   ├── layout/                   # Header, Sidebar, Footer, MobileNav
+# │   │   ├── landing/                  # Hero, FeatureGrid, PricingTable, ExampleCards
+# │   │   └── gates/                    # Tier gating components
+# │   │       ├── ProGate.tsx           # Blur overlay + upgrade CTA for Pro features
+# │   │       └── FeatureFlag.tsx       # Conditional render by tier
+# │   │
+# │   ├── lib/
+# │   │   ├── supabase/
+# │   │   │   ├── client.ts             # Browser Supabase client (with Clerk token)
+# │   │   │   ├── server.ts             # Server Supabase client (cookies-based)
+# │   │   │   ├── admin.ts              # Service-role client (webhooks, cron)
+# │   │   │   └── types.ts              # Generated DB types (supabase gen types)
+# │   │   ├── stripe/
+# │   │   │   ├── client.ts             # Stripe instance
+# │   │   │   ├── plans.ts              # Plan ID constants + helpers
+# │   │   │   └── webhooks.ts           # Webhook verification + handlers
+# │   │   ├── pusher/
+# │   │   │   ├── server.ts             # Pusher server instance
+# │   │   │   └── client.ts             # Pusher client subscribe helpers
+# │   │   ├── ai/
+# │   │   │   ├── pipeline.ts           # Orchestrator: ingest → classify → calculate
+# │   │   │   ├── qwen.ts              # Qwen3 option extraction
+# │   │   │   └── claude.ts            # Claude classification/summary
+# │   │   ├── api/
+# │   │   │   └── middleware.ts         # API route auth + tier gating
+# │   │   ├── constants.ts              # App-wide constants (colors, tiers, limits)
+# │   │   ├── utils.ts                  # Shared utilities (cn, formatters, etc.)
+# │   │   └── hooks/
+# │   │       ├── usePoll.ts            # SWR hook: single poll data
+# │   │       ├── usePolls.ts           # SWR hook: poll list with search
+# │   │       ├── useTier.ts            # Current user tier from Clerk metadata
+# │   │       ├── usePusher.ts          # Real-time poll update subscription
+# │   │       └── useSearchLimit.ts     # Track free-tier 10 searches/day
+# │   │
+# │   ├── types/
+# │   │   ├── poll.ts                   # Poll, PollResult, PollSource, PollTrend
+# │   │   ├── user.ts                   # User, Tier, SubscriptionStatus
+# │   │   └── api.ts                    # API request/response shapes
+# │   │
+# │   └── middleware.ts                 # Next.js middleware (Clerk auth + route protection)
+# │
+# ├── supabase/
+# │   └── migrations/                   # SQL migration files
+# ├── public/                           # Static assets, OG images
+# ├── .env.local                        # Environment variables (never commit)
+# ├── tailwind.config.ts
+# ├── next.config.ts
+# └── tsconfig.json
+
+# -----------------------------------------------------------------------------
+# 4. DATABASE SCHEMA (Supabase Postgres)
+# -----------------------------------------------------------------------------
+# Generate these via Supabase migrations. Always use Row Level Security (RLS).
+#
+# TABLE: polls
+#   id              UUID        PK DEFAULT gen_random_uuid()
+#   topic           TEXT        NOT NULL
+#   status          TEXT        NOT NULL DEFAULT 'active'  CHECK (status IN ('active','expired'))
+#   created_by      TEXT        REFERENCES users(clerk_id)
+#   tier_required   TEXT        NOT NULL DEFAULT 'free'    CHECK (tier_required IN ('free','pro','enterprise'))
+#   created_at      TIMESTAMPTZ DEFAULT now()
+#   updated_at      TIMESTAMPTZ DEFAULT now()
+#
+# TABLE: poll_results
+#   id              UUID        PK DEFAULT gen_random_uuid()
+#   poll_id         UUID        REFERENCES polls(id) ON DELETE CASCADE
+#   option_name     TEXT        NOT NULL
+#   percentage      NUMERIC(5,2) NOT NULL DEFAULT 0
+#   post_count      INTEGER     NOT NULL DEFAULT 0
+#   delta_24h       NUMERIC(5,2) DEFAULT 0
+#   updated_at      TIMESTAMPTZ DEFAULT now()
+#
+# TABLE: poll_sources
+#   id              UUID        PK DEFAULT gen_random_uuid()
+#   poll_id         UUID        REFERENCES polls(id) ON DELETE CASCADE
+#   platform        TEXT        NOT NULL CHECK (platform IN ('reddit','x','youtube'))
+#   post_id         TEXT        NOT NULL
+#   post_text       TEXT        NOT NULL
+#   author          TEXT
+#   engagement      INTEGER     DEFAULT 0
+#   option_assigned TEXT
+#   language        TEXT        DEFAULT 'en'
+#   created_at      TIMESTAMPTZ DEFAULT now()
+#
+# TABLE: poll_trends
+#   id              UUID        PK DEFAULT gen_random_uuid()
+#   poll_id         UUID        REFERENCES polls(id) ON DELETE CASCADE
+#   option_name     TEXT        NOT NULL
+#   percentage      NUMERIC(5,2) NOT NULL
+#   snapshot_at     TIMESTAMPTZ DEFAULT now()
+#
+# TABLE: keywords
+#   id              UUID        PK DEFAULT gen_random_uuid()
+#   poll_id         UUID        REFERENCES polls(id) ON DELETE CASCADE
+#   option_name     TEXT        NOT NULL
+#   keyword         TEXT        NOT NULL
+#   weight          NUMERIC(5,2) DEFAULT 0
+#
+# TABLE: users
+#   id              UUID        PK DEFAULT gen_random_uuid()
+#   clerk_id        TEXT        UNIQUE NOT NULL
+#   tier            TEXT        NOT NULL DEFAULT 'free' CHECK (tier IN ('free','pro','enterprise'))
+#   polls_today     INTEGER     DEFAULT 0
+#   created_at      TIMESTAMPTZ DEFAULT now()
+#
+# RLS POLICIES:
+# - polls: SELECT for all authenticated; INSERT/UPDATE for owner or admin
+# - poll_results, poll_trends: SELECT for all; INSERT/UPDATE service_role only
+# - poll_sources: SELECT for pro/enterprise users + service_role; INSERT service_role only
+# - users: SELECT/UPDATE own row only (clerk_id = auth.jwt()->>'sub')
+
+# -----------------------------------------------------------------------------
+# 5. TYPESCRIPT RULES (STRICT)
+# -----------------------------------------------------------------------------
+# tsconfig.json must include:
+#   "strict": true,
+#   "noUncheckedIndexedAccess": true,
+#   "forceConsistentCasingInFileNames": true
+#
+# Mandatory rules:
+# - NEVER use `any`. Use `unknown` + type narrowing or explicit interfaces.
+# - NEVER use `as` type assertions unless casting Supabase query results
+#   to generated types AND add a comment: // Safe: matches DB schema
+# - ALWAYS define return types on exported functions.
+# - ALWAYS use `interface` for object shapes, `type` for unions/intersections.
+# - ALL component props must have a dedicated Props interface.
+# - ALWAYS destructure props in function signature.
+# - Use `satisfies` for type-safe object literals.
+# - Prefer `const` assertions for literal objects.
+# - Enums are BANNED. Use `as const` objects + type extraction:
+#
+#   const TIER = { FREE: 'free', PRO: 'pro', ENTERPRISE: 'enterprise' } as const;
+#   type Tier = (typeof TIER)[keyof typeof TIER];
+#
+# - ALL Supabase queries must use generated types from `lib/supabase/types.ts`.
+# - Run `supabase gen types typescript` after every migration.
+
+# -----------------------------------------------------------------------------
+# 6. NEXT.JS & REACT PATTERNS
+# -----------------------------------------------------------------------------
+# Server Components by default. Add "use client" ONLY when you need:
+#   - useState, useEffect, useRef, or other React hooks
+#   - Browser APIs (window, document, localStorage)
+#   - Event handlers (onClick, onChange, etc.)
+#   - Recharts components (they require client-side rendering)
+#   - Framer Motion components
+#   - Clerk hooks (useUser, useAuth)
+#   - SWR hooks
+#
+# Data fetching hierarchy:
+#   1. Server Components with direct Supabase queries (preferred)
+#   2. Route Handlers (API routes) for mutations and webhooks
+#   3. SWR hooks for client-side real-time/polling data
+#   4. Pusher subscriptions for live WebSocket updates
+#
+# NEVER use:
+#   - getServerSideProps / getStaticProps (App Router only)
+#   - pages/ directory
+#   - React.FC type (use function declarations with typed props)
+#   - default exports for non-page components
+#   - barrel exports (index.ts re-exports)
+#
+# Component declaration pattern:
+#   interface PollCardProps { poll: Poll; userTier: Tier; }
+#   export function PollCard({ poll, userTier }: PollCardProps): React.ReactElement { ... }
+#
+# Page files ARE default exports (Next.js convention).
+#
+# Loading/Error states:
+#   - Every page MUST have a corresponding loading.tsx (skeleton)
+#   - Every page MUST have a corresponding error.tsx (error boundary)
+#   - Use Suspense boundaries around data-fetching Server Components
+
+# -----------------------------------------------------------------------------
+# 7. SUPABASE PATTERNS
+# -----------------------------------------------------------------------------
+# THREE client types — use the correct one:
+#
+# A) Browser client (lib/supabase/client.ts):
+#    - Used in "use client" components
+#    - Authenticated via Clerk session token:
+#
+#    import { useSession } from '@clerk/nextjs';
+#    import { createClient } from '@supabase/supabase-js';
+#    import type { Database } from './types';
+#
+#    export function useSupabaseClient() {
+#      const { session } = useSession();
+#      return createClient<Database>(
+#        process.env.NEXT_PUBLIC_SUPABASE_URL!,
+#        process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+#        {
+#          global: {
+#            headers: {
+#              Authorization: `Bearer ${session?.getToken({ template: 'supabase' })}`,
+#            },
+#          },
+#        }
+#      );
+#    }
+#
+# B) Server client (lib/supabase/server.ts):
+#    - Used in Server Components, Route Handlers, Server Actions
+#    - Uses @supabase/ssr with Next.js cookies
+#    - ALWAYS pass cookies() from next/headers
+#
+# C) Admin client (lib/supabase/admin.ts):
+#    - service_role key — bypasses RLS
+#    - ONLY for webhooks, cron jobs, and AI pipeline writes
+#    - NEVER expose to client bundles
+#    - NEVER import in components
+#
+# Query patterns:
+#   - ALWAYS check .error after every query
+#   - ALWAYS use .select() with explicit columns (never select *)
+#   - Use .single() when expecting one row
+#   - Use .order() for consistent results
+#   - Use .range() for pagination
+#
+# Example:
+#   const { data, error } = await supabase
+#     .from('polls')
+#     .select('id, topic, status, created_at, poll_results(option_name, percentage, delta_24h)')
+#     .eq('status', 'active')
+#     .order('created_at', { ascending: false })
+#     .range(0, 19);
+#
+#   if (error) throw new Error(`Failed to fetch polls: ${error.message}`);
+
+# -----------------------------------------------------------------------------
+# 8. CLERK AUTH PATTERNS
+# -----------------------------------------------------------------------------
+# Middleware (src/middleware.ts):
+#   - Protect /dashboard, /create, /account, /api/polls
+#   - Allow public: /, /poll/[id] (read-only), /api/webhooks/*
+#
+# Server-side auth:
+#   import { auth } from '@clerk/nextjs/server';
+#   const { userId } = await auth();
+#   if (!userId) redirect('/sign-in');
+#
+# Client-side auth:
+#   import { useUser } from '@clerk/nextjs';
+#   const { user, isLoaded } = useUser();
+#
+# Tier stored in Clerk publicMetadata:
+#   user.publicMetadata.tier  // 'free' | 'pro' | 'enterprise'
+#
+# Sync Clerk → Supabase users table via Clerk webhook on user.created/updated.
+# Update tier in both Clerk metadata AND Supabase users table on Stripe webhook.
+
+# -----------------------------------------------------------------------------
+# 9. TIER GATING & FEATURE FLAGS
+# -----------------------------------------------------------------------------
+# Central tier config in lib/constants.ts:
+#
+# export const TIER_LIMITS = {
+#   free: {
+#     searchesPerDay: 10,
+#     trendDays: 3,
+#     maxQuotes: 1,
+#     watermark: true,
+#     export: false,
+#     alerts: false,
+#     apiAccess: false,
+#     sourcePosts: false,
+#     keywords: false,
+#     sentiment: false,
+#     geo: false,
+#     embedCode: false,
+#   },
+#   pro: {
+#     searchesPerDay: Infinity,
+#     trendDays: 30,
+#     maxQuotes: 5,
+#     watermark: false,
+#     export: true,
+#     alerts: true,
+#     apiAccess: true,
+#     sourcePosts: true,
+#     keywords: true,
+#     sentiment: true,
+#     geo: true,
+#     embedCode: true,
+#   },
+#   enterprise: {
+#     // Inherits all pro features + custom overrides
+#     ...pro config,
+#     privateSources: true,
+#     whiteLabel: true,
+#     dedicatedModels: true,
+#   },
+# } as const;
+#
+# Gate pattern — use the <ProGate> component wrapper:
+#
+#   interface ProGateProps {
+#     feature: keyof typeof TIER_LIMITS.pro;
+#     userTier: Tier;
+#     children: React.ReactNode;
+#     fallback?: React.ReactNode;  // defaults to blur overlay + CTA
+#   }
+#
+#   export function ProGate({ feature, userTier, children, fallback }: ProGateProps) {
+#     const limits = TIER_LIMITS[userTier];
+#     if (!limits[feature]) {
+#       return fallback ?? <UpgradeOverlay feature={feature} />;
+#     }
+#     return <>{children}</>;
+#   }
+#
+# UpgradeOverlay:
+#   - Blurred backdrop (backdrop-blur-md) over the locked content
+#   - Lock icon + "Upgrade to Pro" CTA button
+#   - Links to /account or opens Stripe Checkout
+#
+# API route gating:
+#   import { requireTier } from '@/lib/api/middleware';
+#   // Inside route handler:
+#   const user = await requireTier('pro'); // throws 403 if insufficient tier
+#
+# Search limit enforcement (Free tier):
+#   - Track in Supabase users.polls_today
+#   - Reset daily via Supabase cron or Vercel Cron
+#   - Check BEFORE executing search, return 429 if exceeded
+#   - Show remaining searches in UI: "7/10 searches used today"
+
+# -----------------------------------------------------------------------------
+# 10. DESIGN SYSTEM & STYLING
+# -----------------------------------------------------------------------------
+# Theme: DARK MODE ALWAYS. No light mode toggle.
+#
+# Colors (Tailwind custom in globals.css / tailwind.config.ts):
+#   --bg-primary:    #0a0a0a     (page background)
+#   --bg-card:       #1a1a1a     (card surfaces)
+#   --bg-card-hover: #222222     (card hover state)
+#   --bg-elevated:   #2a2a2a     (modals, dropdowns)
+#   --border:        #2a2a2a     (subtle borders)
+#   --text-primary:  #fafafa     (headings, primary text)
+#   --text-secondary:#a1a1aa     (labels, metadata)
+#   --text-muted:    #71717a     (placeholders, disabled)
+#
+# Semantic poll colors (use ONLY these for chart data):
+#   --poll-support:  #10b981     (green — Support/Agree/Yes)
+#   --poll-oppose:   #ef4444     (red — Oppose/Disagree/No)
+#   --poll-neutral:  #6b7280     (gray — Neutral/Unsure)
+#   --poll-other:    #3b82f6     (blue — Other/Alternative)
+#   --poll-option5:  #f59e0b     (amber — 5th option)
+#   --poll-option6:  #8b5cf6     (purple — 6th option)
+#
+# Export as POLL_COLORS array in lib/constants.ts for Recharts:
+#   export const POLL_COLORS = ['#10b981','#ef4444','#6b7280','#3b82f6','#f59e0b','#8b5cf6'];
+#
+# Delta indicators:
+#   Positive delta → text-emerald-400 + ↑ arrow
+#   Negative delta → text-red-400 + ↓ arrow
+#   Zero delta    → text-zinc-500 + — dash
+#
+# Typography:
+#   Font: Inter (via next/font/google)
+#   Headings: font-semibold tracking-tight
+#   Body: font-normal text-zinc-300
+#   Monospace numbers: tabular-nums font-medium
+#
+# Card styling:
+#   - bg-[#1a1a1a] rounded-2xl border border-zinc-800/50
+#   - Hover: shadow-lg shadow-black/20 scale-[1.02] transition-all duration-200
+#   - Active poll indicator: left-2 h-full w-1 bg-emerald-500 rounded-full (green bar)
+#
+# Responsive grid:
+#   Mobile:  grid-cols-1
+#   Tablet:  grid-cols-2
+#   Desktop: grid-cols-3
+#   Use: className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 p-4"
+#
+# MOBILE-FIRST always:
+#   - Start with mobile layout, enhance with md: and lg: prefixes
+#   - Touch targets minimum 44px
+#   - Bottom sheet modals on mobile, side panels on desktop
+#   - Swipeable card carousel on mobile dashboard (optional)
+
+# -----------------------------------------------------------------------------
+# 11. RECHARTS PATTERNS
+# -----------------------------------------------------------------------------
+# ALL chart components are "use client".
+# Wrap every chart in a responsive container:
+#
+#   import { ResponsiveContainer, PieChart, Pie, Cell, Tooltip } from 'recharts';
+#
+#   <ResponsiveContainer width="100%" height={200}>
+#     <PieChart>
+#       <Pie
+#         data={results}
+#         dataKey="percentage"
+#         nameKey="option_name"
+#         cx="50%"
+#         cy="50%"
+#         innerRadius={50}
+#         outerRadius={80}
+#         strokeWidth={2}
+#         stroke="#0a0a0a"
+#       >
+#         {results.map((entry, index) => (
+#           <Cell key={entry.option_name} fill={POLL_COLORS[index % POLL_COLORS.length]} />
+#         ))}
+#       </Pie>
+#       <Tooltip
+#         contentStyle={{ backgroundColor: '#1a1a1a', border: '1px solid #2a2a2a', borderRadius: '8px' }}
+#         itemStyle={{ color: '#fafafa' }}
+#       />
+#     </PieChart>
+#   </ResponsiveContainer>
+#
+# Chart rules:
+#   - ALWAYS use POLL_COLORS from constants (never hardcode colors in charts)
+#   - ALWAYS use ResponsiveContainer as outer wrapper
+#   - ALWAYS style Tooltip with dark theme (bg-[#1a1a1a])
+#   - Sparklines: no axis, no grid, no tooltip — just the line
+#   - Line charts: use dot={false} for cleaner trend lines, show dots on hover only
+#   - Bar charts: rounded bar corners via radius={[4, 4, 0, 0]}
+#   - Labels: fill="#a1a1aa" fontSize={12}
+
+# -----------------------------------------------------------------------------
+# 12. FRAMER MOTION PATTERNS
+# -----------------------------------------------------------------------------
+# Staggered card entrance on dashboard:
+#
+#   const container = {
+#     hidden: { opacity: 0 },
+#     show: {
+#       opacity: 1,
+#       transition: { staggerChildren: 0.06 },
+#     },
+#   };
+#   const item = {
+#     hidden: { opacity: 0, y: 20 },
+#     show: { opacity: 1, y: 0, transition: { duration: 0.35, ease: 'easeOut' } },
+#   };
+#
+#   <motion.div variants={container} initial="hidden" animate="show" className="grid ...">
+#     {polls.map((poll) => (
+#       <motion.div key={poll.id} variants={item}>
+#         <PollCard poll={poll} userTier={tier} />
+#       </motion.div>
+#     ))}
+#   </motion.div>
+#
+# Card hover (use whileHover, NOT CSS hover for animated transforms):
+#   <motion.div whileHover={{ scale: 1.02, boxShadow: '0 20px 40px rgba(0,0,0,0.3)' }}>
+#
+# Number counter animation for percentages:
+#   Use motion.span with useMotionValue + useTransform + animate
+#   or a simple useEffect + requestAnimationFrame counter
+#
+# Page transitions: Use AnimatePresence + motion.div with layout prop
+# Expand animation: Use layoutId for shared element transition (card → full page)
+
+# -----------------------------------------------------------------------------
+# 13. STRIPE PATTERNS
+# -----------------------------------------------------------------------------
+# Plans defined in lib/stripe/plans.ts:
+#   export const PLANS = {
+#     free:       { name: 'Free',       priceId: null,                        price: 0 },
+#     pro:        { name: 'Pro',        priceId: 'price_XXXXX',              price: 9 },
+#     enterprise: { name: 'Enterprise', priceId: null /* custom invoicing */, price: null },
+#   } as const;
+#
+# Checkout flow:
+#   1. User clicks "Upgrade to Pro"
+#   2. Call /api/stripe/checkout (POST) → creates Stripe Checkout Session
+#   3. Redirect to Stripe Checkout
+#   4. Stripe webhook (checkout.session.completed) fires
+#   5. Webhook handler updates:
+#      a. Clerk publicMetadata.tier = 'pro'
+#      b. Supabase users.tier = 'pro'
+#   6. User redirected back to /account with success toast
+#
+# Webhook handler MUST:
+#   - Verify Stripe signature with constructEvent()
+#   - Handle: checkout.session.completed, customer.subscription.updated,
+#     customer.subscription.deleted, invoice.payment_failed
+#   - Use Supabase admin client (service_role) for DB writes
+#   - Be idempotent (check if already processed)
+#
+# Customer Portal:
+#   - /account page links to Stripe Customer Portal for plan management
+#   - Use stripe.billingPortal.sessions.create()
+
+# -----------------------------------------------------------------------------
+# 14. API ROUTES
+# -----------------------------------------------------------------------------
+# Public REST API at /api/polls (Pro+ only).
+#
+# Authentication: Bearer token via Clerk API key or session token.
+# Rate limiting: 100 req/min for Pro, 1000 req/min for Enterprise.
+#
+# Endpoints:
+#   GET  /api/polls              → List active polls (paginated)
+#   GET  /api/polls/[id]         → Single poll with results
+#   GET  /api/polls/[id]/trend   → Trend data (30 days)
+#   GET  /api/polls/[id]/sources → Source posts (Pro only)
+#   POST /api/polls              → Create poll (authenticated)
+#
+# Response format:
+#   { data: T | T[], meta?: { page, limit, total }, error?: string }
+#
+# Error responses:
+#   401 → { error: 'Unauthorized' }
+#   403 → { error: 'Pro subscription required' }
+#   429 → { error: 'Rate limit exceeded' | 'Daily search limit reached' }
+#   500 → { error: 'Internal server error' } (never leak stack traces)
+
+# -----------------------------------------------------------------------------
+# 15. REAL-TIME (PUSHER)
+# -----------------------------------------------------------------------------
+# Channel naming: poll-{pollId}
+# Events:
+#   'results-updated'  → New percentages + deltas (fires on hourly AI refresh)
+#   'sources-added'    → New source posts ingested
+#   'status-changed'   → Poll expired or reactivated
+#
+# Client subscription pattern (usePusher hook):
+#   const channel = pusherClient.subscribe(`poll-${pollId}`);
+#   channel.bind('results-updated', (data: PollResult[]) => {
+#     mutate(`/api/polls/${pollId}`, ...); // SWR cache update
+#   });
+#
+# Server trigger (after AI pipeline completes):
+#   await pusher.trigger(`poll-${pollId}`, 'results-updated', updatedResults);
+
+# -----------------------------------------------------------------------------
+# 16. SWR PATTERNS
+# -----------------------------------------------------------------------------
+# Create typed fetcher:
+#   const fetcher = async <T>(url: string): Promise<T> => {
+#     const res = await fetch(url);
+#     if (!res.ok) throw new Error(`API error: ${res.status}`);
+#     const json = await res.json();
+#     return json.data as T;
+#   };
+#
+# Hook example:
+#   export function usePoll(id: string) {
+#     const { data, error, isLoading, mutate } = useSWR<Poll>(
+#       `/api/polls/${id}`,
+#       fetcher,
+#       { refreshInterval: 60_000 } // fallback polling if Pusher disconnects
+#     );
+#     return { poll: data, error, isLoading, mutate };
+#   }
+#
+# Rules:
+#   - ALWAYS provide refreshInterval as backup for WebSocket
+#   - ALWAYS handle isLoading with skeleton UI
+#   - Use mutate() for optimistic updates after Pusher events
+#   - Use SWR's dedupingInterval to prevent duplicate requests
+
+# -----------------------------------------------------------------------------
+# 17. EXAMPLE COMPONENT: PollCard.tsx
+# -----------------------------------------------------------------------------
+# This is the REFERENCE implementation. Follow this pattern for all components.
+#
+# "use client";
+#
+# import { motion } from "framer-motion";
+# import Link from "next/link";
+# import type { Poll, PollResult, Tier } from "@/types/poll";
+# import { PollPieChart } from "./PollPieChart";
+# import { PollSparkline } from "./PollSparkline";
+# import { PollSourceBadges } from "./PollSourceBadges";
+# import { PollShareButton } from "./PollShareButton";
+# import { ProGate } from "@/components/gates/ProGate";
+# import { POLL_COLORS } from "@/lib/constants";
+# import { formatDelta, cn } from "@/lib/utils";
+#
+# interface PollCardProps {
+#   poll: Poll;
+#   results: PollResult[];
+#   userTier: Tier;
+# }
+#
+# export function PollCard({ poll, results, userTier }: PollCardProps): React.ReactElement {
+#   const topResult = results[0]; // Highest %
+#   const topQuote = poll.topQuote; // Pre-selected rotating quote
+#
+#   return (
+#     <motion.div
+#       whileHover={{ scale: 1.02, boxShadow: "0 20px 40px rgba(0,0,0,0.3)" }}
+#       transition={{ duration: 0.2 }}
+#     >
+#       <Link href={`/poll/${poll.id}`} className="block">
+#         <div className="relative bg-[#1a1a1a] rounded-2xl border border-zinc-800/50 p-5 space-y-4">
+#           {/* Status indicator */}
+#           {poll.status === "active" && (
+#             <div className="absolute left-0 top-4 bottom-4 w-1 bg-emerald-500 rounded-full" />
+#           )}
+#
+#           {/* Header */}
+#           <div className="flex items-start justify-between gap-3">
+#             <h3 className="font-semibold text-zinc-100 tracking-tight line-clamp-2 text-sm">
+#               {poll.topic}
+#             </h3>
+#             <PollSourceBadges sources={poll.platforms} />
+#           </div>
+#
+#           {/* Pie Chart */}
+#           <PollPieChart results={results} size="compact" />
+#
+#           {/* Results list with deltas */}
+#           <div className="space-y-2">
+#             {results.slice(0, 3).map((r, i) => (
+#               <div key={r.option_name} className="flex items-center justify-between text-sm">
+#                 <div className="flex items-center gap-2">
+#                   <div
+#                     className="h-2.5 w-2.5 rounded-full"
+#                     style={{ backgroundColor: POLL_COLORS[i] }}
+#                   />
+#                   <span className="text-zinc-300 truncate max-w-[140px]">{r.option_name}</span>
+#                 </div>
+#                 <div className="flex items-center gap-2 tabular-nums">
+#                   <span className="font-medium text-zinc-100">{r.percentage}%</span>
+#                   <span className={cn(
+#                     "text-xs",
+#                     r.delta_24h > 0 && "text-emerald-400",
+#                     r.delta_24h < 0 && "text-red-400",
+#                     r.delta_24h === 0 && "text-zinc-500"
+#                   )}>
+#                     {formatDelta(r.delta_24h)}
+#                   </span>
+#                 </div>
+#               </div>
+#             ))}
+#           </div>
+#
+#           {/* Sparkline (3-day trend) */}
+#           <PollSparkline pollId={poll.id} />
+#
+#           {/* Rotating quote */}
+#           {topQuote && (
+#             <blockquote className="text-xs text-zinc-400 italic line-clamp-2 border-l-2 border-zinc-700 pl-3">
+#               "{topQuote.text}"
+#             </blockquote>
+#           )}
+#
+#           {/* Footer */}
+#           <div className="flex items-center justify-between pt-2 border-t border-zinc-800/50">
+#             <span className="text-xs text-zinc-500 tabular-nums">
+#               {results.reduce((sum, r) => sum + r.post_count, 0).toLocaleString()} posts
+#             </span>
+#             <div className="flex items-center gap-2">
+#               <PollShareButton pollId={poll.id} watermark={userTier === "free"} />
+#             </div>
+#           </div>
+#
+#           {/* Pro upsell overlay for locked features */}
+#           <ProGate feature="keywords" userTier={userTier}>
+#             {/* Keywords shown in expanded view only */}
+#           </ProGate>
+#         </div>
+#       </Link>
+#     </motion.div>
+#   );
+# }
+
+# -----------------------------------------------------------------------------
+# 18. UTILITY: cn() helper
+# -----------------------------------------------------------------------------
+# In lib/utils.ts:
+#
+#   import { type ClassValue, clsx } from "clsx";
+#   import { twMerge } from "tailwind-merge";
+#
+#   export function cn(...inputs: ClassValue[]): string {
+#     return twMerge(clsx(inputs));
+#   }
+#
+#   export function formatDelta(delta: number): string {
+#     if (delta > 0) return `↑${delta.toFixed(1)}%`;
+#     if (delta < 0) return `↓${Math.abs(delta).toFixed(1)}%`;
+#     return "—";
+#   }
+#
+#   export function formatNumber(n: number): string {
+#     return new Intl.NumberFormat("en-US", { notation: "compact" }).format(n);
+#   }
+
+# -----------------------------------------------------------------------------
+# 19. ENVIRONMENT VARIABLES
+# -----------------------------------------------------------------------------
+# .env.local must contain (NEVER commit this file):
+#
+# # Supabase
+# NEXT_PUBLIC_SUPABASE_URL=
+# NEXT_PUBLIC_SUPABASE_ANON_KEY=
+# SUPABASE_SERVICE_ROLE_KEY=
+#
+# # Clerk
+# NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY=
+# CLERK_SECRET_KEY=
+# CLERK_WEBHOOK_SECRET=
+#
+# # Stripe
+# STRIPE_SECRET_KEY=
+# STRIPE_WEBHOOK_SECRET=
+# NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
+#
+# # Pusher
+# PUSHER_APP_ID=
+# PUSHER_KEY=
+# PUSHER_SECRET=
+# PUSHER_CLUSTER=
+# NEXT_PUBLIC_PUSHER_KEY=
+# NEXT_PUBLIC_PUSHER_CLUSTER=
+#
+# # AI
+# QWEN_API_KEY=
+# ANTHROPIC_API_KEY=
+#
+# # App
+# NEXT_PUBLIC_APP_URL=http://localhost:3000
+#
+# Access pattern:
+#   - NEXT_PUBLIC_ prefixed → available client-side (keep minimal)
+#   - All others → server-only (validate at startup)
+#   - ALWAYS validate required env vars in lib/env.ts with zod:
+#
+#   import { z } from 'zod';
+#   const envSchema = z.object({
+#     SUPABASE_SERVICE_ROLE_KEY: z.string().min(1),
+#     STRIPE_SECRET_KEY: z.string().startsWith('sk_'),
+#     // ... etc
+#   });
+#   export const env = envSchema.parse(process.env);
+
+# -----------------------------------------------------------------------------
+# 20. ERROR HANDLING & LOGGING
+# -----------------------------------------------------------------------------
+# - ALL async functions must have try/catch with meaningful error messages
+# - NEVER expose stack traces or internal details to the client
+# - Use Next.js error.tsx boundaries for page-level errors
+# - Log errors server-side with structured format: { error, context, userId, timestamp }
+# - API routes: always return JSON { error: string } with appropriate HTTP status
+# - Supabase errors: check .error property, throw with table name context
+# - Stripe webhook errors: return 200 to acknowledge, log error internally
+#   (Stripe will retry on non-2xx, causing duplicate processing)
+
+# -----------------------------------------------------------------------------
+# 21. PERFORMANCE
+# -----------------------------------------------------------------------------
+# - Use React Server Components for initial data loads (zero client JS)
+# - Lazy load chart components: const PollPieChart = dynamic(() => import('./PollPieChart'), { ssr: false })
+# - Use next/image for all images (avatars, platform icons)
+# - Use next/font for Inter font (no FOUT)
+# - Implement virtual scrolling for long poll lists (react-window if > 50 cards)
+# - Cache Supabase queries with Next.js fetch cache + revalidate tags
+# - Use Vercel Edge Functions for latency-sensitive API routes
+# - Paginate all list queries (20 items default)
+
+# -----------------------------------------------------------------------------
+# 22. SECURITY CHECKLIST
+# -----------------------------------------------------------------------------
+# - ALL Supabase tables have RLS enabled (no exceptions)
+# - Service role key NEVER in client bundles
+# - Stripe webhooks verified with constructEvent()
+# - Clerk webhooks verified with Svix
+# - API routes check auth + tier before any DB query
+# - Input sanitization on user-provided topics (XSS prevention)
+# - Rate limiting on all public endpoints
+# - CORS headers set correctly in API routes
+# - CSP headers in next.config.ts
+
+# -----------------------------------------------------------------------------
+# 23. TESTING EXPECTATIONS
+# -----------------------------------------------------------------------------
+# - Components: Vitest + React Testing Library
+# - API routes: Vitest with MSW for mocking
+# - E2E: Playwright for critical flows (create poll, upgrade, view results)
+# - Test tier gating: verify Free user sees blur, Pro user sees data
+# - Test search limits: verify 11th search returns 429
+# - Test webhook idempotency: send same event twice, verify no duplicates
+
+# -----------------------------------------------------------------------------
+# 24. GIT & WORKFLOW
+# -----------------------------------------------------------------------------
+# Branch naming: feature/saut-XXX-description, fix/saut-XXX-description
+# Commit messages: conventional commits (feat:, fix:, chore:, docs:)
+# PR requirements: TypeScript compiles, lint passes, no `any` types
+# Deploy: Vercel auto-deploy from main branch
+
+# =============================================================================
+# END OF SAUT CURSOR SYSTEM PROMPT
+# =============================================================================
