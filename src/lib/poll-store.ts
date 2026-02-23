@@ -1,4 +1,4 @@
-import type { Poll, PollOption, PollCategory } from '@/types'
+import type { Poll, PollOption, PollTrend, PollCategory } from '@/types'
 import { createServiceClient } from './supabase/server'
 
 interface DbPoll {
@@ -142,6 +142,14 @@ export async function addPoll(poll: Poll, pollOptions: PollOption[], sourceHeadl
 
   const { error: optError } = await supabase.from('poll_options').insert(optionRows)
   if (optError) throw new Error(`Failed to insert options: ${optError.message}`)
+
+  const trendRows = pollOptions.map((o) => ({
+    poll_id: poll.id,
+    option_name: o.name,
+    percentage: o.percentage,
+    snapshot_at: poll.created_at,
+  }))
+  await supabase.from('poll_trends').insert(trendRows)
 }
 
 export async function getAllQuestions(): Promise<string[]> {
@@ -152,6 +160,35 @@ export async function getAllQuestions(): Promise<string[]> {
 
   if (error) return []
   return (data as { topic: string }[]).map((r) => r.topic)
+}
+
+export async function getTrends(pollId: string): Promise<PollTrend[]> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_trends')
+    .select('*')
+    .eq('poll_id', pollId)
+    .order('snapshot_at', { ascending: true })
+
+  if (error || !data) return []
+  return (data as { poll_id: string; option_name: string; percentage: number; snapshot_at: string }[]).map((r) => ({
+    poll_id: r.poll_id,
+    option_name: r.option_name,
+    percentage: r.percentage,
+    snapshot_at: r.snapshot_at,
+  }))
+}
+
+export async function getPollSource(pollId: string): Promise<{ headline: string | null; url: string | null }> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('polls')
+    .select('source_headline, source_url')
+    .eq('id', pollId)
+    .single()
+
+  if (error || !data) return { headline: null, url: null }
+  return { headline: data.source_headline, url: data.source_url }
 }
 
 export async function getRelatedPolls(currentId: string, count = 3): Promise<Poll[]> {

@@ -121,7 +121,7 @@ export function PollDetailClient({
 
       {/* Hero Image */}
       <div className="relative overflow-hidden" style={{ height: 240 }}>
-        <img src={getPollImage(poll.id)} alt="" className="absolute inset-0 h-full w-full object-cover" />
+        <img src={getPollImage(poll.id, poll.category)} alt="" className="absolute inset-0 h-full w-full object-cover" />
         <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
         <div className="relative z-10 mx-auto max-w-[1200px] px-6 flex h-full flex-col justify-end pb-6">
           <div className="flex items-center gap-2 mb-2">
@@ -394,7 +394,7 @@ export function PollDetailClient({
                       <Link key={rp.id} href={`/poll/${rp.id}`}>
                         <div className="overflow-hidden rounded-xl bg-white" style={{ border: '1px solid #F0F0F0' }}>
                           <div className="relative h-24 overflow-hidden">
-                            <img src={getPollThumbnail(rp.id)} alt="" className="h-full w-full object-cover" />
+                            <img src={getPollThumbnail(rp.id, rp.category)} alt="" className="h-full w-full object-cover" />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
                             <span className="absolute bottom-2 left-2 rounded-full bg-white/20 backdrop-blur-sm px-2 py-0.5 text-[10px] font-medium text-white">
                               {rp.category}
