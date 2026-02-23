@@ -14,6 +14,7 @@ interface DbPoll {
   community_summary: string
   source_headline: string | null
   source_url: string | null
+  image_url: string | null
   created_at: string
   updated_at: string
 }
@@ -41,6 +42,7 @@ function dbPollToApp(row: DbPoll): Poll {
     languages: row.languages,
     category: row.category as PollCategory,
     community_summary: row.community_summary,
+    image_url: row.image_url ?? undefined,
     created_at: row.created_at,
     updated_at: row.updated_at,
   }
@@ -108,7 +110,7 @@ export async function getOptionsByPollId(pollId: string): Promise<PollOption[]> 
   return (data as DbOption[]).map(dbOptionToApp)
 }
 
-export async function addPoll(poll: Poll, pollOptions: PollOption[], sourceHeadline?: string, sourceUrl?: string): Promise<void> {
+export async function addPoll(poll: Poll, pollOptions: PollOption[], sourceHeadline?: string, sourceUrl?: string, imageUrl?: string): Promise<void> {
   const supabase = createServiceClient()
 
   const { error: pollError } = await supabase.from('polls').insert({
@@ -124,6 +126,7 @@ export async function addPoll(poll: Poll, pollOptions: PollOption[], sourceHeadl
     community_summary: poll.community_summary,
     source_headline: sourceHeadline ?? null,
     source_url: sourceUrl ?? null,
+    image_url: imageUrl ?? null,
     created_at: poll.created_at,
     updated_at: poll.updated_at,
   })

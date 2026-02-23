@@ -79,7 +79,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                   transition={{ duration: 0.2 }}
                 >
                   <img
-                    src={getPollImage(featured.id, featured.category)}
+                    src={getPollImage(featured.id, featured.category, featured.image_url)}
                     alt=""
                     className="absolute inset-0 h-full w-full object-cover"
                   />
@@ -188,7 +188,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                         {/* Thumbnail */}
                         <div className="relative h-40 overflow-hidden">
                           <img
-                            src={getPollThumbnail(poll.id, poll.category)}
+                            src={getPollThumbnail(poll.id, poll.category, poll.image_url)}
                             alt=""
                             className="h-full w-full object-cover"
                           />

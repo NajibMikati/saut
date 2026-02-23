@@ -61,6 +61,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       description?: string
       source_headline?: string
       source_url?: string
+      image_url?: string
     }
 
     if (!body.question || typeof body.question !== 'string') {
@@ -152,6 +153,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       pollOptions,
       body.source_headline ?? body.question,
       body.source_url,
+      body.image_url,
     )
 
     return NextResponse.json({
