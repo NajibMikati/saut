@@ -395,10 +395,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addPollSources(pollId, sourcesToSave)
     }
 
-    // Search X for real tweets about this topic
+    // Search X for real tweets about this topic — tweets affect votes + graph
     let voicesCount = 0
     try {
-      const tweets = await searchTweets(finalQuestion, 10)
+      const tweets = await searchTweets(finalQuestion, 30)
       if (tweets.length > 0) {
         let stances: string[] = []
         if (process.env.OPENAI_API_KEY) {
@@ -426,6 +426,46 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
         await addPollVoices(pollId, voices)
         voicesCount = voices.length
+
+        // Tweets influence the vote graph — count stance distribution from tweets
+        const stanceCounts: Record<string, number> = {}
+        for (let i = 0; i < voices.length; i++) {
+          const s = voices[i]!.stance
+          const weight = 1 + Math.min(tweets[i]?.engagement ?? 0, 100) / 20
+          for (const opt of parsedOptions) {
+            if (s.toLowerCase().includes(opt.toLowerCase()) || opt.toLowerCase().includes(s.toLowerCase())) {
+              stanceCounts[opt] = (stanceCounts[opt] ?? 0) + weight
+              break
+            }
+          }
+          if (s === 'for' && parsedOptions[0]) stanceCounts[parsedOptions[0]] = (stanceCounts[parsedOptions[0]] ?? 0) + weight
+          if (s === 'against' && parsedOptions[1]) stanceCounts[parsedOptions[1]] = (stanceCounts[parsedOptions[1]] ?? 0) + weight
+        }
+
+        // Generate trend data points from tweet timestamps
+        const tweetTrends: PollTrend[] = []
+        const sortedTweets = [...tweets].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+
+        const totalStanceWeight = Object.values(stanceCounts).reduce((s, v) => s + v, 0) || 1
+        for (let i = 0; i < sortedTweets.length; i += 3) {
+          const ts = sortedTweets[i]!.created_at
+          const progress = i / sortedTweets.length
+          for (const opt of pollOptions) {
+            const tweetInfluence = ((stanceCounts[opt.name] ?? 0) / totalStanceWeight) * 100
+            const blended = opt.percentage * (1 - progress * 0.3) + tweetInfluence * (progress * 0.3)
+            const jitter = (Math.random() - 0.5) * 4
+            tweetTrends.push({
+              poll_id: pollId,
+              option_name: opt.name,
+              percentage: Math.round(Math.max(1, Math.min(99, blended + jitter)) * 10) / 10,
+              snapshot_at: ts,
+            })
+          }
+        }
+
+        if (tweetTrends.length > 0) {
+          await addTrendPoints(tweetTrends)
+        }
       }
     } catch { /* X API failure is non-fatal */ }
 
@@ -438,7 +478,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         options: pollOptions.map((o) => ({ name: o.name, percentage: o.percentage, votes: o.post_count })),
         sources_count: sourcesToSave.length,
         voices_count: voicesCount,
-        trend_points: articles.length >= 2 ? 'multi-day' : 'single',
+        trend_points: articles.length >= 2 ? 'multi-day + tweets' : 'tweets',
         summary,
         created_at: createdAt,
       },

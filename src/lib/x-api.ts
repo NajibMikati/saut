@@ -7,6 +7,9 @@ export interface XTweet {
   author_handle: string
   author_avatar: string
   engagement: number
+  likes: number
+  retweets: number
+  replies: number
   created_at: string
 }
 
@@ -40,22 +43,9 @@ interface TwitterSearchResponse {
   }
 }
 
-function buildQuery(topic: string): string {
-  const cleaned = topic
-    .replace(/["""'']/g, '')
-    .replace(/[?!.,:;]/g, '')
-    .trim()
+async function runSearch(query: string, maxResults: number): Promise<{ tweets: TwitterTweet[]; users: TwitterUser[] }> {
+  if (!BEARER_TOKEN) return { tweets: [], users: [] }
 
-  const words = cleaned.split(/\s+/).filter((w) => w.length > 3)
-  const keywords = words.slice(0, 4).join(' ')
-
-  return `${keywords} -is:retweet -is:reply lang:en`
-}
-
-export async function searchTweets(topic: string, maxResults = 10): Promise<XTweet[]> {
-  if (!BEARER_TOKEN) return []
-
-  const query = buildQuery(topic)
   const params = new URLSearchParams({
     query,
     max_results: String(Math.min(maxResults, 100)),
@@ -64,44 +54,89 @@ export async function searchTweets(topic: string, maxResults = 10): Promise<XTwe
     'user.fields': 'name,username,profile_image_url',
   })
 
-  try {
-    const res = await fetch(`https://api.twitter.com/2/tweets/search/recent?${params}`, {
-      headers: { Authorization: `Bearer ${BEARER_TOKEN}` },
-    })
+  const res = await fetch(`https://api.twitter.com/2/tweets/search/recent?${params}`, {
+    headers: { Authorization: `Bearer ${BEARER_TOKEN}` },
+  })
 
-    if (!res.ok) {
-      const errBody = await res.text()
-      console.error(`X API error ${res.status}: ${errBody}`)
-      return []
-    }
+  if (!res.ok) return { tweets: [], users: [] }
 
-    const data = (await res.json()) as TwitterSearchResponse
-    if (!data.data || data.data.length === 0) return []
+  const data = (await res.json()) as TwitterSearchResponse
+  return {
+    tweets: data.data ?? [],
+    users: data.includes?.users ?? [],
+  }
+}
 
-    const usersById = new Map<string, TwitterUser>()
-    for (const u of data.includes?.users ?? []) {
-      usersById.set(u.id, u)
-    }
+function extractKeywords(topic: string): string[] {
+  const stopwords = new Set(['should', 'would', 'could', 'think', 'about', 'their', 'there', 'these', 'those', 'being', 'have', 'been', 'more', 'most', 'some', 'than', 'them', 'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from', 'that', 'does', 'held', 'prioritize', 'strictly', 'regulated', 'companies', 'invest'])
 
-    return data.data.map((tweet) => {
-      const user = usersById.get(tweet.author_id)
-      const metrics = tweet.public_metrics
-      const engagement = metrics
-        ? metrics.like_count + metrics.retweet_count + metrics.reply_count + metrics.quote_count
-        : 0
+  return topic
+    .replace(/["""''?!.,:;()]/g, '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 3 && !stopwords.has(w))
+}
+
+export async function searchTweets(topic: string, maxResults = 30): Promise<XTweet[]> {
+  if (!BEARER_TOKEN) return []
+
+  const keywords = extractKeywords(topic)
+  if (keywords.length === 0) return []
+
+  const seen = new Set<string>()
+  const allTweets: TwitterTweet[] = []
+  const allUsers = new Map<string, TwitterUser>()
+
+  // Run 2-3 searches with different keyword combinations for broader coverage
+  const queries: string[] = []
+
+  if (keywords.length >= 2) {
+    queries.push(`${keywords.slice(0, 3).join(' ')} -is:retweet -is:reply lang:en`)
+  }
+  if (keywords.length >= 3) {
+    queries.push(`${keywords.slice(1, 4).join(' ')} -is:retweet -is:reply lang:en`)
+  }
+  if (keywords.length >= 1) {
+    queries.push(`${keywords[0]} ${keywords[keywords.length - 1] ?? ''} -is:retweet -is:reply lang:en`.trim())
+  }
+
+  // Deduplicate queries
+  const uniqueQueries = [...new Set(queries)].slice(0, 3)
+
+  for (const q of uniqueQueries) {
+    try {
+      const perQuery = Math.ceil(maxResults / uniqueQueries.length)
+      const { tweets, users } = await runSearch(q, Math.min(perQuery, 50))
+
+      for (const u of users) allUsers.set(u.id, u)
+      for (const t of tweets) {
+        if (!seen.has(t.id)) {
+          seen.add(t.id)
+          allTweets.push(t)
+        }
+      }
+    } catch { /* continue with next query */ }
+  }
+
+  return allTweets
+    .map((tweet) => {
+      const user = allUsers.get(tweet.author_id)
+      const m = tweet.public_metrics
 
       return {
         id: tweet.id,
         text: tweet.text,
         author_name: user?.name ?? 'Unknown',
         author_handle: `@${user?.username ?? 'unknown'}`,
-        author_avatar: user?.profile_image_url ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name ?? 'U')}&background=111111&color=fff`,
-        engagement,
+        author_avatar: user?.profile_image_url?.replace('_normal', '_bigger') ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(user?.name ?? 'U')}&background=111111&color=fff`,
+        engagement: m ? m.like_count + m.retweet_count + m.reply_count + m.quote_count : 0,
+        likes: m?.like_count ?? 0,
+        retweets: m?.retweet_count ?? 0,
+        replies: m?.reply_count ?? 0,
         created_at: tweet.created_at ?? new Date().toISOString(),
       }
     })
-  } catch (err) {
-    console.error('X API search failed:', err)
-    return []
-  }
+    .filter((t) => t.text.length > 20 && !t.text.startsWith('RT '))
+    .sort((a, b) => b.engagement - a.engagement)
+    .slice(0, maxResults)
 }
