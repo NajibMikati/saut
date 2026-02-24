@@ -5,12 +5,33 @@ export interface RssArticle {
   published_at: string
 }
 
+const STOPWORDS = new Set([
+  'should', 'would', 'could', 'think', 'about', 'their', 'there', 'these',
+  'those', 'being', 'have', 'been', 'more', 'most', 'some', 'than', 'them',
+  'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from',
+  'that', 'does', 'held', 'much', 'many', 'into', 'already', 'going',
+  'invest', 'prioritize', 'embrace', 'accountable', 'companies',
+])
+
+function extractSearchKeywords(topic: string): string {
+  return topic
+    .replace(/["""''?!.,:;()\[\]]/g, '')
+    .toLowerCase()
+    .split(/\s+/)
+    .filter((w) => w.length > 3 && !STOPWORDS.has(w))
+    .slice(0, 4)
+    .join(' ')
+}
+
 /**
  * Fetch news articles via Google News RSS for a given topic.
  * No API key needed — completely free.
  */
 export async function searchGoogleNewsRss(topic: string, maxResults = 10): Promise<RssArticle[]> {
-  const q = encodeURIComponent(topic)
+  const keywords = extractSearchKeywords(topic)
+  if (!keywords) return []
+
+  const q = encodeURIComponent(keywords)
   const url = `https://news.google.com/rss/search?q=${q}&hl=en&gl=US&ceid=US:en`
 
   const res = await fetch(url, {
@@ -21,7 +42,16 @@ export async function searchGoogleNewsRss(topic: string, maxResults = 10): Promi
   if (!res.ok) return []
 
   const xml = await res.text()
-  return parseRssItems(xml).slice(0, maxResults)
+  const articles = parseRssItems(xml)
+
+  // Filter: only keep articles whose title shares at least one keyword with the topic
+  const keywordSet = new Set(keywords.split(' '))
+  const relevant = articles.filter((a) => {
+    const titleWords = a.title.toLowerCase().split(/\s+/)
+    return titleWords.some((w) => keywordSet.has(w))
+  })
+
+  return (relevant.length >= 3 ? relevant : articles).slice(0, maxResults)
 }
 
 function parseRssItems(xml: string): RssArticle[] {

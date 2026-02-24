@@ -1,8 +1,15 @@
 'use client'
 
-import { useEffect, useRef, useMemo, useState } from 'react'
-import { createChart, ColorType, LineStyle } from 'lightweight-charts'
-import type { IChartApi, ISeriesApi, Time, LineData } from 'lightweight-charts'
+import { useState, useMemo } from 'react'
+import {
+  ResponsiveContainer,
+  AreaChart,
+  Area,
+  XAxis,
+  YAxis,
+  Tooltip,
+  ReferenceLine,
+} from 'recharts'
 
 interface TrendPoint {
   option_name: string
@@ -16,7 +23,8 @@ interface TrendChartProps {
   height?: number
 }
 
-const SERIES_COLORS = ['#000000', '#6366F1', '#94A3B8']
+const COLORS = ['#000000', '#6366F1', '#94A3B8']
+const FILLS = ['url(#areaGrad0)', 'url(#areaGrad1)', 'url(#areaGrad2)']
 const TIME_RANGES = ['1D', '7D', '1M', 'ALL'] as const
 
 function filterByRange(trends: TrendPoint[], range: typeof TIME_RANGES[number]): TrendPoint[] {
@@ -26,128 +34,83 @@ function filterByRange(trends: TrendPoint[], range: typeof TIME_RANGES[number]):
   return trends.filter((t) => new Date(t.snapshot_at).getTime() >= cutoff)
 }
 
-export function TrendChart({ trends, optionNames, height = 340 }: TrendChartProps) {
-  const containerRef = useRef<HTMLDivElement>(null)
-  const chartRef = useRef<IChartApi | null>(null)
-  const seriesRefs = useRef<ISeriesApi<'Line'>[]>([])
+function ChartTooltip({ active, payload, label }: {
+  active?: boolean
+  payload?: Array<{ name: string; value: number; color: string }>
+  label?: string
+}) {
+  if (!active || !payload?.length) return null
+  return (
+    <div
+      className="rounded-lg px-3.5 py-2.5 shadow-xl"
+      style={{ backgroundColor: '#0a0a0a', border: '1px solid #222' }}
+    >
+      <p className="text-[10px] font-medium mb-1.5" style={{ color: '#6B7280' }}>{label}</p>
+      {payload.map((entry) => (
+        <div key={entry.name} className="flex items-center gap-2.5 text-[12px] py-0.5">
+          <div className="h-[6px] w-[6px] rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
+          <span className="truncate" style={{ color: '#9CA3AF', maxWidth: 120 }}>{entry.name}</span>
+          <span className="ml-auto font-bold tabular-nums" style={{ color: '#FFFFFF' }}>
+            {typeof entry.value === 'number' ? entry.value.toFixed(1) : entry.value}%
+          </span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+export function TrendChart({ trends, optionNames, height = 320 }: TrendChartProps) {
   const [range, setRange] = useState<typeof TIME_RANGES[number]>('ALL')
 
   const filtered = useMemo(() => filterByRange(trends, range), [trends, range])
 
-  const seriesData = useMemo(() => {
-    const byOption: Record<string, Map<number, number>> = {}
-    for (const name of optionNames) byOption[name] = new Map()
+  const chartData = useMemo(() => {
+    const grouped: Record<string, Record<string, number> & { _ts: number }> = {}
+    const isShort = range === '1D' || range === '7D'
 
     for (const t of filtered) {
-      if (!byOption[t.option_name]) continue
-      const ts = Math.floor(new Date(t.snapshot_at).getTime() / 1000) as Time
-      byOption[t.option_name]!.set(ts as number, t.percentage)
+      const d = new Date(t.snapshot_at)
+      const key = isShort
+        ? d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', hour: 'numeric' })
+        : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+
+      if (!grouped[key]) grouped[key] = { _ts: d.getTime() } as Record<string, number> & { _ts: number }
+      grouped[key]![t.option_name] = Math.round(t.percentage * 10) / 10
     }
 
-    return optionNames.map((name) => {
-      const map = byOption[name]!
-      const entries = Array.from(map.entries()).sort((a, b) => a[0] - b[0])
-      return entries.map(([time, value]) => ({ time: time as Time, value })) as LineData<Time>[]
-    })
-  }, [filtered, optionNames])
-
-  useEffect(() => {
-    if (!containerRef.current) return
-
-    const chart = createChart(containerRef.current, {
-      width: containerRef.current.clientWidth,
-      height,
-      layout: {
-        background: { type: ColorType.Solid, color: '#FFFFFF' },
-        textColor: '#9CA3AF',
-        fontFamily: "'Inter', -apple-system, system-ui, sans-serif",
-        fontSize: 11,
-      },
-      grid: {
-        vertLines: { visible: false },
-        horzLines: { color: '#F3F4F6', style: LineStyle.Solid },
-      },
-      rightPriceScale: {
-        borderVisible: false,
-        scaleMargins: { top: 0.1, bottom: 0.05 },
-      },
-      timeScale: {
-        borderVisible: false,
-        timeVisible: true,
-        secondsVisible: false,
-        fixLeftEdge: true,
-        fixRightEdge: true,
-      },
-      crosshair: {
-        vertLine: { color: '#D1D5DB', width: 1, style: LineStyle.Dashed, labelVisible: false },
-        horzLine: { color: '#D1D5DB', width: 1, style: LineStyle.Dashed, labelVisible: true },
-      },
-      handleScroll: { mouseWheel: true, pressedMouseMove: true },
-      handleScale: { mouseWheel: true, pinch: true },
-    })
-
-    chartRef.current = chart
-    seriesRefs.current = []
-
-    for (let i = 0; i < optionNames.length; i++) {
-      const series = chart.addLineSeries({
-        color: SERIES_COLORS[i % SERIES_COLORS.length],
-        lineWidth: i === 0 ? 2 : 1,
-        priceFormat: { type: 'custom', formatter: (v: number) => `${v.toFixed(1)}%` },
-        crosshairMarkerRadius: 4,
-        crosshairMarkerBorderWidth: 2,
-        crosshairMarkerBorderColor: '#FFFFFF',
-        lastValueVisible: true,
-        priceLineVisible: false,
-        title: optionNames[i],
+    return Object.entries(grouped)
+      .sort((a, b) => a[1]._ts - b[1]._ts)
+      .map(([label, values]) => {
+        const { _ts, ...rest } = values
+        return { time: label, ...rest }
       })
+  }, [filtered, range])
 
-      if (seriesData[i] && seriesData[i]!.length > 0) {
-        series.setData(seriesData[i]!)
-      }
-      seriesRefs.current.push(series)
-    }
-
-    chart.timeScale().fitContent()
-
-    const handleResize = () => {
-      if (containerRef.current) {
-        chart.applyOptions({ width: containerRef.current.clientWidth })
+  const lastValues = useMemo(() => {
+    const last: Record<string, number> = {}
+    if (chartData.length > 0) {
+      const entry = chartData[chartData.length - 1]!
+      for (const name of optionNames) {
+        last[name] = (entry as Record<string, unknown>)[name] as number ?? 0
       }
     }
-    window.addEventListener('resize', handleResize)
-
-    return () => {
-      window.removeEventListener('resize', handleResize)
-      chart.remove()
-      chartRef.current = null
-      seriesRefs.current = []
-    }
-  }, [height, optionNames.join(',')]) // eslint-disable-line react-hooks/exhaustive-deps
-
-  useEffect(() => {
-    for (let i = 0; i < seriesRefs.current.length; i++) {
-      if (seriesData[i] && seriesData[i]!.length > 0) {
-        seriesRefs.current[i]!.setData(seriesData[i]!)
-      }
-    }
-    chartRef.current?.timeScale().fitContent()
-  }, [seriesData])
+    return last
+  }, [chartData, optionNames])
 
   return (
     <div>
-      {/* Time range selector */}
-      <div className="flex items-center justify-end mb-3">
-        <div className="flex items-center rounded-lg p-0.5" style={{ backgroundColor: '#F3F4F6' }}>
+      {/* Time range */}
+      <div className="flex items-center justify-end mb-4">
+        <div className="inline-flex rounded-lg overflow-hidden" style={{ border: '1px solid #E5E7EB' }}>
           {TIME_RANGES.map((r) => (
             <button
               key={r}
               onClick={() => setRange(r)}
-              className="rounded-md px-3 py-1.5 text-[11px] font-semibold transition-all"
+              className="px-3.5 py-1.5 text-[11px] font-semibold transition-colors"
               style={{
-                backgroundColor: range === r ? '#FFFFFF' : 'transparent',
-                color: range === r ? '#0a0a0a' : '#9CA3AF',
-                boxShadow: range === r ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
+                backgroundColor: range === r ? '#0a0a0a' : '#FFFFFF',
+                color: range === r ? '#FFFFFF' : '#9CA3AF',
+                borderRight: r !== 'ALL' ? '1px solid #E5E7EB' : 'none',
               }}
             >
               {r}
@@ -157,24 +120,81 @@ export function TrendChart({ trends, optionNames, height = 340 }: TrendChartProp
       </div>
 
       {/* Chart */}
-      <div ref={containerRef} style={{ width: '100%', height }} />
+      <ResponsiveContainer width="100%" height={height}>
+        <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
+          <defs>
+            <linearGradient id="areaGrad0" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#000000" stopOpacity={0.08} />
+              <stop offset="100%" stopColor="#000000" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="areaGrad1" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#6366F1" stopOpacity={0.06} />
+              <stop offset="100%" stopColor="#6366F1" stopOpacity={0} />
+            </linearGradient>
+            <linearGradient id="areaGrad2" x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0%" stopColor="#94A3B8" stopOpacity={0.04} />
+              <stop offset="100%" stopColor="#94A3B8" stopOpacity={0} />
+            </linearGradient>
+          </defs>
+          <XAxis
+            dataKey="time"
+            fontSize={10}
+            tickLine={false}
+            axisLine={false}
+            stroke="#D1D5DB"
+            interval="preserveStartEnd"
+            minTickGap={60}
+            dy={6}
+          />
+          <YAxis
+            fontSize={10}
+            tickLine={false}
+            axisLine={false}
+            stroke="#D1D5DB"
+            domain={['dataMin - 5', 'dataMax + 5']}
+            tickFormatter={(v: number) => `${Math.round(v)}%`}
+            width={36}
+          />
+          <ReferenceLine y={50} stroke="#E5E7EB" strokeDasharray="4 4" />
+          <Tooltip
+            content={<ChartTooltip />}
+            cursor={{ stroke: '#D1D5DB', strokeWidth: 1, strokeDasharray: '4 4' }}
+          />
+          {optionNames.map((name, i) => (
+            <Area
+              key={name}
+              type="monotone"
+              dataKey={name}
+              stroke={COLORS[i % COLORS.length]}
+              strokeWidth={i === 0 ? 2 : 1.5}
+              fill={FILLS[i % FILLS.length]}
+              dot={false}
+              activeDot={{
+                r: 4,
+                strokeWidth: 2,
+                fill: '#FFFFFF',
+                stroke: COLORS[i % COLORS.length],
+              }}
+              animationDuration={800}
+            />
+          ))}
+        </AreaChart>
+      </ResponsiveContainer>
 
-      {/* Legend */}
-      <div className="flex items-center gap-5 mt-4 pt-3" style={{ borderTop: '1px solid #F3F4F6' }}>
-        {optionNames.map((name, i) => {
-          const lastPoint = seriesData[i]?.[seriesData[i]!.length - 1]
-          return (
-            <div key={name} className="flex items-center gap-2">
-              <div className="h-2 w-2 rounded-full" style={{ backgroundColor: SERIES_COLORS[i % SERIES_COLORS.length] }} />
-              <span className="text-[12px]" style={{ color: '#6B7280' }}>{name}</span>
-              {lastPoint && (
-                <span className="text-[12px] font-semibold tabular-nums" style={{ color: '#0a0a0a' }}>
-                  {lastPoint.value.toFixed(1)}%
-                </span>
-              )}
-            </div>
-          )
-        })}
+      {/* Legend with last values */}
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 pt-3" style={{ borderTop: '1px solid #F3F4F6' }}>
+        {optionNames.map((name, i) => (
+          <div key={name} className="flex items-center gap-2">
+            <div
+              className="h-[3px] w-4 rounded-full"
+              style={{ backgroundColor: COLORS[i % COLORS.length] }}
+            />
+            <span className="text-[11px]" style={{ color: '#6B7280' }}>{name}</span>
+            <span className="text-[12px] font-bold tabular-nums" style={{ color: '#0a0a0a' }}>
+              {(lastValues[name] ?? 0).toFixed(1)}%
+            </span>
+          </div>
+        ))}
       </div>
     </div>
   )
