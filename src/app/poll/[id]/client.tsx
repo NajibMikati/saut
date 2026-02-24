@@ -3,18 +3,10 @@
 import { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-} from 'recharts'
 import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
 import { formatNumber, formatDelta, deltaColor, cn, timeAgo } from '@/lib/utils'
-import { getPollThumbnail } from '@/lib/images'
+import { TrendChart } from '@/components/TrendChart'
 
 interface PollDetailClientProps {
   poll: Poll
@@ -26,27 +18,7 @@ interface PollDetailClientProps {
   relatedOptions: Record<string, PollOption[]>
 }
 
-const TIME_RANGES = ['1H', '6H', '24H', '7D', 'ALL'] as const
-const OPTION_COLORS = ['#000000', '#6366F1', '#9CA3AF']
-const OPTION_FILLS = ['url(#grad0)', 'url(#grad1)', 'url(#grad2)']
-
-function ChartTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; value: number; color: string }>; label?: string }) {
-  if (!active || !payload) return null
-  return (
-    <div className="rounded-lg px-3 py-2.5 shadow-lg backdrop-blur-sm" style={{ backgroundColor: 'rgba(10,10,10,0.92)', border: 'none' }}>
-      <p className="text-[10px] mb-1" style={{ color: '#6B7280' }}>{label}</p>
-      {payload.map((entry) => (
-        <div key={entry.name} className="flex items-center gap-2 text-[12px]">
-          <div className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: entry.color }} />
-          <span style={{ color: '#9CA3AF' }}>{entry.name}</span>
-          <span className="ml-auto font-semibold tabular-nums" style={{ color: '#FFFFFF' }}>
-            {typeof entry.value === 'number' ? entry.value.toFixed(1) : entry.value}%
-          </span>
-        </div>
-      ))}
-    </div>
-  )
-}
+const OPTION_COLORS = ['#000000', '#6366F1', '#94A3B8']
 
 export function PollDetailClient({
   poll,
@@ -57,7 +29,6 @@ export function PollDetailClient({
   relatedPolls,
   relatedOptions,
 }: PollDetailClientProps): React.ReactElement {
-  const [timeRange, setTimeRange] = useState<typeof TIME_RANGES[number]>('ALL')
   const [selectedOption, setSelectedOption] = useState<string | null>(null)
 
   const { options } = result
@@ -66,24 +37,6 @@ export function PollDetailClient({
   const totalVotes = result.total_posts
 
   const timeSince = useMemo(() => timeAgo(poll.created_at), [poll.created_at])
-
-  const chartData = useMemo(() => {
-    const cutoffHours = timeRange === '1H' ? 1 : timeRange === '6H' ? 6 : timeRange === '24H' ? 24 : timeRange === '7D' ? 168 : 99999
-    const cutoff = Date.now() - cutoffHours * 3600_000
-    const filtered = trends.filter((t) => new Date(t.snapshot_at).getTime() >= cutoff)
-
-    const grouped: Record<string, Record<string, number>> = {}
-    for (const t of filtered) {
-      const d = new Date(t.snapshot_at)
-      const key = cutoffHours <= 24
-        ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-        : d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-      if (!grouped[key]) grouped[key] = {}
-      grouped[key]![t.option_name] = Math.round(t.percentage * 10) / 10
-    }
-    return Object.entries(grouped).map(([time, values]) => ({ time, ...values }))
-  }, [trends, timeRange])
-
   const hasRealVoices = voices.some((v) => v.url)
 
   return (
@@ -124,10 +77,9 @@ export function PollDetailClient({
               </div>
             </div>
 
-            {/* === THE CHART === Kalshi-style area chart */}
+            {/* === THE CHART === TradingView Lightweight Charts */}
             <div className="rounded-2xl bg-white p-6" style={{ border: '1px solid #EBEBEB' }}>
-              {/* Chart header: big percentage + option selector + time range */}
-              <div className="flex items-start justify-between mb-1">
+              <div className="flex items-start justify-between mb-4">
                 <div>
                   <div className="flex items-baseline gap-2">
                     <span className="text-[42px] font-bold tabular-nums tracking-tight" style={{ color: '#0a0a0a', lineHeight: 1 }}>
@@ -143,87 +95,9 @@ export function PollDetailClient({
                     {leading?.name ?? 'Leading'}
                   </p>
                 </div>
-                <div className="flex items-center rounded-lg p-0.5" style={{ backgroundColor: '#F3F4F6' }}>
-                  {TIME_RANGES.map((r) => (
-                    <button
-                      key={r}
-                      onClick={() => setTimeRange(r)}
-                      className="rounded-md px-3 py-1.5 text-[11px] font-semibold transition-all"
-                      style={{
-                        backgroundColor: timeRange === r ? '#FFFFFF' : 'transparent',
-                        color: timeRange === r ? '#0a0a0a' : '#9CA3AF',
-                        boxShadow: timeRange === r ? '0 1px 3px rgba(0,0,0,0.08)' : 'none',
-                      }}
-                    >
-                      {r}
-                    </button>
-                  ))}
-                </div>
               </div>
 
-              {/* Chart */}
-              <div className="mt-4">
-                <ResponsiveContainer width="100%" height={300}>
-                  <AreaChart data={chartData} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-                    <defs>
-                      <linearGradient id="grad0" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#000000" stopOpacity={0.12} />
-                        <stop offset="100%" stopColor="#000000" stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="grad1" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#6366F1" stopOpacity={0.12} />
-                        <stop offset="100%" stopColor="#6366F1" stopOpacity={0} />
-                      </linearGradient>
-                      <linearGradient id="grad2" x1="0" y1="0" x2="0" y2="1">
-                        <stop offset="0%" stopColor="#9CA3AF" stopOpacity={0.08} />
-                        <stop offset="100%" stopColor="#9CA3AF" stopOpacity={0} />
-                      </linearGradient>
-                    </defs>
-                    <XAxis
-                      dataKey="time"
-                      stroke="#D1D5DB"
-                      fontSize={10}
-                      tickLine={false}
-                      axisLine={false}
-                      interval="preserveStartEnd"
-                      dy={8}
-                    />
-                    <YAxis
-                      stroke="#D1D5DB"
-                      fontSize={10}
-                      tickLine={false}
-                      axisLine={false}
-                      domain={[0, 100]}
-                      tickFormatter={(v: number) => `${v}%`}
-                      width={40}
-                    />
-                    <Tooltip content={<ChartTooltip />} />
-                    {optionNames.map((name, i) => (
-                      <Area
-                        key={name}
-                        type="monotone"
-                        dataKey={name}
-                        stroke={OPTION_COLORS[i % OPTION_COLORS.length]}
-                        strokeWidth={i === 0 ? 2.5 : 1.5}
-                        fill={OPTION_FILLS[i % OPTION_FILLS.length]}
-                        dot={false}
-                        activeDot={{ r: 4, strokeWidth: 2, fill: '#FFFFFF', stroke: OPTION_COLORS[i % OPTION_COLORS.length] }}
-                      />
-                    ))}
-                  </AreaChart>
-                </ResponsiveContainer>
-              </div>
-
-              {/* Legend */}
-              <div className="flex items-center gap-5 mt-4 pt-4" style={{ borderTop: '1px solid #F3F4F6' }}>
-                {options.map((opt, i) => (
-                  <div key={opt.name} className="flex items-center gap-2">
-                    <div className="h-2 w-2 rounded-full" style={{ backgroundColor: OPTION_COLORS[i % OPTION_COLORS.length] }} />
-                    <span className="text-[12px]" style={{ color: '#6B7280' }}>{opt.name}</span>
-                    <span className="text-[12px] font-semibold tabular-nums" style={{ color: '#0a0a0a' }}>{opt.percentage}%</span>
-                  </div>
-                ))}
-              </div>
+              <TrendChart trends={trends} optionNames={optionNames} height={320} />
             </div>
 
             {/* Options — clean financial-style bars */}

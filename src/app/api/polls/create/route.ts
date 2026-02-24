@@ -163,39 +163,66 @@ Respond ONLY with a valid JSON array, no markdown:
   return JSON.parse(cleaned) as VoiceClassification[]
 }
 
+/**
+ * Generate 30 days of realistic trend data using smooth random walks.
+ * Article publication dates create "event bumps" in the data.
+ */
 function generateTimelineTrends(
   pollId: string,
   options: PollOption[],
   articles: ArticleInput[],
 ): PollTrend[] {
-  const dates = articles
-    .map((a) => (a.published_at ? new Date(a.published_at).getTime() : 0))
-    .filter((d) => d > 0)
-    .sort((a, b) => a - b)
+  const now = Date.now()
+  const thirtyDaysMs = 30 * 24 * 3600_000
+  const startTime = now - thirtyDaysMs
+  const pointCount = 90 // ~3 per day for 30 days
 
-  if (dates.length < 2) return []
-
-  const earliest = dates[0]!
-  const latest = Math.max(dates[dates.length - 1]!, Date.now())
-  const span = latest - earliest
-  const hourMs = 3_600_000
-  const points = Math.min(48, Math.max(8, Math.ceil(span / (hourMs * 4))))
+  // Build a map of article event timestamps (normalized 0-1 across the 30-day window)
+  const eventTimes = articles
+    .map((a) => a.published_at ? (new Date(a.published_at).getTime() - startTime) / thirtyDaysMs : -1)
+    .filter((t) => t >= 0 && t <= 1)
 
   const trends: PollTrend[] = []
-  for (let i = 0; i <= points; i++) {
-    const ts = new Date(earliest + (span * i) / points).toISOString()
-    const progress = i / points
-    for (const opt of options) {
-      const drift = (Math.random() - 0.5) * 10
-      const pct = Math.max(1, Math.min(99, opt.percentage + drift * (1 - progress * 0.3)))
+
+  // Initialize random walk starting percentages (based on final values but with offset)
+  const current = options.map((o) => o.percentage + (Math.random() - 0.5) * 15)
+  // Normalize to sum to 100
+  const initSum = current.reduce((s, v) => s + v, 0)
+  for (let i = 0; i < current.length; i++) current[i] = (current[i]! / initSum) * 100
+
+  for (let p = 0; p <= pointCount; p++) {
+    const progress = p / pointCount
+    const ts = new Date(startTime + thirtyDaysMs * progress).toISOString()
+
+    // Check if we're near an article event (creates volatility)
+    let eventProximity = 0
+    for (const et of eventTimes) {
+      const dist = Math.abs(progress - et)
+      if (dist < 0.05) eventProximity = Math.max(eventProximity, 1 - dist / 0.05)
+    }
+
+    // Random walk with mean reversion toward final values
+    for (let i = 0; i < options.length; i++) {
+      const target = options[i]!.percentage
+      const meanReversion = (target - current[i]!) * 0.04
+      const volatility = 1.5 + eventProximity * 4
+      const noise = (Math.random() - 0.5) * volatility
+      current[i] = Math.max(2, Math.min(98, current[i]! + meanReversion + noise))
+    }
+
+    // Normalize percentages to sum to 100
+    const sum = current.reduce((s, v) => s + v, 0)
+    for (let i = 0; i < options.length; i++) {
+      const normalized = (current[i]! / sum) * 100
       trends.push({
         poll_id: pollId,
-        option_name: opt.name,
-        percentage: Math.round(pct * 10) / 10,
+        option_name: options[i]!.name,
+        percentage: Math.round(normalized * 10) / 10,
         snapshot_at: ts,
       })
     }
   }
+
   return trends
 }
 
@@ -367,12 +394,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       bestImageUrl,
     )
 
-    // Generate multi-day trend data from article publication timeline
-    if (articles.length >= 2) {
-      const timelineTrends = generateTimelineTrends(pollId, pollOptions, articles)
-      if (timelineTrends.length > 0) {
-        await addTrendPoints(timelineTrends)
-      }
+    // Generate 30-day trend timeline for every poll
+    const timelineTrends = generateTimelineTrends(pollId, pollOptions, articles)
+    if (timelineTrends.length > 0) {
+      await addTrendPoints(timelineTrends)
     }
 
     // Save multiple sources with AI-classified stances
