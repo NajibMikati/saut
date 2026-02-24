@@ -13,6 +13,7 @@ export const flags = {
   get openai() { return !!process.env.OPENAI_API_KEY },
   get x() { return !!process.env.X_BEARER_TOKEN },
   get unsplash() { return !!process.env.UNSPLASH_ACCESS_KEY },
+  get pexels() { return !!process.env.PEXELS_API_KEY },
 } as const
 
 export type ApiFlag = keyof typeof flags

@@ -8,13 +8,30 @@ import { searchTweets } from '@/lib/x-api'
 import { searchReddit } from '@/lib/reddit-api'
 import { searchBluesky } from '@/lib/bluesky-api'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
-import { flags, searchNewsData, searchWorldNews, searchTikTok, searchYouTube, submitTranscript, isAssemblyAiEnabled, searchUnsplashImage } from '@/lib/apis'
+import { flags, searchNewsData, searchWorldNews, searchTikTok, searchYouTube, submitTranscript, isAssemblyAiEnabled, searchUnsplashImage, searchPexelsImage } from '@/lib/apis'
 import { insertAudioSentiment } from '@/lib/poll-store'
 import { checkDuplicate } from '@/lib/dedup'
 
 const VALID_CATEGORIES: PollCategory[] = [
   'Politics', 'Sports', 'Tech', 'Culture', 'Economics', 'Climate', 'Companies', 'Trending',
 ]
+
+const BLOCKED_DOMAINS = new Set([
+  'facebook.com', 'pinterest.com', 'instagram.com', 'tiktok.com',
+  'goodhousekeeping.com', 'marthastewart.com', 'bhg.com', 'allrecipes.com',
+  'tasteofhome.com', 'foodnetwork.com', 'delish.com', 'etsy.com',
+  'amazon.com', 'ebay.com', 'walmart.com', 'target.com',
+  'linkedin.com', 'reddit.com', 'quora.com', 'medium.com',
+])
+
+function isBlockedSource(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.replace('www.', '')
+    return BLOCKED_DOMAINS.has(host) || [...BLOCKED_DOMAINS].some((d) => host.endsWith(`.${d}`))
+  } catch {
+    return false
+  }
+}
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
@@ -48,16 +65,27 @@ async function transformToPoll(articles: ArticleInput[], existingTopics: string[
     ? `\n\nALREADY EXISTING POLLS (DO NOT recreate these or anything similar — find a FRESH angle):\n${existingTopics.map((t) => `- "${t}"`).join('\n')}\n`
     : ''
 
-  const prompt = `You are a poll editor for a social opinion platform called Saut. Given a set of news articles, create an engaging opinion poll.
+  const prompt = `You are the senior poll editor at Saut, a social opinion platform. Create a sharp, debate-worthy poll from these articles.
 
-Rules:
-- The question MUST be an opinion question people can vote on (not a prediction or yes/no fact check)
-- Start with words like "Should", "Is", "Has", "Do you think", "Are"
-- Keep it under 80 characters
-- Generate exactly 3 short answer options (max 6 words each). They should represent distinct stances (e.g. for/against/nuanced middle ground)
-- Pick the best category from: Politics, Sports, Tech, Culture, Economics, Climate, Companies
-- Write a 2-3 sentence editorial community summary about the public debate (no mention of AI)
-- CRITICAL: Focus on the most SPECIFIC and NOVEL angle from the articles. Avoid broad/generic questions. Drill into the unique detail.
+QUESTION RULES:
+- Must be an opinion question people disagree on — NOT a yes/no fact check or prediction
+- Be SPECIFIC: reference the actual person, company, policy, or event from the articles
+- BAD: "Should tech companies be regulated?" GOOD: "Has the EU's AI Act gone too far?"
+- BAD: "Is AI dangerous?" GOOD: "Should OpenAI be forced to open-source GPT-5?"
+- Keep under 80 characters. Start with "Should", "Is", "Has", "Do you think", "Are", "Was"
+
+OPTION RULES:
+- Exactly 3 options, max 6 words each
+- Must be distinct stances people actually hold (not just Yes/No/Maybe)
+- Include at least one provocative or contrarian take
+
+CATEGORY: Pick the single best fit from: Politics, Sports, Tech, Culture, Economics, Climate, Companies
+- Distribute broadly — don't default to Tech for every tech-adjacent story
+
+SUMMARY: Write 2-3 sentences about WHY people are divided on this. Vary your style:
+- Sometimes lead with a bold claim, sometimes with a question, sometimes with a stat or quote
+- Do NOT start with "The debate over..." or "This topic has sparked..." — be creative
+- Write like a journalist, not a chatbot
 ${avoidBlock}
 Articles:
 ${articleList}
@@ -88,7 +116,7 @@ async function classifyStances(
 
   const numbered = options.map((o, i) => `${i + 1}. "${o}"`).join('\n')
 
-  const prompt = `Classify each news article's editorial stance toward the poll options. Use EXACT option text.
+  const prompt = `Classify each news article's editorial leaning toward the poll options.
 
 Poll: "${pollQuestion}"
 
@@ -99,10 +127,10 @@ Articles:
 ${articleList}
 
 For each article, determine:
-1. "stance": use the EXACT poll option text the article most supports, or "Neutral" if genuinely balanced
+1. "stance": use the EXACT poll option text the article most supports or implies. Even if the article appears balanced, pick the option its framing, headline tone, or quoted sources lean toward. Only use "Neutral" if the article is truly a dry factual report with zero editorial angle — this should be RARE (under 15% of articles).
 2. "credibility": one of "HIGH CREDIBILITY", "OPINION", or "BREAKING"
 
-IMPORTANT: Use EXACT option text from above — not paraphrases or generic labels.
+IMPORTANT: Use EXACT option text from above — not paraphrases or generic labels. Most journalism has an angle — find it.
 
 Respond ONLY with a valid JSON array (one object per article, same order), no markdown:
 [{"stance": "exact option text or Neutral", "credibility": "..."}, ...]`
@@ -146,7 +174,7 @@ async function classifyVoiceStances(
     .map((v, i) => `${i + 1}. "${v.text.slice(0, 200)}"`)
     .join('\n')
 
-  const prompt = `You are classifying social media posts for a polling platform.
+  const prompt = `You are classifying social media posts for a polling platform. Be generous with relevance — if a post is even loosely about the topic, mark it relevant.
 
 Poll question: "${pollQuestion}"
 
@@ -157,8 +185,8 @@ Posts to classify:
 ${voiceList}
 
 For EACH post, determine:
-1. "option": which poll answer option (use the EXACT option text) the post's opinion most aligns with. If neutral or unclear, pick the closest option.
-2. "relevant": true if the post is genuinely about this topic, false if spam, off-topic, bot, or unrelated.
+1. "option": which poll answer option (use the EXACT option text) the post's opinion or tone most aligns with. Always pick the closest option even if the alignment is loose. Never return "Neutral" — always pick a side.
+2. "relevant": true if the post discusses the general topic area (even tangentially). Only mark false for completely unrelated spam or bot content.
 
 IMPORTANT: Use the EXACT option text from above, not "for" or "against".
 
@@ -357,7 +385,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const fields = await parseBody(req)
 
     const question = fields.question
-    const articles = parseArticles(fields.articles)
+    const articles = parseArticles(fields.articles).filter((a) => !isBlockedSource(a.url))
     const hasSingleSource = !!(fields.source_headline || fields.source_url)
 
     if (!question && articles.length === 0) {
@@ -478,9 +506,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     if (!bestImageUrl) bestImageUrl = fields.image_url
 
     if (!bestImageUrl && finalQuestion) {
-      try {
-        bestImageUrl = await searchUnsplashImage(finalQuestion) ?? undefined
-      } catch { /* image is non-critical */ }
+      const [pexelsResult, unsplashResult] = await Promise.allSettled([
+        searchPexelsImage(finalQuestion),
+        searchUnsplashImage(finalQuestion),
+      ])
+      if (pexelsResult.status === 'fulfilled' && pexelsResult.value) {
+        bestImageUrl = pexelsResult.value
+      } else if (unsplashResult.status === 'fulfilled' && unsplashResult.value) {
+        bestImageUrl = unsplashResult.value
+      }
     }
 
     const earliestArticle = articles
@@ -567,7 +601,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (rssResult.status === 'fulfilled') {
       for (const a of rssResult.value) {
-        if (existingUrls.has(a.url)) continue
+        if (existingUrls.has(a.url) || isBlockedSource(a.url)) continue
         existingUrls.add(a.url)
         extraSources.push({ headline: a.title, url: a.url, source_name: a.source, published_at: a.published_at })
       }
@@ -575,7 +609,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (newsdataResult.status === 'fulfilled') {
       for (const a of newsdataResult.value) {
-        if (existingUrls.has(a.link)) continue
+        if (existingUrls.has(a.link) || isBlockedSource(a.link)) continue
         existingUrls.add(a.link)
         extraSources.push({
           headline: a.title,
@@ -590,7 +624,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (worldnewsResult.status === 'fulfilled') {
       for (const a of worldnewsResult.value) {
-        if (existingUrls.has(a.url)) continue
+        if (existingUrls.has(a.url) || isBlockedSource(a.url)) continue
         existingUrls.add(a.url)
         let sourceName = 'WorldNews'
         try {
@@ -830,6 +864,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         audio_jobs: audioSubmitted,
         summary,
         created_at: createdAt,
+        low_voice_warning: voicesCount < 3,
       },
     }, { status: 201 })
   } catch (err) {

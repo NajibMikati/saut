@@ -21,20 +21,24 @@ const REDDIT_STOPWORDS = new Set([
  * Search Reddit for relevant, opinionated posts using public JSON endpoints.
  * Filters aggressively for quality and topical relevance.
  */
-export async function searchReddit(topic: string, maxResults = 20): Promise<RedditPost[]> {
+export async function searchReddit(topic: string, maxResults = 25): Promise<RedditPost[]> {
   const allKeywords = topic
     .replace(/["""''?!.,:;()\[\]]/g, '')
     .toLowerCase()
     .split(/\s+/)
     .filter((w) => w.length > 3 && !REDDIT_STOPWORDS.has(w))
 
-  const searchTerms = allKeywords.slice(0, 4).join(' ')
-  if (!searchTerms) return []
+  if (allKeywords.length === 0) return []
 
-  // Run two searches: one broad (relevance) and one by top score
+  const queries = [
+    allKeywords.slice(0, 3).join(' '),
+    allKeywords.slice(0, 2).join(' '),
+    allKeywords.length > 2 ? `${allKeywords[0]} ${allKeywords[allKeywords.length - 1]}` : null,
+  ].filter(Boolean) as string[]
+
   const urls = [
-    `https://www.reddit.com/search.json?q=${encodeURIComponent(searchTerms)}&sort=relevance&t=month&limit=50`,
-    `https://www.reddit.com/search.json?q=${encodeURIComponent(allKeywords.slice(0, 2).join(' '))}&sort=top&t=week&limit=50`,
+    ...queries.map((q) => `https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&sort=relevance&t=month&limit=50`),
+    `https://www.reddit.com/search.json?q=${encodeURIComponent(queries[0]!)}&sort=top&t=month&limit=50`,
   ]
 
   const allPosts: RedditListingPost[] = []
@@ -57,21 +61,13 @@ export async function searchReddit(topic: string, maxResults = 20): Promise<Redd
     } catch { continue }
   }
 
-  const keywordSet = new Set(allKeywords)
-
   const posts = allPosts
     .filter((p): p is RedditListingPost => {
       if (!p || p.over_18 || p.removed_by_category) return false
       if (p.author === '[deleted]' || p.author === 'AutoModerator') return false
-
       const text = `${p.title} ${p.selftext}`.toLowerCase()
-      if (text.length < 20) return false
-      if (p.score < 2) return false
-
-      const words = text.split(/[\s\-–—/.,!?]+/)
-      const matchCount = words.filter((w) => keywordSet.has(w)).length
-      if (matchCount === 0) return false
-
+      if (text.length < 15) return false
+      if (p.score < 1) return false
       return true
     })
     .sort((a, b) => (b.score + b.num_comments) - (a.score + a.num_comments))

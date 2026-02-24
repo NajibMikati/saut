@@ -17,3 +17,5 @@ export { getTrendingTikToks, searchTikTok, searchYouTube } from './sociavault'
 export type { SociaVaultPost, YouTubeResult } from './sociavault'
 
 export { searchUnsplashImage } from './unsplash'
+
+export { searchPexelsImage } from './pexels'
