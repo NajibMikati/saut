@@ -1,8 +1,8 @@
 import { notFound } from 'next/navigation'
-import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource } from '@/lib/poll-store'
+import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource, getPollSources } from '@/lib/poll-store'
 import { getSeedTrends, getSeedSources, getSeedVoices, SEED_RESULTS } from '@/lib/seed'
 import type { PollResult, PollTrend } from '@/types'
-import type { SeedSource, SeedVoice } from '@/lib/seed'
+import type { SeedSource, SeedVoice, SourceCredibility } from '@/lib/seed'
 import { PollDetailClient } from './client'
 
 export const dynamic = 'force-dynamic'
@@ -59,6 +59,18 @@ function extractDomain(url: string): string {
   }
 }
 
+function timeAgoFromDate(dateStr: string | null): string {
+  if (!dateStr) return 'Recent'
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const hours = Math.floor(diff / 3_600_000)
+  if (hours < 1) return 'Just now'
+  if (hours < 24) return `${hours}h ago`
+  const days = Math.floor(hours / 24)
+  return `${days}d ago`
+}
+
+const VALID_CREDIBILITIES = new Set(['HIGH CREDIBILITY', 'OPINION', 'BREAKING'])
+
 export default async function PollPage({ params }: PollPageProps): Promise<React.ReactElement> {
   const { id } = await params
   const poll = await getPollById(id)
@@ -78,7 +90,26 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
 
   const related = await getRelatedPolls(id, 3)
 
+  // 1. Try seed sources (for the original 8 polls)
   let sources: SeedSource[] = getSeedSources(id)
+
+  // 2. Try poll_sources table (for n8n-created polls with multi-source)
+  if (sources.length === 0) {
+    const dbSources = await getPollSources(id)
+    if (dbSources.length > 0) {
+      sources = dbSources.map((s) => ({
+        name: s.source_name,
+        favicon: s.favicon ?? `https://www.google.com/s2/favicons?domain=source&sz=32`,
+        headline: s.headline,
+        url: s.url,
+        timeAgo: timeAgoFromDate(s.published_at ?? s.created_at),
+        credibility: (VALID_CREDIBILITIES.has(s.credibility) ? s.credibility : 'HIGH CREDIBILITY') as SourceCredibility,
+        stance: s.stance,
+      }))
+    }
+  }
+
+  // 3. Fallback to single source_headline/source_url on polls table
   if (sources.length === 0) {
     const pollSource = await getPollSource(id)
     if (pollSource.headline && pollSource.url) {
@@ -87,8 +118,10 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
         name: domain.charAt(0).toUpperCase() + domain.slice(1).split('.')[0]!,
         favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=32`,
         headline: pollSource.headline,
+        url: pollSource.url,
         timeAgo: 'Recent',
         credibility: 'HIGH CREDIBILITY',
+        stance: 'Neutral',
       }]
     }
   }

@@ -194,6 +194,80 @@ export async function getPollSource(pollId: string): Promise<{ headline: string 
   return { headline: data.source_headline, url: data.source_url }
 }
 
+export interface DbPollSource {
+  id: number
+  poll_id: string
+  source_name: string
+  headline: string
+  url: string
+  favicon: string | null
+  stance: string
+  credibility: string
+  image_url: string | null
+  published_at: string | null
+  created_at: string
+}
+
+export async function getPollSources(pollId: string): Promise<DbPollSource[]> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_sources')
+    .select('*')
+    .eq('poll_id', pollId)
+    .order('created_at', { ascending: true })
+
+  if (error || !data) return []
+  return data as DbPollSource[]
+}
+
+export interface NewPollSource {
+  source_name: string
+  headline: string
+  url: string
+  stance: string
+  credibility?: string
+  image_url?: string
+  published_at?: string
+}
+
+export async function addPollSources(pollId: string, sources: NewPollSource[]): Promise<void> {
+  if (sources.length === 0) return
+  const supabase = createServiceClient()
+
+  const rows = sources.map((s) => {
+    let domain = 'source'
+    try { domain = new URL(s.url).hostname.replace('www.', '') } catch { /* ignore */ }
+
+    return {
+      poll_id: pollId,
+      source_name: s.source_name || domain.split('.')[0]!,
+      headline: s.headline,
+      url: s.url,
+      favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=32`,
+      stance: s.stance,
+      credibility: s.credibility ?? 'HIGH CREDIBILITY',
+      image_url: s.image_url ?? null,
+      published_at: s.published_at ?? null,
+    }
+  })
+
+  const { error } = await supabase.from('poll_sources').insert(rows)
+  if (error) throw new Error(`Failed to insert sources: ${error.message}`)
+}
+
+export async function addTrendPoints(points: PollTrend[]): Promise<void> {
+  if (points.length === 0) return
+  const supabase = createServiceClient()
+  await supabase.from('poll_trends').insert(
+    points.map((p) => ({
+      poll_id: p.poll_id,
+      option_name: p.option_name,
+      percentage: p.percentage,
+      snapshot_at: p.snapshot_at,
+    })),
+  )
+}
+
 export async function getRelatedPolls(currentId: string, count = 3): Promise<Poll[]> {
   const current = await getPollById(currentId)
   const all = await getAllPolls()

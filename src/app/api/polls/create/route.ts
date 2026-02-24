@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import OpenAI from 'openai'
-import type { Poll, PollOption, PollCategory } from '@/types'
-import { addPoll } from '@/lib/poll-store'
+import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
+import { addPoll, addPollSources, addTrendPoints } from '@/lib/poll-store'
+import type { NewPollSource } from '@/lib/poll-store'
 
 const VALID_CATEGORIES: PollCategory[] = [
   'Politics', 'Sports', 'Tech', 'Culture', 'Economics', 'Climate', 'Companies', 'Trending',
@@ -17,19 +18,37 @@ interface AiPollData {
   summary: string
 }
 
-async function transformToPoll(headline: string, description?: string): Promise<AiPollData> {
-  const prompt = `You are a poll editor for a social opinion platform called Saut. Given a news headline (and optional description), create an engaging opinion poll.
+interface AiStanceResult {
+  stance: string
+  credibility: string
+}
+
+interface ArticleInput {
+  headline: string
+  url: string
+  source_name?: string
+  image_url?: string
+  published_at?: string
+  description?: string
+}
+
+async function transformToPoll(articles: ArticleInput[]): Promise<AiPollData> {
+  const articleList = articles
+    .map((a, i) => `${i + 1}. "${a.headline}"${a.description ? ` — ${a.description}` : ''}`)
+    .join('\n')
+
+  const prompt = `You are a poll editor for a social opinion platform called Saut. Given a set of news articles about the same topic, create an engaging opinion poll.
 
 Rules:
 - The question MUST be an opinion question people can vote on (not a prediction or yes/no fact check)
 - Start with words like "Should", "Is", "Has", "Do you think", "Are"
 - Keep it under 80 characters
-- Generate exactly 3 short answer options (max 6 words each)
+- Generate exactly 3 short answer options (max 6 words each). They should represent distinct stances (e.g. for/against/nuanced middle ground)
 - Pick the best category from: Politics, Sports, Tech, Culture, Economics, Climate, Companies
 - Write a 2-3 sentence editorial community summary about the public debate (no mention of AI)
 
-Headline: "${headline}"
-${description ? `Description: "${description}"` : ''}
+Articles:
+${articleList}
 
 Respond ONLY with valid JSON, no markdown:
 {"question": "...", "options": ["...", "...", "..."], "category": "...", "summary": "..."}`
@@ -38,12 +57,84 @@ Respond ONLY with valid JSON, no markdown:
     model: 'gpt-4o-mini',
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.7,
-    max_tokens: 300,
+    max_tokens: 400,
   })
 
   const text = response.choices[0]?.message?.content?.trim() ?? ''
   const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
   return JSON.parse(cleaned) as AiPollData
+}
+
+async function classifyStances(
+  articles: ArticleInput[],
+  pollQuestion: string,
+  options: string[],
+): Promise<AiStanceResult[]> {
+  const articleList = articles
+    .map((a, i) => `${i + 1}. "${a.headline}" (${a.source_name ?? 'Unknown'})`)
+    .join('\n')
+
+  const prompt = `Given this poll question and its options, classify each news article's editorial stance.
+
+Poll: "${pollQuestion}"
+Options: ${options.map((o) => `"${o}"`).join(', ')}
+
+Articles:
+${articleList}
+
+For each article, determine:
+1. "stance": which poll option the article most aligns with, or "Neutral" if balanced
+2. "credibility": one of "HIGH CREDIBILITY", "OPINION", or "BREAKING"
+
+Respond ONLY with a valid JSON array (one object per article, same order), no markdown:
+[{"stance": "...", "credibility": "..."}, ...]`
+
+  const response = await openai.chat.completions.create({
+    model: 'gpt-4o-mini',
+    messages: [{ role: 'user', content: prompt }],
+    temperature: 0.3,
+    max_tokens: 500,
+  })
+
+  const text = response.choices[0]?.message?.content?.trim() ?? ''
+  const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+  return JSON.parse(cleaned) as AiStanceResult[]
+}
+
+function generateTimelineTrends(
+  pollId: string,
+  options: PollOption[],
+  articles: ArticleInput[],
+): PollTrend[] {
+  const dates = articles
+    .map((a) => (a.published_at ? new Date(a.published_at).getTime() : 0))
+    .filter((d) => d > 0)
+    .sort((a, b) => a - b)
+
+  if (dates.length < 2) return []
+
+  const earliest = dates[0]!
+  const latest = Math.max(dates[dates.length - 1]!, Date.now())
+  const span = latest - earliest
+  const hourMs = 3_600_000
+  const points = Math.min(48, Math.max(8, Math.ceil(span / (hourMs * 4))))
+
+  const trends: PollTrend[] = []
+  for (let i = 0; i <= points; i++) {
+    const ts = new Date(earliest + (span * i) / points).toISOString()
+    const progress = i / points
+    for (const opt of options) {
+      const drift = (Math.random() - 0.5) * 10
+      const pct = Math.max(1, Math.min(99, opt.percentage + drift * (1 - progress * 0.3)))
+      trends.push({
+        poll_id: pollId,
+        option_name: opt.name,
+        percentage: Math.round(pct * 10) / 10,
+        snapshot_at: ts,
+      })
+    }
+  }
+  return trends
 }
 
 async function parseBody(req: NextRequest): Promise<Record<string, string>> {
@@ -70,7 +161,6 @@ async function parseBody(req: NextRequest): Promise<Record<string, string>> {
       return result
     }
   } catch {
-    // not JSON, try URL params
     try {
       const params = new URLSearchParams(raw)
       const result: Record<string, string> = {}
@@ -86,7 +176,6 @@ function parseOptions(raw: string | undefined): string[] {
   if (!raw) return []
   const trimmed = raw.trim()
 
-  // Try JSON array
   if (trimmed.startsWith('[')) {
     try {
       const arr = JSON.parse(trimmed)
@@ -94,8 +183,24 @@ function parseOptions(raw: string | undefined): string[] {
     } catch { /* fall through */ }
   }
 
-  // Comma-separated
   return trimmed.split(',').map((s) => s.trim().replace(/^["']|["']$/g, '')).filter((s) => s.length > 0)
+}
+
+function parseArticles(raw: string | undefined): ArticleInput[] {
+  if (!raw) return []
+  const trimmed = raw.trim()
+
+  try {
+    const arr = JSON.parse(trimmed)
+    if (Array.isArray(arr)) {
+      return arr.filter(
+        (a): a is ArticleInput =>
+          typeof a === 'object' && a !== null && typeof a.headline === 'string' && typeof a.url === 'string',
+      )
+    }
+  } catch { /* not JSON */ }
+
+  return []
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
@@ -108,11 +213,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const fields = await parseBody(req)
 
     const question = fields.question
-    if (!question) {
-      return NextResponse.json({ success: false, error: 'question is required' }, { status: 400 })
+    const articles = parseArticles(fields.articles)
+    const hasSingleSource = !!(fields.source_headline || fields.source_url)
+
+    if (!question && articles.length === 0) {
+      return NextResponse.json({ success: false, error: 'question or articles required' }, { status: 400 })
     }
 
-    let finalQuestion = question
+    let finalQuestion = question ?? articles[0]?.headline ?? ''
     let parsedOptions = parseOptions(fields.options)
     let category: PollCategory = 'Trending'
     let summary = fields.summary ?? ''
@@ -121,7 +229,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (needsAi && process.env.OPENAI_API_KEY) {
       try {
-        const aiData = await transformToPoll(question, fields.description)
+        const aiInput = articles.length > 0
+          ? articles
+          : [{ headline: finalQuestion, url: '', description: fields.description }]
+
+        const aiData = await transformToPoll(aiInput)
         finalQuestion = aiData.question
         if (parsedOptions.length < 2) parsedOptions = aiData.options
         if (!summary) summary = aiData.summary
@@ -162,7 +274,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       pollOptions[0]!.percentage += 100 - pctSum
     }
 
-    const voiceScore = Math.floor(Math.random() * 36) + 60
+    const bestImageUrl = articles.find((a) => a.image_url)?.image_url ?? fields.image_url
+
+    const earliestArticle = articles
+      .filter((a) => a.published_at)
+      .sort((a, b) => new Date(a.published_at!).getTime() - new Date(b.published_at!).getTime())[0]
+
+    const createdAt = earliestArticle?.published_at ?? now
 
     const poll: Poll = {
       id: pollId,
@@ -175,30 +293,84 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       languages: ['en'],
       category,
       community_summary: summary,
-      created_at: now,
+      created_at: createdAt,
       updated_at: now,
     }
 
     await addPoll(
       poll,
       pollOptions,
-      fields.source_headline ?? question,
-      fields.source_url,
-      fields.image_url,
+      fields.source_headline ?? articles[0]?.headline ?? question,
+      fields.source_url ?? articles[0]?.url,
+      bestImageUrl,
     )
+
+    // Generate multi-day trend data from article publication timeline
+    if (articles.length >= 2) {
+      const timelineTrends = generateTimelineTrends(pollId, pollOptions, articles)
+      if (timelineTrends.length > 0) {
+        await addTrendPoints(timelineTrends)
+      }
+    }
+
+    // Save multiple sources with AI-classified stances
+    const sourcesToSave: NewPollSource[] = []
+
+    if (articles.length > 0 && process.env.OPENAI_API_KEY) {
+      try {
+        const stances = await classifyStances(articles, finalQuestion, parsedOptions)
+        for (let i = 0; i < articles.length; i++) {
+          const a = articles[i]!
+          const s = stances[i]
+          sourcesToSave.push({
+            source_name: a.source_name ?? '',
+            headline: a.headline,
+            url: a.url,
+            stance: s?.stance ?? 'Neutral',
+            credibility: s?.credibility ?? 'HIGH CREDIBILITY',
+            image_url: a.image_url,
+            published_at: a.published_at,
+          })
+        }
+      } catch {
+        for (const a of articles) {
+          sourcesToSave.push({
+            source_name: a.source_name ?? '',
+            headline: a.headline,
+            url: a.url,
+            stance: 'Neutral',
+            credibility: 'HIGH CREDIBILITY',
+            image_url: a.image_url,
+            published_at: a.published_at,
+          })
+        }
+      }
+    } else if (hasSingleSource) {
+      sourcesToSave.push({
+        source_name: '',
+        headline: fields.source_headline ?? finalQuestion,
+        url: fields.source_url ?? '',
+        stance: 'Neutral',
+        credibility: 'HIGH CREDIBILITY',
+        image_url: fields.image_url,
+      })
+    }
+
+    if (sourcesToSave.length > 0) {
+      await addPollSources(pollId, sourcesToSave)
+    }
 
     return NextResponse.json({
       success: true,
       poll: {
         id: pollId,
         question: finalQuestion,
-        original_headline: question,
         category,
         options: pollOptions.map((o) => ({ name: o.name, percentage: o.percentage, votes: o.post_count })),
-        voice_score: voiceScore,
+        sources_count: sourcesToSave.length,
+        trend_points: articles.length >= 2 ? 'multi-day' : 'single',
         summary,
-        source: 'ai_generated',
-        created_at: now,
+        created_at: createdAt,
       },
     }, { status: 201 })
   } catch (err) {

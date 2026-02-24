@@ -221,8 +221,10 @@ export interface SeedSource {
   name: string
   favicon: string
   headline: string
+  url?: string
   timeAgo: string
   credibility: SourceCredibility
+  stance: string
 }
 
 export interface SeedVoice {
@@ -236,44 +238,56 @@ export interface SeedVoice {
 
 export const SEED_SOURCES: Record<string, SeedSource[]> = {
   'poll-001': [
-    { name: 'Reuters', favicon: 'https://www.google.com/s2/favicons?domain=reuters.com&sz=32', headline: 'Border enforcement operations expand to interior cities', timeAgo: '2h ago', credibility: 'HIGH CREDIBILITY' },
-    { name: 'Politico', favicon: 'https://www.google.com/s2/favicons?domain=politico.com&sz=32', headline: 'Civil rights groups challenge new enforcement directives', timeAgo: '5h ago', credibility: 'OPINION' },
-    { name: 'AP News', favicon: 'https://www.google.com/s2/favicons?domain=apnews.com&sz=32', headline: 'Border crossings drop 40% amid expanded crackdown', timeAgo: '8h ago', credibility: 'HIGH CREDIBILITY' },
+    { name: 'Reuters', favicon: 'https://www.google.com/s2/favicons?domain=reuters.com&sz=32', headline: 'Border enforcement operations expand to interior cities', timeAgo: '2h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
+    { name: 'Politico', favicon: 'https://www.google.com/s2/favicons?domain=politico.com&sz=32', headline: 'Civil rights groups challenge new enforcement directives', timeAgo: '5h ago', credibility: 'OPINION', stance: 'Yes' },
+    { name: 'AP News', favicon: 'https://www.google.com/s2/favicons?domain=apnews.com&sz=32', headline: 'Border crossings drop 40% amid expanded crackdown', timeAgo: '8h ago', credibility: 'HIGH CREDIBILITY', stance: 'No' },
+    { name: 'Fox News', favicon: 'https://www.google.com/s2/favicons?domain=foxnews.com&sz=32', headline: 'Border communities report safer conditions under new policy', timeAgo: '4h ago', credibility: 'OPINION', stance: "It's not far enough" },
+    { name: 'The Guardian', favicon: 'https://www.google.com/s2/favicons?domain=theguardian.com&sz=32', headline: 'UN raises concerns over US immigration enforcement tactics', timeAgo: '6h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
   ],
   'poll-002': [
-    { name: 'BBC', favicon: 'https://www.google.com/s2/favicons?domain=bbc.com&sz=32', headline: 'Ukraine requests additional military support package', timeAgo: '3h ago', credibility: 'HIGH CREDIBILITY' },
-    { name: 'The Hill', favicon: 'https://www.google.com/s2/favicons?domain=thehill.com&sz=32', headline: 'Bipartisan coalition pushes back on expanded aid', timeAgo: '6h ago', credibility: 'OPINION' },
-    { name: 'CNN', favicon: 'https://www.google.com/s2/favicons?domain=cnn.com&sz=32', headline: 'Pentagon outlines new weapons package for Ukraine', timeAgo: '10h ago', credibility: 'BREAKING' },
+    { name: 'BBC', favicon: 'https://www.google.com/s2/favicons?domain=bbc.com&sz=32', headline: 'Ukraine requests additional military support package', timeAgo: '3h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
+    { name: 'The Hill', favicon: 'https://www.google.com/s2/favicons?domain=thehill.com&sz=32', headline: 'Bipartisan coalition pushes back on expanded aid', timeAgo: '6h ago', credibility: 'OPINION', stance: 'No' },
+    { name: 'CNN', favicon: 'https://www.google.com/s2/favicons?domain=cnn.com&sz=32', headline: 'Pentagon outlines new weapons package for Ukraine', timeAgo: '10h ago', credibility: 'BREAKING', stance: 'Yes' },
+    { name: 'Al Jazeera', favicon: 'https://www.google.com/s2/favicons?domain=aljazeera.com&sz=32', headline: 'European allies urge continued Western support for Kyiv', timeAgo: '4h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
+    { name: 'Reason', favicon: 'https://www.google.com/s2/favicons?domain=reason.com&sz=32', headline: 'The case for diplomatic solutions over military escalation', timeAgo: '8h ago', credibility: 'OPINION', stance: 'We should stay out entirely' },
   ],
   'poll-003': [
-    { name: 'WSJ', favicon: 'https://www.google.com/s2/favicons?domain=wsj.com&sz=32', headline: 'Consumer confidence drops to two-year low', timeAgo: '2h ago', credibility: 'HIGH CREDIBILITY' },
-    { name: 'Bloomberg', favicon: 'https://www.google.com/s2/favicons?domain=bloomberg.com&sz=32', headline: 'Economists split on recession probability as signals mix', timeAgo: '5h ago', credibility: 'HIGH CREDIBILITY' },
-    { name: 'CNBC', favicon: 'https://www.google.com/s2/favicons?domain=cnbc.com&sz=32', headline: 'Housing market cools sharply in major metro areas', timeAgo: '9h ago', credibility: 'BREAKING' },
+    { name: 'WSJ', favicon: 'https://www.google.com/s2/favicons?domain=wsj.com&sz=32', headline: 'Consumer confidence drops to two-year low', timeAgo: '2h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes, definitely' },
+    { name: 'Bloomberg', favicon: 'https://www.google.com/s2/favicons?domain=bloomberg.com&sz=32', headline: 'Economists split on recession probability as signals mix', timeAgo: '5h ago', credibility: 'HIGH CREDIBILITY', stance: 'Probably' },
+    { name: 'CNBC', favicon: 'https://www.google.com/s2/favicons?domain=cnbc.com&sz=32', headline: 'Housing market cools sharply in major metro areas', timeAgo: '9h ago', credibility: 'BREAKING', stance: 'Yes, definitely' },
+    { name: 'Financial Times', favicon: 'https://www.google.com/s2/favicons?domain=ft.com&sz=32', headline: 'Strong corporate earnings defy recession fears', timeAgo: '3h ago', credibility: 'HIGH CREDIBILITY', stance: 'No chance' },
+    { name: 'The Economist', favicon: 'https://www.google.com/s2/favicons?domain=economist.com&sz=32', headline: 'Global economic slowdown threatens US growth outlook', timeAgo: '7h ago', credibility: 'HIGH CREDIBILITY', stance: 'Probably' },
   ],
   'poll-004': [
-    { name: 'The Verge', favicon: 'https://www.google.com/s2/favicons?domain=theverge.com&sz=32', headline: 'Major tech firms cut workforce citing AI automation gains', timeAgo: '3h ago', credibility: 'BREAKING' },
-    { name: 'MIT Tech Review', favicon: 'https://www.google.com/s2/favicons?domain=technologyreview.com&sz=32', headline: 'Study finds AI creating new job categories faster than eliminating old ones', timeAgo: '8h ago', credibility: 'HIGH CREDIBILITY' },
-    { name: 'Wired', favicon: 'https://www.google.com/s2/favicons?domain=wired.com&sz=32', headline: 'The human cost of AI adoption in creative industries', timeAgo: '14h ago', credibility: 'OPINION' },
+    { name: 'The Verge', favicon: 'https://www.google.com/s2/favicons?domain=theverge.com&sz=32', headline: 'Major tech firms cut workforce citing AI automation gains', timeAgo: '3h ago', credibility: 'BREAKING', stance: 'Yes' },
+    { name: 'MIT Tech Review', favicon: 'https://www.google.com/s2/favicons?domain=technologyreview.com&sz=32', headline: 'Study finds AI creating new job categories faster than eliminating old ones', timeAgo: '8h ago', credibility: 'HIGH CREDIBILITY', stance: "It's creating more than it's taking" },
+    { name: 'Wired', favicon: 'https://www.google.com/s2/favicons?domain=wired.com&sz=32', headline: 'The human cost of AI adoption in creative industries', timeAgo: '14h ago', credibility: 'OPINION', stance: 'Yes' },
+    { name: 'Ars Technica', favicon: 'https://www.google.com/s2/favicons?domain=arstechnica.com&sz=32', headline: 'AI tools augmenting rather than replacing most knowledge workers', timeAgo: '5h ago', credibility: 'HIGH CREDIBILITY', stance: 'Not yet' },
+    { name: 'The Guardian', favicon: 'https://www.google.com/s2/favicons?domain=theguardian.com&sz=32', headline: 'UK union calls for AI regulation after mass layoffs in media', timeAgo: '6h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
   ],
   'poll-005': [
-    { name: 'NYT', favicon: 'https://www.google.com/s2/favicons?domain=nytimes.com&sz=32', headline: 'Lawmakers propose treating social media as public utilities', timeAgo: '4h ago', credibility: 'HIGH CREDIBILITY' },
-    { name: 'TechCrunch', favicon: 'https://www.google.com/s2/favicons?domain=techcrunch.com&sz=32', headline: 'Silicon Valley pushes back against proposed regulation framework', timeAgo: '7h ago', credibility: 'OPINION' },
-    { name: 'Financial Times', favicon: 'https://www.google.com/s2/favicons?domain=ft.com&sz=32', headline: "Europe's platform regulation model gains US advocates", timeAgo: '12h ago', credibility: 'HIGH CREDIBILITY' },
+    { name: 'NYT', favicon: 'https://www.google.com/s2/favicons?domain=nytimes.com&sz=32', headline: 'Lawmakers propose treating social media as public utilities', timeAgo: '4h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
+    { name: 'TechCrunch', favicon: 'https://www.google.com/s2/favicons?domain=techcrunch.com&sz=32', headline: 'Silicon Valley pushes back against proposed regulation framework', timeAgo: '7h ago', credibility: 'OPINION', stance: 'No' },
+    { name: 'Financial Times', favicon: 'https://www.google.com/s2/favicons?domain=ft.com&sz=32', headline: "Europe's platform regulation model gains US advocates", timeAgo: '12h ago', credibility: 'HIGH CREDIBILITY', stance: 'Only partially' },
+    { name: 'BBC', favicon: 'https://www.google.com/s2/favicons?domain=bbc.com&sz=32', headline: 'Australia fines social media platforms for harmful content failures', timeAgo: '5h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
   ],
   'poll-006': [
-    { name: 'ESPN', favicon: 'https://www.google.com/s2/favicons?domain=espn.com&sz=32', headline: 'LeBron passes another all-time milestone in latest game', timeAgo: '1h ago', credibility: 'HIGH CREDIBILITY' },
-    { name: 'The Athletic', favicon: 'https://www.google.com/s2/favicons?domain=theathletic.com&sz=32', headline: 'The GOAT debate by the numbers: LeBron vs Jordan breakdown', timeAgo: '6h ago', credibility: 'OPINION' },
-    { name: 'Bleacher Report', favicon: 'https://www.google.com/s2/favicons?domain=bleacherreport.com&sz=32', headline: 'Former players weigh in on the greatest of all time', timeAgo: '10h ago', credibility: 'OPINION' },
+    { name: 'ESPN', favicon: 'https://www.google.com/s2/favicons?domain=espn.com&sz=32', headline: 'LeBron passes another all-time milestone in latest game', timeAgo: '1h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
+    { name: 'The Athletic', favicon: 'https://www.google.com/s2/favicons?domain=theathletic.com&sz=32', headline: 'The GOAT debate by the numbers: LeBron vs Jordan breakdown', timeAgo: '6h ago', credibility: 'OPINION', stance: "It's Michael Jordan" },
+    { name: 'Bleacher Report', favicon: 'https://www.google.com/s2/favicons?domain=bleacherreport.com&sz=32', headline: 'Former players weigh in on the greatest of all time', timeAgo: '10h ago', credibility: 'OPINION', stance: 'Yes' },
   ],
   'poll-007': [
-    { name: 'The Atlantic', favicon: 'https://www.google.com/s2/favicons?domain=theatlantic.com&sz=32', headline: 'The accountability era: where culture stands now', timeAgo: '5h ago', credibility: 'OPINION' },
-    { name: 'NPR', favicon: 'https://www.google.com/s2/favicons?domain=npr.org&sz=32', headline: 'Survey finds growing fatigue with public shaming campaigns', timeAgo: '9h ago', credibility: 'HIGH CREDIBILITY' },
-    { name: 'Vox', favicon: 'https://www.google.com/s2/favicons?domain=vox.com&sz=32', headline: 'Is cancel culture real? It depends on who you ask', timeAgo: '16h ago', credibility: 'OPINION' },
+    { name: 'The Atlantic', favicon: 'https://www.google.com/s2/favicons?domain=theatlantic.com&sz=32', headline: 'The accountability era: where culture stands now', timeAgo: '5h ago', credibility: 'OPINION', stance: 'Yes' },
+    { name: 'NPR', favicon: 'https://www.google.com/s2/favicons?domain=npr.org&sz=32', headline: 'Survey finds growing fatigue with public shaming campaigns', timeAgo: '9h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
+    { name: 'Vox', favicon: 'https://www.google.com/s2/favicons?domain=vox.com&sz=32', headline: 'Is cancel culture real? It depends on who you ask', timeAgo: '16h ago', credibility: 'OPINION', stance: "It's not real" },
+    { name: 'Sky News', favicon: 'https://www.google.com/s2/favicons?domain=news.sky.com&sz=32', headline: 'Public figures push back against online mob justice', timeAgo: '3h ago', credibility: 'OPINION', stance: 'Yes' },
   ],
   'poll-008': [
-    { name: 'Reuters', favicon: 'https://www.google.com/s2/favicons?domain=reuters.com&sz=32', headline: 'Global emissions hit new record despite pledges', timeAgo: '3h ago', credibility: 'HIGH CREDIBILITY' },
-    { name: 'Washington Post', favicon: 'https://www.google.com/s2/favicons?domain=washingtonpost.com&sz=32', headline: 'Bipartisan group explores modified climate agreement terms', timeAgo: '7h ago', credibility: 'OPINION' },
-    { name: 'Nature', favicon: 'https://www.google.com/s2/favicons?domain=nature.com&sz=32', headline: 'Climate scientists warn of accelerating tipping points', timeAgo: '12h ago', credibility: 'HIGH CREDIBILITY' },
+    { name: 'Reuters', favicon: 'https://www.google.com/s2/favicons?domain=reuters.com&sz=32', headline: 'Global emissions hit new record despite pledges', timeAgo: '3h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
+    { name: 'Washington Post', favicon: 'https://www.google.com/s2/favicons?domain=washingtonpost.com&sz=32', headline: 'Bipartisan group explores modified climate agreement terms', timeAgo: '7h ago', credibility: 'OPINION', stance: 'Only with new terms' },
+    { name: 'Nature', favicon: 'https://www.google.com/s2/favicons?domain=nature.com&sz=32', headline: 'Climate scientists warn of accelerating tipping points', timeAgo: '12h ago', credibility: 'HIGH CREDIBILITY', stance: 'Yes' },
+    { name: 'South China Morning Post', favicon: 'https://www.google.com/s2/favicons?domain=scmp.com&sz=32', headline: 'Asian nations question fairness of Western-designed climate targets', timeAgo: '5h ago', credibility: 'HIGH CREDIBILITY', stance: 'Only with new terms' },
+    { name: 'Fox Business', favicon: 'https://www.google.com/s2/favicons?domain=foxbusiness.com&sz=32', headline: 'Industry leaders warn Paris Agreement threatens American jobs', timeAgo: '8h ago', credibility: 'OPINION', stance: 'No' },
   ],
 }
 

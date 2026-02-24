@@ -27,6 +27,24 @@ function overlapScore(a: Set<string>, b: Set<string>): number {
   return shared / uniqueAll.size
 }
 
+async function extractQuestion(req: NextRequest): Promise<string | null> {
+  const raw = await req.text()
+  if (!raw.trim()) return null
+
+  try {
+    const parsed = JSON.parse(raw)
+    if (typeof parsed?.question === 'string') return parsed.question
+  } catch { /* not JSON */ }
+
+  try {
+    const params = new URLSearchParams(raw)
+    const q = params.get('question')
+    if (q) return q
+  } catch { /* not form */ }
+
+  return null
+}
+
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const secret = req.headers.get('x-make-secret')
   if (secret !== process.env.MAKE_WEBHOOK_SECRET) {
@@ -34,12 +52,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const body = (await req.json()) as { question?: string }
-    if (!body.question || typeof body.question !== 'string') {
-      return NextResponse.json({ success: false, error: 'question is required' }, { status: 400 })
+    const question = await extractQuestion(req)
+    if (!question) {
+      return NextResponse.json({ is_duplicate: false, score: 0, note: 'no question provided, skipping' })
     }
 
-    const incoming = tokenize(body.question)
+    const incoming = tokenize(question)
     const existing = await getAllQuestions()
 
     let isDuplicate = false
@@ -59,11 +77,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     return NextResponse.json({
-      isDuplicate,
+      is_duplicate: isDuplicate,
       score: Math.round(bestScore * 100) / 100,
-      matchedQuestion: isDuplicate ? matchedQuestion : null,
+      matched_question: isDuplicate ? matchedQuestion : null,
     })
   } catch {
-    return NextResponse.json({ success: false, error: 'Invalid JSON body' }, { status: 400 })
+    return NextResponse.json({ is_duplicate: false, score: 0, note: 'parse error, skipping' })
   }
 }

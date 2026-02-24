@@ -301,22 +301,52 @@ export function PollDetailClient({
             {/* Sources */}
             {sources.length > 0 && (
               <div className="rounded-xl bg-white p-6" style={{ border: '1px solid #F0F0F0' }}>
-                <h2 className="text-[13px] font-medium mb-4" style={{ color: '#6B7280' }}>Sources</h2>
+                <div className="flex items-center justify-between mb-4">
+                  <h2 className="text-[13px] font-medium" style={{ color: '#6B7280' }}>Sources ({sources.length})</h2>
+                  {sources.length > 1 && (
+                    <div className="flex items-center gap-3 text-[11px]" style={{ color: '#9CA3AF' }}>
+                      {(() => {
+                        const stanceCounts: Record<string, number> = {}
+                        for (const s of sources) {
+                          const key = s.stance === 'Neutral' ? 'Neutral' : s.stance
+                          stanceCounts[key] = (stanceCounts[key] ?? 0) + 1
+                        }
+                        return Object.entries(stanceCounts).slice(0, 4).map(([stance, count]) => (
+                          <span key={stance} className="font-medium">{count} {stance}</span>
+                        ))
+                      })()}
+                    </div>
+                  )}
+                </div>
                 <div className="space-y-0">
-                  {sources.map((src) => {
+                  {sources.map((src, idx) => {
                     const cred = CREDIBILITY_COLORS[src.credibility]
+                    const stanceLabel = src.stance && src.stance !== 'Neutral' ? src.stance : null
+                    const headlineEl = src.url
+                      ? <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium hover:underline" style={{ color: '#0a0a0a' }}>{src.headline}</a>
+                      : <p className="text-[13px] font-medium" style={{ color: '#0a0a0a' }}>{src.headline}</p>
                     return (
-                      <div key={src.headline} className="flex items-start gap-3 py-3" style={{ borderBottom: '1px solid #F8F8F8' }}>
+                      <div key={`${src.headline}-${idx}`} className="flex items-start gap-3 py-3" style={{ borderBottom: '1px solid #F8F8F8' }}>
                         <img src={src.favicon} alt="" className="h-6 w-6 rounded-full mt-0.5 shrink-0" />
                         <div className="min-w-0 flex-1">
                           <div className="flex items-start justify-between gap-2">
-                            <p className="text-[13px] font-medium" style={{ color: '#0a0a0a' }}>{src.headline}</p>
-                            <span
-                              className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                              style={{ backgroundColor: cred.bg, color: cred.text }}
-                            >
-                              {src.credibility}
-                            </span>
+                            {headlineEl}
+                            <div className="flex items-center gap-1.5 shrink-0">
+                              {stanceLabel && (
+                                <span
+                                  className="rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide"
+                                  style={{ backgroundColor: '#F3F4F6', color: '#374151' }}
+                                >
+                                  {stanceLabel}
+                                </span>
+                              )}
+                              <span
+                                className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
+                                style={{ backgroundColor: cred.bg, color: cred.text }}
+                              >
+                                {src.credibility}
+                              </span>
+                            </div>
                           </div>
                           <p className="text-[11px] mt-0.5" style={{ color: '#9CA3AF' }}>{src.name} · {src.timeAgo}</p>
                         </div>
