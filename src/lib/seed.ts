@@ -234,6 +234,7 @@ export interface SeedVoice {
   quote: string
   platform: 'x' | 'reddit'
   side: 'for' | 'against'
+  url?: string
 }
 
 export const SEED_SOURCES: Record<string, SeedSource[]> = {

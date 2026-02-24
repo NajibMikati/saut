@@ -375,7 +375,11 @@ export function PollDetailClient({
                               {v.platform === 'x' && <span className="text-[11px]" style={{ color: '#9CA3AF' }}>𝕏</span>}
                               {v.platform === 'reddit' && <span className="text-[11px]" style={{ color: '#FF4500' }}>●</span>}
                             </div>
-                            <p className="text-[13px] leading-relaxed mt-1" style={{ color: '#374151' }}>&ldquo;{v.quote}&rdquo;</p>
+                            {v.url ? (
+                              <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-[13px] leading-relaxed mt-1 block hover:underline" style={{ color: '#374151' }}>&ldquo;{v.quote}&rdquo;</a>
+                            ) : (
+                              <p className="text-[13px] leading-relaxed mt-1" style={{ color: '#374151' }}>&ldquo;{v.quote}&rdquo;</p>
+                            )}
                           </div>
                         </div>
                       ))}
@@ -394,7 +398,11 @@ export function PollDetailClient({
                               {v.platform === 'x' && <span className="text-[11px]" style={{ color: '#9CA3AF' }}>𝕏</span>}
                               {v.platform === 'reddit' && <span className="text-[11px]" style={{ color: '#FF4500' }}>●</span>}
                             </div>
-                            <p className="text-[13px] leading-relaxed mt-1" style={{ color: '#374151' }}>&ldquo;{v.quote}&rdquo;</p>
+                            {v.url ? (
+                              <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-[13px] leading-relaxed mt-1 block hover:underline" style={{ color: '#374151' }}>&ldquo;{v.quote}&rdquo;</a>
+                            ) : (
+                              <p className="text-[13px] leading-relaxed mt-1" style={{ color: '#374151' }}>&ldquo;{v.quote}&rdquo;</p>
+                            )}
                           </div>
                         </div>
                       ))}

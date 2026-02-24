@@ -1,5 +1,5 @@
 import { notFound } from 'next/navigation'
-import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource, getPollSources } from '@/lib/poll-store'
+import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource, getPollSources, getPollVoices } from '@/lib/poll-store'
 import { getSeedTrends, getSeedSources, getSeedVoices, SEED_RESULTS } from '@/lib/seed'
 import type { PollResult, PollTrend } from '@/types'
 import type { SeedSource, SeedVoice, SourceCredibility } from '@/lib/seed'
@@ -126,7 +126,22 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     }
   }
 
-  const voices: SeedVoice[] = getSeedVoices(id)
+  // Voices: try DB first (real tweets), then seed data
+  let voices: SeedVoice[] = []
+  const dbVoices = await getPollVoices(id)
+  if (dbVoices.length > 0) {
+    voices = dbVoices.map((v) => ({
+      name: v.author_name,
+      handle: v.author_handle,
+      avatar: v.author_avatar ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(v.author_name)}&background=111111&color=fff`,
+      quote: v.content,
+      platform: v.platform as 'x' | 'reddit',
+      side: (v.stance === 'against' || v.stance === 'Against') ? 'against' as const : 'for' as const,
+      url: v.external_url ?? undefined,
+    }))
+  } else {
+    voices = getSeedVoices(id)
+  }
 
   const allOptions = await getAllOptions()
   const relatedOptions = Object.fromEntries(related.map((p) => [p.id, allOptions[p.id] ?? []]))

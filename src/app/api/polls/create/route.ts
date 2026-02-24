@@ -2,8 +2,9 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import OpenAI from 'openai'
 import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
-import { addPoll, addPollSources, addTrendPoints } from '@/lib/poll-store'
-import type { NewPollSource } from '@/lib/poll-store'
+import { addPoll, addPollSources, addTrendPoints, addPollVoices } from '@/lib/poll-store'
+import type { NewPollSource, NewVoice } from '@/lib/poll-store'
+import { searchTweets } from '@/lib/x-api'
 
 const VALID_CATEGORIES: PollCategory[] = [
   'Politics', 'Sports', 'Tech', 'Culture', 'Economics', 'Climate', 'Companies', 'Trending',
@@ -99,6 +100,40 @@ Respond ONLY with a valid JSON array (one object per article, same order), no ma
   const text = response.choices[0]?.message?.content?.trim() ?? ''
   const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
   return JSON.parse(cleaned) as AiStanceResult[]
+}
+
+async function classifyTweetStances(
+  tweets: { text: string; author: string }[],
+  pollQuestion: string,
+  options: string[],
+): Promise<string[]> {
+  const tweetList = tweets
+    .map((t, i) => `${i + 1}. @${t.author}: "${t.text.slice(0, 200)}"`)
+    .join('\n')
+
+  const prompt = `Given this poll question and its options, classify each tweet's stance.
+
+Poll: "${pollQuestion}"
+Options: ${options.map((o) => `"${o}"`).join(', ')}
+
+Tweets:
+${tweetList}
+
+For each tweet, determine which poll option it most supports. Use "for" if it supports the first option, "against" if it opposes it, or the exact option name if clear.
+
+Respond ONLY with a valid JSON array of strings (one per tweet, same order), no markdown:
+["for", "against", "for", ...]`
+
+  const response = await openai.chat.completions.create({
+    model: 'gpt-4o-mini',
+    messages: [{ role: 'user', content: prompt }],
+    temperature: 0.3,
+    max_tokens: 300,
+  })
+
+  const text = response.choices[0]?.message?.content?.trim() ?? ''
+  const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+  return JSON.parse(cleaned) as string[]
 }
 
 function generateTimelineTrends(
@@ -360,6 +395,40 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addPollSources(pollId, sourcesToSave)
     }
 
+    // Search X for real tweets about this topic
+    let voicesCount = 0
+    try {
+      const tweets = await searchTweets(finalQuestion, 10)
+      if (tweets.length > 0) {
+        let stances: string[] = []
+        if (process.env.OPENAI_API_KEY) {
+          try {
+            stances = await classifyTweetStances(
+              tweets.map((t) => ({ text: t.text, author: t.author_handle })),
+              finalQuestion,
+              parsedOptions,
+            )
+          } catch { /* use defaults */ }
+        }
+
+        const voices: NewVoice[] = tweets.map((t, i) => ({
+          platform: 'x',
+          author_name: t.author_name,
+          author_handle: t.author_handle,
+          author_avatar: t.author_avatar,
+          content: t.text,
+          stance: stances[i] ?? 'Neutral',
+          engagement: t.engagement,
+          external_id: t.id,
+          external_url: `https://x.com/i/status/${t.id}`,
+          posted_at: t.created_at,
+        }))
+
+        await addPollVoices(pollId, voices)
+        voicesCount = voices.length
+      }
+    } catch { /* X API failure is non-fatal */ }
+
     return NextResponse.json({
       success: true,
       poll: {
@@ -368,6 +437,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         category,
         options: pollOptions.map((o) => ({ name: o.name, percentage: o.percentage, votes: o.post_count })),
         sources_count: sourcesToSave.length,
+        voices_count: voicesCount,
         trend_points: articles.length >= 2 ? 'multi-day' : 'single',
         summary,
         created_at: createdAt,

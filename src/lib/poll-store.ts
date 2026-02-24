@@ -268,6 +268,68 @@ export async function addTrendPoints(points: PollTrend[]): Promise<void> {
   )
 }
 
+export interface DbVoice {
+  id: number
+  poll_id: string
+  platform: string
+  author_name: string
+  author_handle: string
+  author_avatar: string | null
+  content: string
+  stance: string
+  engagement: number
+  external_id: string | null
+  external_url: string | null
+  posted_at: string | null
+  created_at: string
+}
+
+export async function getPollVoices(pollId: string): Promise<DbVoice[]> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_voices')
+    .select('*')
+    .eq('poll_id', pollId)
+    .order('engagement', { ascending: false })
+
+  if (error || !data) return []
+  return data as DbVoice[]
+}
+
+export interface NewVoice {
+  platform: string
+  author_name: string
+  author_handle: string
+  author_avatar?: string
+  content: string
+  stance: string
+  engagement: number
+  external_id?: string
+  external_url?: string
+  posted_at?: string
+}
+
+export async function addPollVoices(pollId: string, voices: NewVoice[]): Promise<void> {
+  if (voices.length === 0) return
+  const supabase = createServiceClient()
+
+  const rows = voices.map((v) => ({
+    poll_id: pollId,
+    platform: v.platform,
+    author_name: v.author_name,
+    author_handle: v.author_handle,
+    author_avatar: v.author_avatar ?? null,
+    content: v.content,
+    stance: v.stance,
+    engagement: v.engagement,
+    external_id: v.external_id ?? null,
+    external_url: v.external_url ?? null,
+    posted_at: v.posted_at ?? null,
+  }))
+
+  await supabase.from('poll_voices').insert(rows)
+}
+
 export async function getRelatedPolls(currentId: string, count = 3): Promise<Poll[]> {
   const current = await getPollById(currentId)
   const all = await getAllPolls()
