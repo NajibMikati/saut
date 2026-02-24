@@ -234,6 +234,7 @@ export interface SeedVoice {
   quote: string
   platform: 'x' | 'reddit'
   side: 'for' | 'against'
+  stance?: string
   url?: string
 }
 

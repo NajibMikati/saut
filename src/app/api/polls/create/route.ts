@@ -102,38 +102,50 @@ Respond ONLY with a valid JSON array (one object per article, same order), no ma
   return JSON.parse(cleaned) as AiStanceResult[]
 }
 
+interface TweetClassification {
+  option: string
+  relevant: boolean
+}
+
 async function classifyTweetStances(
   tweets: { text: string; author: string }[],
   pollQuestion: string,
   options: string[],
-): Promise<string[]> {
+): Promise<TweetClassification[]> {
+  const numbered = options.map((o, i) => `${i + 1}. "${o}"`).join('\n')
   const tweetList = tweets
-    .map((t, i) => `${i + 1}. @${t.author}: "${t.text.slice(0, 200)}"`)
+    .map((t, i) => `${i + 1}. "${t.text.slice(0, 200)}"`)
     .join('\n')
 
-  const prompt = `Given this poll question and its options, classify each tweet's stance.
+  const prompt = `You are classifying tweets for a social polling platform.
 
-Poll: "${pollQuestion}"
-Options: ${options.map((o) => `"${o}"`).join(', ')}
+Poll question: "${pollQuestion}"
 
-Tweets:
+The poll has these answer options:
+${numbered}
+
+Tweets to classify:
 ${tweetList}
 
-For each tweet, determine which poll option it most supports. Use "for" if it supports the first option, "against" if it opposes it, or the exact option name if clear.
+For EACH tweet, determine:
+1. "option": which poll answer option (use the EXACT option text) the tweet's opinion most aligns with. If the tweet is neutral or unclear, pick the closest option.
+2. "relevant": true if the tweet is genuinely about this topic, false if it's spam, off-topic, a bot, or unrelated.
 
-Respond ONLY with a valid JSON array of strings (one per tweet, same order), no markdown:
-["for", "against", "for", ...]`
+IMPORTANT: Use the EXACT option text from above, not "for" or "against".
+
+Respond ONLY with a valid JSON array, no markdown:
+[{"option": "exact option text", "relevant": true}, ...]`
 
   const response = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
     messages: [{ role: 'user', content: prompt }],
-    temperature: 0.3,
-    max_tokens: 300,
+    temperature: 0.2,
+    max_tokens: 800,
   })
 
   const text = response.choices[0]?.message?.content?.trim() ?? ''
   const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-  return JSON.parse(cleaned) as string[]
+  return JSON.parse(cleaned) as TweetClassification[]
 }
 
 function generateTimelineTrends(
@@ -395,76 +407,93 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addPollSources(pollId, sourcesToSave)
     }
 
-    // Search X for real tweets about this topic — tweets affect votes + graph
+    // Search X for real tweets — classify, filter, influence graph
     let voicesCount = 0
     try {
-      const tweets = await searchTweets(finalQuestion, 30)
-      if (tweets.length > 0) {
-        let stances: string[] = []
-        if (process.env.OPENAI_API_KEY) {
-          try {
-            stances = await classifyTweetStances(
-              tweets.map((t) => ({ text: t.text, author: t.author_handle })),
-              finalQuestion,
-              parsedOptions,
-            )
-          } catch { /* use defaults */ }
+      const rawTweets = await searchTweets(finalQuestion, 40)
+
+      // Deduplicate by content similarity
+      const seen = new Set<string>()
+      const uniqueTweets = rawTweets.filter((t) => {
+        const key = t.text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
+        if (seen.has(key)) return false
+        seen.add(key)
+        return true
+      })
+
+      if (uniqueTweets.length > 0 && process.env.OPENAI_API_KEY) {
+        let classifications: TweetClassification[] = []
+        try {
+          classifications = await classifyTweetStances(
+            uniqueTweets.map((t) => ({ text: t.text, author: t.author_handle })),
+            finalQuestion,
+            parsedOptions,
+          )
+        } catch { /* use defaults */ }
+
+        // Only keep relevant tweets with valid option stances
+        const optionSet = new Set(parsedOptions.map((o) => o.toLowerCase()))
+        const validVoices: NewVoice[] = []
+        const validTweets: typeof uniqueTweets = []
+
+        for (let i = 0; i < uniqueTweets.length; i++) {
+          const c = classifications[i]
+          if (!c || !c.relevant) continue
+
+          const matchedOption = parsedOptions.find((o) => o.toLowerCase() === c.option.toLowerCase()) ?? c.option
+          if (!optionSet.has(matchedOption.toLowerCase())) continue
+
+          const t = uniqueTweets[i]!
+          validVoices.push({
+            platform: 'x',
+            author_name: t.author_name,
+            author_handle: t.author_handle,
+            author_avatar: t.author_avatar,
+            content: t.text,
+            stance: matchedOption,
+            engagement: t.engagement,
+            external_id: t.id,
+            external_url: `https://x.com/i/status/${t.id}`,
+            posted_at: t.created_at,
+          })
+          validTweets.push(t)
         }
 
-        const voices: NewVoice[] = tweets.map((t, i) => ({
-          platform: 'x',
-          author_name: t.author_name,
-          author_handle: t.author_handle,
-          author_avatar: t.author_avatar,
-          content: t.text,
-          stance: stances[i] ?? 'Neutral',
-          engagement: t.engagement,
-          external_id: t.id,
-          external_url: `https://x.com/i/status/${t.id}`,
-          posted_at: t.created_at,
-        }))
+        if (validVoices.length > 0) {
+          await addPollVoices(pollId, validVoices)
+          voicesCount = validVoices.length
 
-        await addPollVoices(pollId, voices)
-        voicesCount = voices.length
+          // Tweets influence the graph — count per option weighted by engagement
+          const stanceCounts: Record<string, number> = {}
+          for (let i = 0; i < validVoices.length; i++) {
+            const opt = validVoices[i]!.stance
+            const weight = 1 + Math.min(validTweets[i]?.engagement ?? 0, 100) / 20
+            stanceCounts[opt] = (stanceCounts[opt] ?? 0) + weight
+          }
 
-        // Tweets influence the vote graph — count stance distribution from tweets
-        const stanceCounts: Record<string, number> = {}
-        for (let i = 0; i < voices.length; i++) {
-          const s = voices[i]!.stance
-          const weight = 1 + Math.min(tweets[i]?.engagement ?? 0, 100) / 20
-          for (const opt of parsedOptions) {
-            if (s.toLowerCase().includes(opt.toLowerCase()) || opt.toLowerCase().includes(s.toLowerCase())) {
-              stanceCounts[opt] = (stanceCounts[opt] ?? 0) + weight
-              break
+          const tweetTrends: PollTrend[] = []
+          const sorted = [...validTweets].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+
+          const totalWeight = Object.values(stanceCounts).reduce((s, v) => s + v, 0) || 1
+          for (let i = 0; i < sorted.length; i += 3) {
+            const ts = sorted[i]!.created_at
+            const progress = i / sorted.length
+            for (const opt of pollOptions) {
+              const tweetPct = ((stanceCounts[opt.name] ?? 0) / totalWeight) * 100
+              const blended = opt.percentage * (1 - progress * 0.3) + tweetPct * (progress * 0.3)
+              const jitter = (Math.random() - 0.5) * 4
+              tweetTrends.push({
+                poll_id: pollId,
+                option_name: opt.name,
+                percentage: Math.round(Math.max(1, Math.min(99, blended + jitter)) * 10) / 10,
+                snapshot_at: ts,
+              })
             }
           }
-          if (s === 'for' && parsedOptions[0]) stanceCounts[parsedOptions[0]] = (stanceCounts[parsedOptions[0]] ?? 0) + weight
-          if (s === 'against' && parsedOptions[1]) stanceCounts[parsedOptions[1]] = (stanceCounts[parsedOptions[1]] ?? 0) + weight
-        }
 
-        // Generate trend data points from tweet timestamps
-        const tweetTrends: PollTrend[] = []
-        const sortedTweets = [...tweets].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
-
-        const totalStanceWeight = Object.values(stanceCounts).reduce((s, v) => s + v, 0) || 1
-        for (let i = 0; i < sortedTweets.length; i += 3) {
-          const ts = sortedTweets[i]!.created_at
-          const progress = i / sortedTweets.length
-          for (const opt of pollOptions) {
-            const tweetInfluence = ((stanceCounts[opt.name] ?? 0) / totalStanceWeight) * 100
-            const blended = opt.percentage * (1 - progress * 0.3) + tweetInfluence * (progress * 0.3)
-            const jitter = (Math.random() - 0.5) * 4
-            tweetTrends.push({
-              poll_id: pollId,
-              option_name: opt.name,
-              percentage: Math.round(Math.max(1, Math.min(99, blended + jitter)) * 10) / 10,
-              snapshot_at: ts,
-            })
+          if (tweetTrends.length > 0) {
+            await addTrendPoints(tweetTrends)
           }
-        }
-
-        if (tweetTrends.length > 0) {
-          await addTrendPoints(tweetTrends)
         }
       }
     } catch { /* X API failure is non-fatal */ }

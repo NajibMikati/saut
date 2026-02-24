@@ -130,15 +130,20 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
   let voices: SeedVoice[] = []
   const dbVoices = await getPollVoices(id)
   if (dbVoices.length > 0) {
-    voices = dbVoices.map((v) => ({
-      name: v.author_name,
-      handle: v.author_handle,
-      avatar: v.author_avatar ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(v.author_name)}&background=111111&color=fff`,
-      quote: v.content,
-      platform: v.platform as 'x' | 'reddit',
-      side: (v.stance === 'against' || v.stance === 'Against') ? 'against' as const : 'for' as const,
-      url: v.external_url ?? undefined,
-    }))
+    const firstOption = options[0]?.name.toLowerCase() ?? ''
+    voices = dbVoices
+      .sort((a, b) => b.engagement - a.engagement)
+      .slice(0, 12)
+      .map((v) => ({
+        name: v.author_name,
+        handle: v.author_handle,
+        avatar: v.author_avatar ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(v.author_name)}&background=111111&color=fff`,
+        quote: v.content,
+        platform: v.platform as 'x' | 'reddit',
+        side: v.stance.toLowerCase() === firstOption ? 'for' as const : 'against' as const,
+        stance: v.stance,
+        url: v.external_url ?? undefined,
+      }))
   } else {
     voices = getSeedVoices(id)
   }

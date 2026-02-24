@@ -136,7 +136,19 @@ export async function searchTweets(topic: string, maxResults = 30): Promise<XTwe
         created_at: tweet.created_at ?? new Date().toISOString(),
       }
     })
-    .filter((t) => t.text.length > 20 && !t.text.startsWith('RT '))
+    .filter((t) => {
+      if (t.text.length < 30) return false
+      if (t.text.startsWith('RT ')) return false
+      // Drop link-only or promo tweets (>2 URLs)
+      const urlCount = (t.text.match(/https?:\/\//g) ?? []).length
+      if (urlCount > 2) return false
+      // Drop hashtag spam (>4 hashtags)
+      const hashCount = (t.text.match(/#/g) ?? []).length
+      if (hashCount > 4) return false
+      // Require at least 1 engagement signal to filter bot noise
+      if (t.engagement < 1) return false
+      return true
+    })
     .sort((a, b) => b.engagement - a.engagement)
     .slice(0, maxResults)
 }

@@ -15,7 +15,7 @@ import {
   Area,
 } from 'recharts'
 import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
-import type { SeedSource, SeedVoice, SourceCredibility } from '@/lib/seed'
+import type { SeedSource, SeedVoice } from '@/lib/seed'
 import { POLL_COLORS } from '@/lib/constants'
 import { formatNumber, formatDelta, deltaColor, cn, computeVoiceScore, getDebateTemp, timeAgo } from '@/lib/utils'
 import { getPollImage, getPollThumbnail } from '@/lib/images'
@@ -33,12 +33,6 @@ interface PollDetailClientProps {
 const TIME_RANGES = ['1H', '6H', '24H', 'ALL'] as const
 
 const OPTION_COLORS = ['#111111', '#555555', '#999999', '#CCCCCC']
-
-const CREDIBILITY_COLORS: Record<SourceCredibility, { bg: string; text: string }> = {
-  'HIGH CREDIBILITY': { bg: '#000000', text: '#FFFFFF' },
-  'OPINION': { bg: '#FEF3C7', text: '#92400E' },
-  'BREAKING': { bg: '#FEE2E2', text: '#991B1B' },
-}
 
 function CustomTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ name: string; value: number; color: string }>; label?: string }) {
   if (!active || !payload) return null
@@ -103,8 +97,6 @@ export function PollDetailClient({
     return last6h.map((t) => ({ v: t.percentage }))
   }, [trends, leading?.name])
 
-  const forVoices = voices.filter((v) => v.side === 'for')
-  const againstVoices = voices.filter((v) => v.side === 'against')
   const hasRealTweets = voices.some((v) => v.url)
 
   const platformBreakdown = result.platform_breakdown
@@ -302,54 +294,33 @@ export function PollDetailClient({
             {/* Sources */}
             {sources.length > 0 && (
               <div className="rounded-xl bg-white p-6" style={{ border: '1px solid #F0F0F0' }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-[13px] font-medium" style={{ color: '#6B7280' }}>Sources ({sources.length})</h2>
-                  {sources.length > 1 && (
-                    <div className="flex items-center gap-3 text-[11px]" style={{ color: '#9CA3AF' }}>
-                      {(() => {
-                        const stanceCounts: Record<string, number> = {}
-                        for (const s of sources) {
-                          const key = s.stance === 'Neutral' ? 'Neutral' : s.stance
-                          stanceCounts[key] = (stanceCounts[key] ?? 0) + 1
-                        }
-                        return Object.entries(stanceCounts).slice(0, 4).map(([stance, count]) => (
-                          <span key={stance} className="font-medium">{count} {stance}</span>
-                        ))
-                      })()}
-                    </div>
-                  )}
+                <div className="flex items-center gap-2 mb-4">
+                  <h2 className="text-[13px] font-medium" style={{ color: '#6B7280' }}>Sources</h2>
+                  <span className="text-[11px] font-medium px-1.5 py-0.5 rounded" style={{ backgroundColor: '#F3F4F6', color: '#6B7280' }}>{sources.length}</span>
                 </div>
                 <div className="space-y-0">
                   {sources.map((src, idx) => {
-                    const cred = CREDIBILITY_COLORS[src.credibility]
                     const stanceLabel = src.stance && src.stance !== 'Neutral' ? src.stance : null
-                    const headlineEl = src.url
-                      ? <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium hover:underline" style={{ color: '#0a0a0a' }}>{src.headline}</a>
-                      : <p className="text-[13px] font-medium" style={{ color: '#0a0a0a' }}>{src.headline}</p>
                     return (
-                      <div key={`${src.headline}-${idx}`} className="flex items-start gap-3 py-3" style={{ borderBottom: '1px solid #F8F8F8' }}>
-                        <img src={src.favicon} alt="" className="h-6 w-6 rounded-full mt-0.5 shrink-0" />
+                      <div key={`${src.headline}-${idx}`} className="flex items-start gap-3 py-3" style={{ borderBottom: idx < sources.length - 1 ? '1px solid #F5F5F5' : 'none' }}>
+                        <img src={src.favicon} alt="" className="h-5 w-5 rounded-full mt-0.5 shrink-0" />
                         <div className="min-w-0 flex-1">
-                          <div className="flex items-start justify-between gap-2">
-                            {headlineEl}
-                            <div className="flex items-center gap-1.5 shrink-0">
-                              {stanceLabel && (
-                                <span
-                                  className="rounded-full px-2 py-0.5 text-[10px] font-semibold tracking-wide"
-                                  style={{ backgroundColor: '#F3F4F6', color: '#374151' }}
-                                >
-                                  {stanceLabel}
-                                </span>
-                              )}
-                              <span
-                                className="rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                                style={{ backgroundColor: cred.bg, color: cred.text }}
-                              >
-                                {src.credibility}
-                              </span>
-                            </div>
+                          {src.url ? (
+                            <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium hover:underline line-clamp-2" style={{ color: '#0a0a0a' }}>{src.headline}</a>
+                          ) : (
+                            <p className="text-[13px] font-medium line-clamp-2" style={{ color: '#0a0a0a' }}>{src.headline}</p>
+                          )}
+                          <div className="flex items-center gap-2 mt-1">
+                            <span className="text-[11px]" style={{ color: '#9CA3AF' }}>{src.name}</span>
+                            <span className="text-[11px]" style={{ color: '#D1D5DB' }}>&middot;</span>
+                            <span className="text-[11px]" style={{ color: '#9CA3AF' }}>{src.timeAgo}</span>
+                            {stanceLabel && (
+                              <>
+                                <span className="text-[11px]" style={{ color: '#D1D5DB' }}>&middot;</span>
+                                <span className="text-[10px] font-medium" style={{ color: '#6B7280' }}>{stanceLabel}</span>
+                              </>
+                            )}
                           </div>
-                          <p className="text-[11px] mt-0.5" style={{ color: '#9CA3AF' }}>{src.name} · {src.timeAgo}</p>
                         </div>
                       </div>
                     )
@@ -361,93 +332,61 @@ export function PollDetailClient({
             {/* Key Voices */}
             {voices.length > 0 && (
               <div className="rounded-xl bg-white p-6" style={{ border: '1px solid #F0F0F0' }}>
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-[13px] font-medium" style={{ color: '#6B7280' }}>
-                    {hasRealTweets ? `Voices from 𝕏 (${voices.length})` : 'Key Voices'}
-                  </h2>
-                  {hasRealTweets && (
-                    <div className="flex items-center gap-3 text-[11px]" style={{ color: '#9CA3AF' }}>
-                      <span className="font-medium">{forVoices.length} For</span>
-                      <span className="font-medium">{againstVoices.length} Against</span>
-                    </div>
-                  )}
+                <div className="flex items-center justify-between mb-5">
+                  <div className="flex items-center gap-2">
+                    <h2 className="text-[13px] font-medium" style={{ color: '#6B7280' }}>
+                      {hasRealTweets ? 'What people are saying' : 'Key Voices'}
+                    </h2>
+                    {hasRealTweets && (
+                      <span className="text-[11px] font-medium px-1.5 py-0.5 rounded" style={{ backgroundColor: '#F3F4F6', color: '#6B7280' }}>𝕏 {voices.length}</span>
+                    )}
+                  </div>
+                  {hasRealTweets && (() => {
+                    const stanceCounts: Record<string, number> = {}
+                    for (const v of voices) {
+                      const label = v.stance ?? v.side
+                      stanceCounts[label] = (stanceCounts[label] ?? 0) + 1
+                    }
+                    return (
+                      <div className="flex items-center gap-2">
+                        {Object.entries(stanceCounts).slice(0, 3).map(([label, count]) => (
+                          <span key={label} className="text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: '#F3F4F6', color: '#555' }}>
+                            {count} {label.length > 20 ? label.slice(0, 20) + '...' : label}
+                          </span>
+                        ))}
+                      </div>
+                    )
+                  })()}
                 </div>
 
-                {hasRealTweets ? (
-                  <div className="space-y-0">
-                    {voices.map((v, idx) => (
-                      <div key={`${v.handle}-${idx}`} className="py-3" style={{ borderBottom: idx < voices.length - 1 ? '1px solid #F5F5F5' : 'none' }}>
+                <div className="space-y-0">
+                  {voices.map((v, idx) => {
+                    const stanceLabel = v.stance ?? v.side
+                    return (
+                      <div key={`${v.handle}-${idx}`} className="py-3.5" style={{ borderBottom: idx < voices.length - 1 ? '1px solid #F5F5F5' : 'none' }}>
                         <div className="flex gap-3">
-                          <img src={v.avatar} alt="" className="h-10 w-10 rounded-full shrink-0" />
+                          <img src={v.avatar} alt="" className="h-9 w-9 rounded-full shrink-0" />
                           <div className="min-w-0 flex-1">
-                            <div className="flex items-center justify-between gap-2">
-                              <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-[13px] font-semibold truncate" style={{ color: '#0a0a0a' }}>{v.name}</span>
-                                <span className="text-[12px] shrink-0" style={{ color: '#9CA3AF' }}>{v.handle}</span>
-                                <span className="text-[12px] shrink-0" style={{ color: '#9CA3AF' }}>𝕏</span>
-                              </div>
-                              <span
-                                className="shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-wide"
-                                style={{
-                                  backgroundColor: v.side === 'for' ? '#111111' : '#F3F4F6',
-                                  color: v.side === 'for' ? '#FFFFFF' : '#374151',
-                                }}
-                              >
-                                {v.side}
+                            <div className="flex items-center gap-1.5 mb-1">
+                              <span className="text-[13px] font-semibold" style={{ color: '#0a0a0a' }}>{v.name}</span>
+                              <span className="text-[11px]" style={{ color: '#9CA3AF' }}>{v.handle}</span>
+                              {v.platform === 'x' && <span className="text-[11px]" style={{ color: '#9CA3AF' }}>𝕏</span>}
+                              {v.platform === 'reddit' && <span className="text-[11px]" style={{ color: '#FF4500' }}>●</span>}
+                              <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full ml-auto shrink-0" style={{ backgroundColor: '#F3F4F6', color: '#555' }}>
+                                {stanceLabel.length > 25 ? stanceLabel.slice(0, 25) + '...' : stanceLabel}
                               </span>
                             </div>
                             {v.url ? (
-                              <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-[14px] leading-relaxed mt-1.5 block hover:bg-gray-50 rounded -mx-1 px-1 transition-colors" style={{ color: '#1F2937' }}>{v.quote}</a>
+                              <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-[13px] leading-relaxed block" style={{ color: '#374151' }}>{v.quote}</a>
                             ) : (
-                              <p className="text-[14px] leading-relaxed mt-1.5" style={{ color: '#1F2937' }}>{v.quote}</p>
+                              <p className="text-[13px] leading-relaxed" style={{ color: '#374151' }}>&ldquo;{v.quote}&rdquo;</p>
                             )}
                           </div>
                         </div>
                       </div>
-                    ))}
-                  </div>
-                ) : (
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-6">
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider mb-3" style={{ color: '#111111' }}>For</p>
-                      <div className="space-y-4">
-                        {forVoices.map((v) => (
-                          <div key={v.handle} className="flex gap-3">
-                            <img src={v.avatar} alt="" className="h-8 w-8 rounded-full shrink-0" />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[13px] font-medium" style={{ color: '#0a0a0a' }}>{v.name}</span>
-                                <span className="text-[11px]" style={{ color: '#9CA3AF' }}>{v.handle}</span>
-                                {v.platform === 'x' && <span className="text-[11px]" style={{ color: '#9CA3AF' }}>𝕏</span>}
-                                {v.platform === 'reddit' && <span className="text-[11px]" style={{ color: '#FF4500' }}>●</span>}
-                              </div>
-                              <p className="text-[13px] leading-relaxed mt-1" style={{ color: '#374151' }}>&ldquo;{v.quote}&rdquo;</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                    <div>
-                      <p className="text-[11px] font-semibold uppercase tracking-wider mb-3" style={{ color: '#555555' }}>Against</p>
-                      <div className="space-y-4">
-                        {againstVoices.map((v) => (
-                          <div key={v.handle} className="flex gap-3">
-                            <img src={v.avatar} alt="" className="h-8 w-8 rounded-full shrink-0" />
-                            <div className="min-w-0">
-                              <div className="flex items-center gap-1.5">
-                                <span className="text-[13px] font-medium" style={{ color: '#0a0a0a' }}>{v.name}</span>
-                                <span className="text-[11px]" style={{ color: '#9CA3AF' }}>{v.handle}</span>
-                                {v.platform === 'x' && <span className="text-[11px]" style={{ color: '#9CA3AF' }}>𝕏</span>}
-                                {v.platform === 'reddit' && <span className="text-[11px]" style={{ color: '#FF4500' }}>●</span>}
-                              </div>
-                              <p className="text-[13px] leading-relaxed mt-1" style={{ color: '#374151' }}>&ldquo;{v.quote}&rdquo;</p>
-                            </div>
-                          </div>
-                        ))}
-                      </div>
-                    </div>
-                  </div>
-                )}
+                    )
+                  })}
+                </div>
               </div>
             )}
 
