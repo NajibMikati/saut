@@ -61,12 +61,14 @@ function extractDomain(url: string): string {
 
 function timeAgoFromDate(dateStr: string | null): string {
   if (!dateStr) return 'Recent'
-  const diff = Date.now() - new Date(dateStr).getTime()
+  const d = new Date(dateStr)
+  const diff = Date.now() - d.getTime()
   const hours = Math.floor(diff / 3_600_000)
   if (hours < 1) return 'Just now'
   if (hours < 24) return `${hours}h ago`
   const days = Math.floor(hours / 24)
-  return `${days}d ago`
+  if (days <= 7) return `${days}d ago`
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: days > 365 ? 'numeric' : undefined })
 }
 
 const VALID_CREDIBILITIES = new Set(['HIGH CREDIBILITY', 'OPINION', 'BREAKING'])

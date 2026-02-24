@@ -26,12 +26,13 @@ function extractSearchKeywords(topic: string): string {
 /**
  * Fetch news articles via Google News RSS for a given topic.
  * No API key needed — completely free.
+ * Only returns articles from the last 30 days.
  */
 export async function searchGoogleNewsRss(topic: string, maxResults = 10): Promise<RssArticle[]> {
   const keywords = extractSearchKeywords(topic)
   if (!keywords) return []
 
-  const q = encodeURIComponent(keywords)
+  const q = encodeURIComponent(keywords + ' when:30d')
   const url = `https://news.google.com/rss/search?q=${q}&hl=en&gl=US&ceid=US:en`
 
   const res = await fetch(url, {
@@ -44,14 +45,18 @@ export async function searchGoogleNewsRss(topic: string, maxResults = 10): Promi
   const xml = await res.text()
   const articles = parseRssItems(xml)
 
-  // Filter: only keep articles whose title shares at least one keyword with the topic
-  const keywordSet = new Set(keywords.split(' '))
-  const relevant = articles.filter((a) => {
-    const titleWords = a.title.toLowerCase().split(/\s+/)
-    return titleWords.some((w) => keywordSet.has(w))
-  })
+  const thirtyDaysAgo = Date.now() - 30 * 24 * 3600_000
+  const keywordSet = new Set(keywords.replace(/ when:30d/, '').split(' '))
 
-  return (relevant.length >= 3 ? relevant : articles).slice(0, maxResults)
+  return articles
+    .filter((a) => {
+      // Must be recent
+      if (new Date(a.published_at).getTime() < thirtyDaysAgo) return false
+      // Must share at least one keyword with the topic
+      const titleWords = a.title.toLowerCase().split(/[\s\-–—/]+/)
+      return titleWords.some((w) => keywordSet.has(w))
+    })
+    .slice(0, maxResults)
 }
 
 function parseRssItems(xml: string): RssArticle[] {
