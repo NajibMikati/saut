@@ -232,7 +232,7 @@ export interface SeedVoice {
   handle: string
   avatar: string
   quote: string
-  platform: 'x' | 'reddit' | 'bluesky'
+  platform: 'x' | 'reddit' | 'bluesky' | 'tiktok'
   side: 'for' | 'against'
   stance?: string
   url?: string

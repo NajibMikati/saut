@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
@@ -30,6 +30,7 @@ export function PollDetailClient({
   relatedOptions,
 }: PollDetailClientProps): React.ReactElement {
   const [selectedOption, setSelectedOption] = useState<string | null>(null)
+  const [geoFlag, setGeoFlag] = useState<string>('')
 
   const { options } = result
   const optionNames = options.map((o) => o.name)
@@ -38,6 +39,13 @@ export function PollDetailClient({
 
   const timeSince = useMemo(() => timeAgo(poll.created_at), [poll.created_at])
   const hasRealVoices = voices.some((v) => v.url)
+
+  useEffect(() => {
+    fetch('/api/geo')
+      .then((r) => r.json())
+      .then((d: { country_flag?: string }) => { if (d.country_flag) setGeoFlag(d.country_flag) })
+      .catch(() => {})
+  }, [])
 
   return (
     <div className="bg-bg min-h-screen">
@@ -138,6 +146,14 @@ export function PollDetailClient({
                 <div className="flex items-center gap-2 mb-4">
                   <h2 className="text-[12px] font-semibold uppercase tracking-wider text-text-tertiary">Sources</h2>
                   <span className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded bg-badge text-text-tertiary">{sources.length}</span>
+                  <div className="flex items-center gap-1 ml-auto">
+                    {sources.some((s) => s.name?.includes('NewsData') || s.name?.includes('newsdata')) && (
+                      <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-badge text-text-tertiary">NewsData</span>
+                    )}
+                    {sources.some((s) => s.name?.includes('WorldNews') || s.name?.includes('source')) && (
+                      <span className="text-[9px] font-medium px-1.5 py-0.5 rounded bg-badge text-text-tertiary">WorldNews</span>
+                    )}
+                  </div>
                 </div>
                 <div className="space-y-0">
                   {sources.map((src, idx) => {
@@ -185,6 +201,7 @@ export function PollDetailClient({
                         <div className="flex items-center gap-1">
                           {platCounts['x'] && <span className="text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded bg-badge text-text-tertiary">𝕏 {platCounts['x']}</span>}
                           {platCounts['reddit'] && <span className="text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded" style={{ backgroundColor: 'rgba(255, 69, 0, 0.1)', color: '#FF4500' }}>r/ {platCounts['reddit']}</span>}
+                          {platCounts['tiktok'] && <span className="text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded" style={{ backgroundColor: 'rgba(0, 0, 0, 0.06)', color: 'var(--color-text)' }}>♪ {platCounts['tiktok']}</span>}
                           {platCounts['bluesky'] && <span className="text-[10px] font-medium tabular-nums px-1.5 py-0.5 rounded" style={{ backgroundColor: 'rgba(0, 133, 255, 0.1)', color: '#0085FF' }}>🦋 {platCounts['bluesky']}</span>}
                         </div>
                       )
@@ -221,6 +238,7 @@ export function PollDetailClient({
                               <span className="text-[11px] text-separator">{v.handle}</span>
                               {v.platform === 'x' && <span className="text-[10px] text-text-tertiary">𝕏</span>}
                               {v.platform === 'reddit' && <span className="text-[10px] font-bold" style={{ color: '#FF4500' }}>r/</span>}
+                              {v.platform === 'tiktok' && <span className="text-[10px] font-bold" style={{ color: 'var(--color-text)' }}>♪</span>}
                               {v.platform === 'bluesky' && <span className="text-[10px]" style={{ color: '#0085FF' }}>🦋</span>}
                               <span className="text-[9px] font-medium px-1.5 py-0.5 rounded-full ml-auto shrink-0 bg-badge text-muted">
                                 {stanceLabel.length > 22 ? stanceLabel.slice(0, 22) + '…' : stanceLabel}
@@ -282,7 +300,10 @@ export function PollDetailClient({
             <div className="sticky top-20 space-y-4">
               {/* Vote card */}
               <div className="rounded-2xl bg-card p-5 border border-border">
-                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary mb-4">Cast Your Vote</h3>
+                <div className="flex items-center justify-between mb-4">
+                  <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">Cast Your Vote</h3>
+                  {geoFlag && <span className="text-lg" title="Your region">{geoFlag}</span>}
+                </div>
                 <div className="space-y-2">
                   {options.map((opt, i) => (
                     <button

@@ -141,7 +141,7 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
         handle: v.author_handle,
         avatar: v.author_avatar ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(v.author_name)}&background=111111&color=fff`,
         quote: v.content,
-        platform: v.platform as 'x' | 'reddit' | 'bluesky',
+        platform: v.platform as 'x' | 'reddit' | 'bluesky' | 'tiktok',
         side: v.stance.toLowerCase() === firstOption ? 'for' as const : 'against' as const,
         stance: v.stance,
         url: v.external_url ?? undefined,

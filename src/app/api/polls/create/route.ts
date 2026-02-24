@@ -8,6 +8,7 @@ import { searchTweets } from '@/lib/x-api'
 import { searchReddit } from '@/lib/reddit-api'
 import { searchBluesky } from '@/lib/bluesky-api'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
+import { flags, searchNewsData, searchWorldNews, searchTikTok } from '@/lib/apis'
 
 const VALID_CATEGORIES: PollCategory[] = [
   'Politics', 'Sports', 'Tech', 'Culture', 'Economics', 'Climate', 'Companies', 'Trending',
@@ -484,46 +485,80 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       })
     }
 
-    // Enrich sources with Google News RSS (free, no key)
-    const rssSources: ArticleInput[] = []
-    try {
-      const rssArticles = await searchGoogleNewsRss(finalQuestion, 8)
-      const existingUrls = new Set(sourcesToSave.map((s) => s.url))
-      for (const rss of rssArticles) {
-        if (existingUrls.has(rss.url)) continue
-        rssSources.push({
-          headline: rss.title,
-          url: rss.url,
-          source_name: rss.source,
-          published_at: rss.published_at,
+    // Enrich sources from ALL available news APIs in parallel
+    const extraSources: ArticleInput[] = []
+    const existingUrls = new Set(sourcesToSave.map((s) => s.url))
+
+    const [rssResult, newsdataResult, worldnewsResult] = await Promise.allSettled([
+      searchGoogleNewsRss(finalQuestion, 6),
+      searchNewsData(finalQuestion, 8),
+      searchWorldNews(finalQuestion, 8),
+    ])
+
+    if (rssResult.status === 'fulfilled') {
+      for (const a of rssResult.value) {
+        if (existingUrls.has(a.url)) continue
+        existingUrls.add(a.url)
+        extraSources.push({ headline: a.title, url: a.url, source_name: a.source, published_at: a.published_at })
+      }
+    }
+
+    if (newsdataResult.status === 'fulfilled') {
+      for (const a of newsdataResult.value) {
+        if (existingUrls.has(a.link)) continue
+        existingUrls.add(a.link)
+        extraSources.push({
+          headline: a.title,
+          url: a.link,
+          source_name: a.source_name,
+          image_url: a.image_url ?? undefined,
+          published_at: a.published_at,
+          description: a.description ?? undefined,
         })
       }
-    } catch { /* RSS failure is non-fatal */ }
+    }
 
-    // Classify RSS sources through AI
-    if (rssSources.length > 0 && process.env.OPENAI_API_KEY) {
+    if (worldnewsResult.status === 'fulfilled') {
+      for (const a of worldnewsResult.value) {
+        if (existingUrls.has(a.url)) continue
+        existingUrls.add(a.url)
+        extraSources.push({
+          headline: a.title,
+          url: a.url,
+          source_name: a.source_country ? `${a.source_country.toUpperCase()} source` : 'WorldNews',
+          image_url: a.image ?? undefined,
+          published_at: a.publish_date,
+          description: a.summary ?? undefined,
+        })
+      }
+    }
+
+    // Classify all extra sources through AI in one batch
+    if (extraSources.length > 0 && process.env.OPENAI_API_KEY) {
       try {
-        const rssStances = await classifyStances(rssSources, finalQuestion, parsedOptions)
-        for (let i = 0; i < rssSources.length; i++) {
-          const r = rssSources[i]!
-          const s = rssStances[i]
+        const stances = await classifyStances(extraSources, finalQuestion, parsedOptions)
+        for (let i = 0; i < extraSources.length; i++) {
+          const r = extraSources[i]!
+          const s = stances[i]
           sourcesToSave.push({
             source_name: r.source_name ?? '',
             headline: r.headline,
             url: r.url,
             stance: s?.stance ?? 'Neutral',
             credibility: s?.credibility ?? 'HIGH CREDIBILITY',
+            image_url: r.image_url,
             published_at: r.published_at,
           })
         }
       } catch {
-        for (const r of rssSources) {
+        for (const r of extraSources) {
           sourcesToSave.push({
             source_name: r.source_name ?? '',
             headline: r.headline,
             url: r.url,
             stance: 'Neutral',
             credibility: 'HIGH CREDIBILITY',
+            image_url: r.image_url,
             published_at: r.published_at,
           })
         }
@@ -541,10 +576,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const allRawVoices: RawVoice[] = []
       const seen = new Set<string>()
 
-      const [xResults, redditResults, bskyResults] = await Promise.allSettled([
+      const [xResults, redditResults, bskyResults, tiktokResults] = await Promise.allSettled([
         searchTweets(finalQuestion, 30),
         searchReddit(finalQuestion, 15),
         searchBluesky(finalQuestion, 15),
+        flags.sociavault ? searchTikTok(finalQuestion, 10) : Promise.resolve([]),
       ])
 
       // X tweets
@@ -606,6 +642,27 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             external_id: `bsky_${b.cid}`,
             external_url: `https://bsky.app/profile/${handle}/post/${rkey}`,
             posted_at: b.created_at,
+          })
+        }
+      }
+
+      // TikTok (via SociaVault)
+      if (tiktokResults.status === 'fulfilled') {
+        for (const t of tiktokResults.value) {
+          if (!t.text || t.text.length < 10) continue
+          const key = t.text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
+          if (seen.has(key)) continue
+          seen.add(key)
+          allRawVoices.push({
+            platform: 'tiktok',
+            text: t.text,
+            author_name: t.author_name,
+            author_handle: t.author_handle,
+            author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(t.author_name)}&background=000&color=fff`,
+            engagement: t.engagement,
+            external_id: `tiktok_${t.id}`,
+            external_url: t.url,
+            posted_at: t.created_at,
           })
         }
       }

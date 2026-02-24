@@ -1,0 +1,119 @@
+/**
+ * SociaVault — social media data extraction across platforms.
+ * B2C: Pull viral TikTok + Twitter/X content → trending polls.
+ *
+ * Docs: https://docs.sociavault.com
+ * Credit cost: 1 credit per request.
+ */
+
+import { flags } from './flags'
+
+export interface SociaVaultPost {
+  platform: 'tiktok' | 'x' | 'reddit' | 'threads'
+  id: string
+  text: string
+  author_name: string
+  author_handle: string
+  engagement: number
+  url: string
+  created_at: string
+}
+
+const BASE = 'https://api.sociavault.com/v1/scrape'
+
+function headers(): HeadersInit {
+  return {
+    'x-api-key': process.env.SOCIAVAULT_KEY!,
+    'Accept': 'application/json',
+  }
+}
+
+/**
+ * Get trending TikTok videos — high-engagement viral content.
+ */
+export async function getTrendingTikToks(maxResults = 10): Promise<SociaVaultPost[]> {
+  if (!flags.sociavault) return []
+
+  try {
+    const res = await fetch(`${BASE}/tiktok/trending`, {
+      headers: headers(),
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!res.ok) return []
+
+    const data = await res.json() as { data?: TikTokVideo[] }
+    return (data.data ?? []).slice(0, maxResults).map((v) => ({
+      platform: 'tiktok' as const,
+      id: v.id ?? '',
+      text: v.desc ?? v.title ?? '',
+      author_name: v.author?.nickname ?? '',
+      author_handle: `@${v.author?.uniqueId ?? ''}`,
+      engagement: (v.stats?.diggCount ?? 0) + (v.stats?.commentCount ?? 0) + (v.stats?.shareCount ?? 0),
+      url: `https://tiktok.com/@${v.author?.uniqueId}/video/${v.id}`,
+      created_at: v.createTime ? new Date(v.createTime * 1000).toISOString() : new Date().toISOString(),
+    }))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Search TikTok by keyword — find viral content for a topic.
+ */
+export async function searchTikTok(query: string, maxResults = 10): Promise<SociaVaultPost[]> {
+  if (!flags.sociavault) return []
+
+  const q = encodeURIComponent(query.slice(0, 100))
+  try {
+    const res = await fetch(`${BASE}/tiktok/search/keyword?keyword=${q}`, {
+      headers: headers(),
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!res.ok) return []
+
+    const data = await res.json() as { data?: TikTokVideo[] }
+    return (data.data ?? []).slice(0, maxResults).map((v) => ({
+      platform: 'tiktok' as const,
+      id: v.id ?? '',
+      text: v.desc ?? v.title ?? '',
+      author_name: v.author?.nickname ?? '',
+      author_handle: `@${v.author?.uniqueId ?? ''}`,
+      engagement: (v.stats?.diggCount ?? 0) + (v.stats?.commentCount ?? 0) + (v.stats?.shareCount ?? 0),
+      url: `https://tiktok.com/@${v.author?.uniqueId}/video/${v.id}`,
+      created_at: v.createTime ? new Date(v.createTime * 1000).toISOString() : new Date().toISOString(),
+    }))
+  } catch {
+    return []
+  }
+}
+
+/**
+ * Search Threads by keyword — Meta's text platform.
+ */
+export async function searchThreads(query: string, maxResults = 10): Promise<SociaVaultPost[]> {
+  if (!flags.sociavault) return []
+
+  const q = encodeURIComponent(query.slice(0, 100))
+  try {
+    const res = await fetch(`${BASE}/threads/search/users?query=${q}`, {
+      headers: headers(),
+      signal: AbortSignal.timeout(10000),
+    })
+    if (!res.ok) return []
+
+    // Threads search returns users, so we'd need to fetch their posts
+    // For now, return empty — will enhance with post-level search when available
+    return []
+  } catch {
+    return []
+  }
+}
+
+interface TikTokVideo {
+  id?: string
+  title?: string
+  desc?: string
+  createTime?: number
+  author?: { nickname?: string; uniqueId?: string }
+  stats?: { diggCount?: number; commentCount?: number; shareCount?: number; playCount?: number }
+}
