@@ -78,20 +78,26 @@ async function classifyStances(
     .map((a, i) => `${i + 1}. "${a.headline}" (${a.source_name ?? 'Unknown'})`)
     .join('\n')
 
-  const prompt = `Given this poll question and its options, classify each news article's editorial stance.
+  const numbered = options.map((o, i) => `${i + 1}. "${o}"`).join('\n')
+
+  const prompt = `Classify each news article's editorial stance toward the poll options. Use EXACT option text.
 
 Poll: "${pollQuestion}"
-Options: ${options.map((o) => `"${o}"`).join(', ')}
+
+Options:
+${numbered}
 
 Articles:
 ${articleList}
 
 For each article, determine:
-1. "stance": which poll option the article most aligns with, or "Neutral" if balanced
+1. "stance": use the EXACT poll option text the article most supports, or "Neutral" if genuinely balanced
 2. "credibility": one of "HIGH CREDIBILITY", "OPINION", or "BREAKING"
 
+IMPORTANT: Use EXACT option text from above — not paraphrases or generic labels.
+
 Respond ONLY with a valid JSON array (one object per article, same order), no markdown:
-[{"stance": "...", "credibility": "..."}, ...]`
+[{"stance": "exact option text or Neutral", "credibility": "..."}, ...]`
 
   const response = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
@@ -163,61 +169,102 @@ Respond ONLY with a valid JSON array, no markdown:
   return JSON.parse(cleaned) as VoiceClassification[]
 }
 
+interface SentimentEvent {
+  time: number // normalized 0-1
+  option: string
+  weight: number
+}
+
 /**
- * Generate 30 days of realistic trend data using smooth random walks.
- * Article publication dates create "event bumps" in the data.
+ * Build trend data driven by real sentiment signals from sources and voices.
+ * Each classified source/voice shifts the graph toward the option it supports.
  */
-function generateTimelineTrends(
+function generateSentimentTrends(
   pollId: string,
   options: PollOption[],
-  articles: ArticleInput[],
+  sources: NewPollSource[],
+  voices: NewVoice[],
 ): PollTrend[] {
+  const optionNames = options.map((o) => o.name)
+  const optionSet = new Set(optionNames.map((o) => o.toLowerCase()))
+
+  const allDates = [
+    ...sources.filter((s) => s.published_at).map((s) => new Date(s.published_at!).getTime()),
+    ...voices.filter((v) => v.posted_at).map((v) => new Date(v.posted_at!).getTime()),
+  ].filter((d) => d > 0)
+
   const now = Date.now()
-  const thirtyDaysMs = 30 * 24 * 3600_000
-  const startTime = now - thirtyDaysMs
-  const pointCount = 90 // ~3 per day for 30 days
+  const startTime = allDates.length > 0 ? Math.min(...allDates) - 2 * 86400_000 : now - 30 * 86400_000
+  const span = now - startTime
 
-  // Build a map of article event timestamps (normalized 0-1 across the 30-day window)
-  const eventTimes = articles
-    .map((a) => a.published_at ? (new Date(a.published_at).getTime() - startTime) / thirtyDaysMs : -1)
-    .filter((t) => t >= 0 && t <= 1)
+  const events: SentimentEvent[] = []
 
+  for (const src of sources) {
+    if (!src.published_at || !src.stance || src.stance === 'Neutral') continue
+    const matched = optionNames.find((o) => o.toLowerCase() === src.stance.toLowerCase())
+    if (!matched || !optionSet.has(matched.toLowerCase())) continue
+    const t = (new Date(src.published_at).getTime() - startTime) / span
+    if (t >= 0 && t <= 1) events.push({ time: t, option: matched, weight: 2.5 })
+  }
+
+  for (const v of voices) {
+    if (!v.posted_at || !v.stance) continue
+    const matched = optionNames.find((o) => o.toLowerCase() === v.stance.toLowerCase())
+    if (!matched || !optionSet.has(matched.toLowerCase())) continue
+    const t = (new Date(v.posted_at).getTime() - startTime) / span
+    if (t >= 0 && t <= 1) {
+      const engWeight = 1.5 + Math.min(v.engagement ?? 0, 300) / 75
+      events.push({ time: t, option: matched, weight: engWeight })
+    }
+  }
+
+  events.sort((a, b) => a.time - b.time)
+
+  const pointCount = 100
   const trends: PollTrend[] = []
-
-  // Initialize random walk starting percentages (based on final values but with offset)
-  const current = options.map((o) => o.percentage + (Math.random() - 0.5) * 15)
-  // Normalize to sum to 100
-  const initSum = current.reduce((s, v) => s + v, 0)
-  for (let i = 0; i < current.length; i++) current[i] = (current[i]! / initSum) * 100
 
   for (let p = 0; p <= pointCount; p++) {
     const progress = p / pointCount
-    const ts = new Date(startTime + thirtyDaysMs * progress).toISOString()
+    const ts = new Date(startTime + span * progress).toISOString()
 
-    // Check if we're near an article event (creates volatility)
-    let eventProximity = 0
-    for (const et of eventTimes) {
-      const dist = Math.abs(progress - et)
-      if (dist < 0.05) eventProximity = Math.max(eventProximity, 1 - dist / 0.05)
+    const signal: Record<string, number> = {}
+    for (const name of optionNames) signal[name] = 0
+
+    for (const ev of events) {
+      if (ev.time <= progress) {
+        const decay = Math.exp(-(progress - ev.time) * 2)
+        signal[ev.option] = (signal[ev.option] ?? 0) + ev.weight * (0.3 + 0.7 * decay)
+      }
     }
 
-    // Random walk with mean reversion toward final values
+    const totalSignal = Object.values(signal).reduce((s, v) => s + v, 0)
+    const pctValues: number[] = []
+
     for (let i = 0; i < options.length; i++) {
-      const target = options[i]!.percentage
-      const meanReversion = (target - current[i]!) * 0.04
-      const volatility = 1.5 + eventProximity * 4
-      const noise = (Math.random() - 0.5) * volatility
-      current[i] = Math.max(2, Math.min(98, current[i]! + meanReversion + noise))
+      const name = optionNames[i]!
+      const baseline = options[i]!.percentage
+
+      let pct: number
+      if (totalSignal > 0 && events.length >= 3) {
+        const signalPct = ((signal[name] ?? 0) / totalSignal) * 100
+        pct = baseline * 0.3 + signalPct * 0.7
+      } else if (totalSignal > 0) {
+        const signalPct = ((signal[name] ?? 0) / totalSignal) * 100
+        pct = baseline * 0.5 + signalPct * 0.5
+      } else {
+        pct = baseline
+      }
+
+      const noise = (Math.random() - 0.5) * 1.2
+      pctValues.push(Math.max(1, pct + noise))
     }
 
-    // Normalize percentages to sum to 100
-    const sum = current.reduce((s, v) => s + v, 0)
+    const sum = pctValues.reduce((s, v) => s + v, 0)
     for (let i = 0; i < options.length; i++) {
-      const normalized = (current[i]! / sum) * 100
       trends.push({
         poll_id: pollId,
-        option_name: options[i]!.name,
-        percentage: Math.round(normalized * 10) / 10,
+        option_name: optionNames[i]!,
+        percentage: Math.round((pctValues[i]! / sum) * 1000) / 10,
         snapshot_at: ts,
       })
     }
@@ -394,12 +441,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       bestImageUrl,
     )
 
-    // Generate 30-day trend timeline for every poll
-    const timelineTrends = generateTimelineTrends(pollId, pollOptions, articles)
-    if (timelineTrends.length > 0) {
-      await addTrendPoints(timelineTrends)
-    }
-
     // Save multiple sources with AI-classified stances
     const sourcesToSave: NewPollSource[] = []
 
@@ -444,21 +485,50 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     // Enrich sources with Google News RSS (free, no key)
+    const rssSources: ArticleInput[] = []
     try {
       const rssArticles = await searchGoogleNewsRss(finalQuestion, 8)
       const existingUrls = new Set(sourcesToSave.map((s) => s.url))
       for (const rss of rssArticles) {
         if (existingUrls.has(rss.url)) continue
-        sourcesToSave.push({
-          source_name: rss.source,
+        rssSources.push({
           headline: rss.title,
           url: rss.url,
-          stance: 'Neutral',
-          credibility: 'HIGH CREDIBILITY',
+          source_name: rss.source,
           published_at: rss.published_at,
         })
       }
     } catch { /* RSS failure is non-fatal */ }
+
+    // Classify RSS sources through AI
+    if (rssSources.length > 0 && process.env.OPENAI_API_KEY) {
+      try {
+        const rssStances = await classifyStances(rssSources, finalQuestion, parsedOptions)
+        for (let i = 0; i < rssSources.length; i++) {
+          const r = rssSources[i]!
+          const s = rssStances[i]
+          sourcesToSave.push({
+            source_name: r.source_name ?? '',
+            headline: r.headline,
+            url: r.url,
+            stance: s?.stance ?? 'Neutral',
+            credibility: s?.credibility ?? 'HIGH CREDIBILITY',
+            published_at: r.published_at,
+          })
+        }
+      } catch {
+        for (const r of rssSources) {
+          sourcesToSave.push({
+            source_name: r.source_name ?? '',
+            headline: r.headline,
+            url: r.url,
+            stance: 'Neutral',
+            credibility: 'HIGH CREDIBILITY',
+            published_at: r.published_at,
+          })
+        }
+      }
+    }
 
     if (sourcesToSave.length > 0) {
       await addPollSources(pollId, sourcesToSave)
@@ -466,6 +536,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     // Gather voices from X, Reddit, and Bluesky in parallel
     let voicesCount = 0
+    const allSavedVoices: NewVoice[] = []
     try {
       const allRawVoices: RawVoice[] = []
       const seen = new Set<string>()
@@ -551,7 +622,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
         const optionSet = new Set(parsedOptions.map((o) => o.toLowerCase()))
         const validVoices: NewVoice[] = []
-        const validRaw: RawVoice[] = []
 
         for (let i = 0; i < allRawVoices.length; i++) {
           const c = classifications[i]
@@ -573,47 +643,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             external_url: v.external_url,
             posted_at: v.posted_at,
           })
-          validRaw.push(v)
         }
 
         if (validVoices.length > 0) {
           await addPollVoices(pollId, validVoices)
           voicesCount = validVoices.length
-
-          // Voices influence the graph
-          const stanceCounts: Record<string, number> = {}
-          for (let i = 0; i < validVoices.length; i++) {
-            const opt = validVoices[i]!.stance
-            const weight = 1 + Math.min(validRaw[i]?.engagement ?? 0, 100) / 20
-            stanceCounts[opt] = (stanceCounts[opt] ?? 0) + weight
-          }
-
-          const voiceTrends: PollTrend[] = []
-          const sorted = [...validRaw].sort((a, b) => new Date(a.posted_at).getTime() - new Date(b.posted_at).getTime())
-
-          const totalWeight = Object.values(stanceCounts).reduce((s, v) => s + v, 0) || 1
-          for (let i = 0; i < sorted.length; i += 3) {
-            const ts = sorted[i]!.posted_at
-            const progress = i / sorted.length
-            for (const opt of pollOptions) {
-              const voicePct = ((stanceCounts[opt.name] ?? 0) / totalWeight) * 100
-              const blended = opt.percentage * (1 - progress * 0.3) + voicePct * (progress * 0.3)
-              const jitter = (Math.random() - 0.5) * 4
-              voiceTrends.push({
-                poll_id: pollId,
-                option_name: opt.name,
-                percentage: Math.round(Math.max(1, Math.min(99, blended + jitter)) * 10) / 10,
-                snapshot_at: ts,
-              })
-            }
-          }
-
-          if (voiceTrends.length > 0) {
-            await addTrendPoints(voiceTrends)
-          }
+          allSavedVoices.push(...validVoices)
         }
       }
     } catch { /* voice fetching failure is non-fatal */ }
+
+    // Generate unified trend timeline driven by real source + voice sentiment
+    const sentimentTrends = generateSentimentTrends(pollId, pollOptions, sourcesToSave, allSavedVoices)
+    if (sentimentTrends.length > 0) {
+      await addTrendPoints(sentimentTrends)
+    }
 
     return NextResponse.json({
       success: true,
@@ -624,7 +668,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         options: pollOptions.map((o) => ({ name: o.name, percentage: o.percentage, votes: o.post_count })),
         sources_count: sourcesToSave.length,
         voices_count: voicesCount,
-        trend_points: articles.length >= 2 ? 'multi-day + voices' : 'voices',
+        trend_points: sentimentTrends.length,
         summary,
         created_at: createdAt,
       },
