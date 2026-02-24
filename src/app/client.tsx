@@ -65,10 +65,10 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
         liveCount={liveCount}
       />
 
-      <div className="mx-auto max-w-[1200px] px-6 pt-6 pb-16">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 pt-6 pb-16 overflow-hidden">
         <div className="flex gap-6">
           {/* Left column — all main content */}
-          <div className="flex-1 min-w-0">
+          <div className="flex-1 min-w-0 overflow-hidden">
             {/* Hero Featured Poll */}
             {featured && (
               <Link href={`/poll/${featured.id}`}>

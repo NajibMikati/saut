@@ -41,8 +41,8 @@ export function Navbar({
   return (
     <header className="sticky top-0 z-40 bg-bg/80 backdrop-blur-md">
       {/* Top bar — 64px */}
-      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-6">
-        <div className="flex items-center gap-6 pl-1">
+      <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-6">
+        <div className="flex items-center gap-4 sm:gap-6">
           <Link href="/">
             <Logo variant="full" />
           </Link>
@@ -106,19 +106,19 @@ export function Navbar({
       </div>
 
       {/* Divider */}
-      <div className="h-px w-full" style={{ backgroundColor: '#F0F0F0' }} />
+      <div className="h-px w-full bg-border" />
 
       {/* Category tabs */}
-      <div className="mx-auto max-w-[1200px] px-6">
-        <nav className="flex items-center gap-1 overflow-x-auto scrollbar-none">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6">
+        <nav className="-mx-1 flex items-center gap-0 overflow-x-auto scrollbar-none">
           {CATEGORIES.map((cat) => (
             <button
               key={cat}
               onClick={() => onCategoryChange(cat)}
               className={cn(
-                'shrink-0 border-b-[4px] px-4 py-2.5 text-sm transition-colors',
+                'shrink-0 border-b-2 px-3 py-2.5 text-[13px] transition-colors',
                 activeCategory === cat
-                  ? 'border-black font-bold text-text dark:border-white'
+                  ? 'border-text font-semibold text-text'
                   : 'border-transparent font-medium text-muted hover:text-text/80'
               )}
             >
@@ -129,7 +129,7 @@ export function Navbar({
       </div>
 
       {/* Bottom border */}
-      <div className="h-px w-full" style={{ backgroundColor: '#F0F0F0' }} />
+      <div className="h-px w-full bg-border" />
     </header>
   )
 }

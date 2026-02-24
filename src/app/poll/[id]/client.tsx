@@ -43,7 +43,7 @@ export function PollDetailClient({
     <div style={{ backgroundColor: '#FAFAFA', minHeight: '100vh' }}>
       {/* Top bar */}
       <div style={{ borderBottom: '1px solid #EBEBEB', backgroundColor: '#FFFFFF' }}>
-        <div className="mx-auto max-w-[1120px] px-6 py-3 flex items-center justify-between">
+        <div className="mx-auto max-w-[1120px] px-4 sm:px-6 py-3 flex items-center justify-between">
           <Link href="/" className="text-[13px] transition-colors hover:underline" style={{ color: '#9CA3AF' }}>
             ← All Polls
           </Link>
@@ -61,13 +61,13 @@ export function PollDetailClient({
         </div>
       </div>
 
-      <div className="mx-auto max-w-[1120px] px-6 py-8">
-        <div className="flex gap-8">
+      <div className="mx-auto max-w-[1120px] px-4 sm:px-6 py-6 sm:py-8">
+        <div className="flex flex-col md:flex-row gap-6 md:gap-8">
           {/* Main column */}
-          <div className="flex-1 min-w-0 space-y-6">
+          <div className="flex-1 min-w-0 space-y-5">
             {/* Question + leading stat */}
             <div>
-              <h1 className="text-[28px] font-bold leading-tight tracking-tight" style={{ color: '#0a0a0a', maxWidth: 640 }}>
+              <h1 className="text-[22px] sm:text-[28px] font-bold leading-tight tracking-tight" style={{ color: '#0a0a0a' }}>
                 {poll.topic}
               </h1>
               <div className="flex items-center gap-4 mt-3">
@@ -278,7 +278,7 @@ export function PollDetailClient({
           </div>
 
           {/* Right panel */}
-          <aside className="hidden md:block w-[320px] shrink-0">
+          <aside className="w-full md:w-[320px] md:shrink-0">
             <div className="sticky top-20 space-y-4">
               {/* Vote card */}
               <div className="rounded-2xl bg-white p-5" style={{ border: '1px solid #EBEBEB' }}>
