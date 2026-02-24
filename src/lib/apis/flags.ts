@@ -12,6 +12,7 @@ export const flags = {
   get newsapi() { return !!process.env.NEWSAPI_KEY },
   get openai() { return !!process.env.OPENAI_API_KEY },
   get x() { return !!process.env.X_BEARER_TOKEN },
+  get unsplash() { return !!process.env.UNSPLASH_ACCESS_KEY },
 } as const
 
 export type ApiFlag = keyof typeof flags

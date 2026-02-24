@@ -81,6 +81,7 @@ export interface TierLimits {
   sentiment: boolean
   geo: boolean
   embedCode: boolean
+  audioBenchmarks: boolean
   privateSources?: boolean
   whiteLabel?: boolean
   dedicatedModels?: boolean

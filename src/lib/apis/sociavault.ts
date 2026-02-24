@@ -109,6 +109,55 @@ export async function searchThreads(query: string, maxResults = 10): Promise<Soc
   }
 }
 
+/**
+ * Search YouTube for videos on a topic — returns video URLs for audio analysis.
+ */
+export async function searchYouTube(query: string, maxResults = 5): Promise<YouTubeResult[]> {
+  if (!flags.sociavault) return []
+
+  const q = encodeURIComponent(query.slice(0, 100))
+  try {
+    const res = await fetch(`${BASE}/youtube/search?query=${q}`, {
+      headers: headers(),
+      signal: AbortSignal.timeout(15000),
+    })
+    if (!res.ok) return []
+
+    const data = await res.json() as { data?: YouTubeSearchItem[] }
+    return (data.data ?? [])
+      .filter((v) => v.type === 'video' && v.videoId)
+      .slice(0, maxResults)
+      .map((v) => ({
+        videoId: v.videoId!,
+        title: v.title ?? '',
+        channelTitle: v.channelTitle ?? '',
+        url: `https://www.youtube.com/watch?v=${v.videoId}`,
+        thumbnail: v.thumbnail ?? null,
+        publishedAt: v.publishedAt ?? new Date().toISOString(),
+      }))
+  } catch {
+    return []
+  }
+}
+
+export interface YouTubeResult {
+  videoId: string
+  title: string
+  channelTitle: string
+  url: string
+  thumbnail: string | null
+  publishedAt: string
+}
+
+interface YouTubeSearchItem {
+  type?: string
+  videoId?: string
+  title?: string
+  channelTitle?: string
+  thumbnail?: string
+  publishedAt?: string
+}
+
 interface TikTokVideo {
   id?: string
   title?: string

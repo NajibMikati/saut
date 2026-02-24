@@ -1,6 +1,8 @@
 import { notFound } from 'next/navigation'
-import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource, getPollSources, getPollVoices } from '@/lib/poll-store'
+import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource, getPollSources, getPollVoices, getAudioSentiment } from '@/lib/poll-store'
 import { getSeedTrends, getSeedSources, getSeedVoices, SEED_RESULTS } from '@/lib/seed'
+import { getTier } from '@/lib/auth'
+import { isPro } from '@/lib/auth'
 import type { PollResult, PollTrend } from '@/types'
 import type { SeedSource, SeedVoice, SourceCredibility } from '@/lib/seed'
 import { PollDetailClient } from './client'
@@ -153,6 +155,12 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
   const allOptions = await getAllOptions()
   const relatedOptions = Object.fromEntries(related.map((p) => [p.id, allOptions[p.id] ?? []]))
 
+  const userTier = await getTier()
+  const userIsPro = isPro(userTier)
+
+  const audioResults = await getAudioSentiment(id)
+  const hasAudio = audioResults.length > 0
+
   return (
     <PollDetailClient
       poll={poll}
@@ -162,6 +170,8 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
       voices={voices}
       relatedPolls={related}
       relatedOptions={relatedOptions}
+      hasAudio={hasAudio}
+      isPro={userIsPro}
     />
   )
 }

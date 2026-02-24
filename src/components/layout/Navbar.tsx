@@ -42,15 +42,15 @@ export function Navbar({
     <header className="sticky top-0 z-40 bg-bg/80 backdrop-blur-md">
       {/* Top bar — 64px */}
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-4 sm:gap-6">
-          <Link href="/">
+        <div className="flex items-center gap-3 sm:gap-6 min-w-0">
+          <Link href="/" className="shrink-0">
             <Logo variant="full" />
           </Link>
 
           {liveCount !== undefined && liveCount > 0 && (
             <Link
               href="/?category=live"
-              className="flex items-center gap-1.5 text-sm font-medium text-text"
+              className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-text"
             >
               <span
                 className="h-2 w-2 rounded-full animate-pulse"
@@ -66,15 +66,15 @@ export function Navbar({
 
         <SearchBar value={search} onChange={onSearchChange} />
 
-        <div className="flex items-center gap-3">
+        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <SignedOut>
             <SignInButton>
-              <button className="text-sm text-text/70 hover:text-text transition-colors cursor-pointer">
+              <button className="text-xs sm:text-sm text-text/70 hover:text-text transition-colors cursor-pointer whitespace-nowrap">
                 Log in
               </button>
             </SignInButton>
             <SignUpButton>
-              <button className="rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/90 cursor-pointer">
+              <button className="rounded-full bg-black px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-medium text-white transition-colors hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/90 cursor-pointer whitespace-nowrap">
                 Sign up
               </button>
             </SignUpButton>
@@ -83,14 +83,14 @@ export function Navbar({
           <SignedIn>
             <Link
               href="/create"
-              className="rounded-full bg-black px-4 py-2 text-sm font-medium text-white transition-colors hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/90"
+              className="rounded-full bg-black px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-medium text-white transition-colors hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/90 whitespace-nowrap"
             >
               Create
             </Link>
             <UserButton
               appearance={{
                 elements: {
-                  avatarBox: 'h-8 w-8',
+                  avatarBox: 'h-7 w-7 sm:h-8 sm:w-8',
                 },
               }}
             >

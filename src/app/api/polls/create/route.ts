@@ -2,13 +2,15 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import OpenAI from 'openai'
 import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
-import { addPoll, addPollSources, addTrendPoints, addPollVoices } from '@/lib/poll-store'
+import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions } from '@/lib/poll-store'
 import type { NewPollSource, NewVoice } from '@/lib/poll-store'
 import { searchTweets } from '@/lib/x-api'
 import { searchReddit } from '@/lib/reddit-api'
 import { searchBluesky } from '@/lib/bluesky-api'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
-import { flags, searchNewsData, searchWorldNews, searchTikTok } from '@/lib/apis'
+import { flags, searchNewsData, searchWorldNews, searchTikTok, searchYouTube, submitTranscript, isAssemblyAiEnabled, searchUnsplashImage } from '@/lib/apis'
+import { insertAudioSentiment } from '@/lib/poll-store'
+import { checkDuplicate } from '@/lib/dedup'
 
 const VALID_CATEGORIES: PollCategory[] = [
   'Politics', 'Sports', 'Tech', 'Culture', 'Economics', 'Climate', 'Companies', 'Trending',
@@ -37,12 +39,16 @@ interface ArticleInput {
   description?: string
 }
 
-async function transformToPoll(articles: ArticleInput[]): Promise<AiPollData> {
+async function transformToPoll(articles: ArticleInput[], existingTopics: string[] = []): Promise<AiPollData> {
   const articleList = articles
     .map((a, i) => `${i + 1}. "${a.headline}"${a.description ? ` — ${a.description}` : ''}`)
     .join('\n')
 
-  const prompt = `You are a poll editor for a social opinion platform called Saut. Given a set of news articles about the same topic, create an engaging opinion poll.
+  const avoidBlock = existingTopics.length > 0
+    ? `\n\nALREADY EXISTING POLLS (DO NOT recreate these or anything similar — find a FRESH angle):\n${existingTopics.map((t) => `- "${t}"`).join('\n')}\n`
+    : ''
+
+  const prompt = `You are a poll editor for a social opinion platform called Saut. Given a set of news articles, create an engaging opinion poll.
 
 Rules:
 - The question MUST be an opinion question people can vote on (not a prediction or yes/no fact check)
@@ -51,7 +57,8 @@ Rules:
 - Generate exactly 3 short answer options (max 6 words each). They should represent distinct stances (e.g. for/against/nuanced middle ground)
 - Pick the best category from: Politics, Sports, Tech, Culture, Economics, Climate, Companies
 - Write a 2-3 sentence editorial community summary about the public debate (no mention of AI)
-
+- CRITICAL: Focus on the most SPECIFIC and NOVEL angle from the articles. Avoid broad/generic questions. Drill into the unique detail.
+${avoidBlock}
 Articles:
 ${articleList}
 
@@ -61,7 +68,7 @@ Respond ONLY with valid JSON, no markdown:
   const response = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
     messages: [{ role: 'user', content: prompt }],
-    temperature: 0.7,
+    temperature: 0.9,
     max_tokens: 400,
   })
 
@@ -362,26 +369,64 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     let category: PollCategory = 'Trending'
     let summary = fields.summary ?? ''
 
+    const existingTopics = await getAllQuestions()
+
     const needsAi = parsedOptions.length < 2 || !summary
 
     if (needsAi && process.env.OPENAI_API_KEY) {
-      try {
-        const aiInput = articles.length > 0
-          ? articles
-          : [{ headline: finalQuestion, url: '', description: fields.description }]
+      const aiInput = articles.length > 0
+        ? articles
+        : [{ headline: finalQuestion, url: '', description: fields.description }]
 
-        const aiData = await transformToPoll(aiInput)
-        finalQuestion = aiData.question
-        if (parsedOptions.length < 2) parsedOptions = aiData.options
-        if (!summary) summary = aiData.summary
-        if (VALID_CATEGORIES.includes(aiData.category as PollCategory)) {
-          category = aiData.category as PollCategory
+      let attempts = 0
+      const maxAttempts = 3
+      let generated = false
+
+      while (attempts < maxAttempts && !generated) {
+        attempts++
+        try {
+          const aiData = await transformToPoll(aiInput, existingTopics)
+          const dupCheck = checkDuplicate(aiData.question, existingTopics)
+
+          if (dupCheck.isDuplicate) {
+            if (attempts >= maxAttempts) {
+              return NextResponse.json({
+                success: false,
+                error: 'duplicate_topic',
+                message: `Too similar to existing poll: "${dupCheck.matchedQuestion}"`,
+                score: dupCheck.score,
+              }, { status: 409 })
+            }
+            continue
+          }
+
+          finalQuestion = aiData.question
+          if (parsedOptions.length < 2) parsedOptions = aiData.options
+          if (!summary) summary = aiData.summary
+          if (VALID_CATEGORIES.includes(aiData.category as PollCategory)) {
+            category = aiData.category as PollCategory
+          }
+          generated = true
+        } catch {
+          if (parsedOptions.length < 2) parsedOptions = ['Yes', 'No', 'Unsure']
+          generated = true
         }
-      } catch {
-        if (parsedOptions.length < 2) parsedOptions = ['Yes', 'No', 'Unsure']
       }
     } else {
       if (parsedOptions.length < 2) parsedOptions = ['Yes', 'No', 'Unsure']
+    }
+
+    // Final server-side dedup guard (catches non-AI paths too)
+    if (finalQuestion) {
+      const finalCheck = checkDuplicate(finalQuestion, existingTopics)
+      if (finalCheck.isDuplicate) {
+        return NextResponse.json({
+          success: false,
+          error: 'duplicate_topic',
+          message: `Too similar to existing poll: "${finalCheck.matchedQuestion}"`,
+          score: finalCheck.score,
+        }, { status: 409 })
+      }
     }
 
     if (fields.category && VALID_CATEGORIES.includes(fields.category as PollCategory)) {
@@ -411,7 +456,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       pollOptions[0]!.percentage += 100 - pctSum
     }
 
-    const bestImageUrl = articles.find((a) => a.image_url)?.image_url ?? fields.image_url
+    let bestImageUrl = articles.find((a) => a.image_url)?.image_url ?? fields.image_url
+
+    if (!bestImageUrl && finalQuestion) {
+      try {
+        bestImageUrl = await searchUnsplashImage(finalQuestion) ?? undefined
+      } catch { /* image is non-critical */ }
+    }
 
     const earliestArticle = articles
       .filter((a) => a.published_at)
@@ -716,6 +767,32 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addTrendPoints(sentimentTrends)
     }
 
+    // Pro feature: auto-submit YouTube audio for sentiment analysis (fire-and-forget)
+    let audioSubmitted = 0
+    if (isAssemblyAiEnabled() && flags.sociavault) {
+      try {
+        const videos = await searchYouTube(finalQuestion, 3)
+        const webhookBase = process.env.NEXT_PUBLIC_APP_URL || process.env.VERCEL_URL
+          ? `https://${process.env.VERCEL_URL}`
+          : 'http://localhost:3000'
+        const webhookUrl = `${webhookBase}/api/webhooks/assemblyai`
+
+        for (const video of videos) {
+          const tid = await submitTranscript(video.url, webhookUrl)
+          if (tid) {
+            await insertAudioSentiment({
+              poll_id: pollId,
+              transcript_id: tid,
+              source_url: video.url,
+              source_title: video.title,
+              platform: 'youtube',
+            })
+            audioSubmitted++
+          }
+        }
+      } catch { /* audio is non-critical */ }
+    }
+
     return NextResponse.json({
       success: true,
       poll: {
@@ -726,6 +803,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         sources_count: sourcesToSave.length,
         voices_count: voicesCount,
         trend_points: sentimentTrends.length,
+        audio_jobs: audioSubmitted,
         summary,
         created_at: createdAt,
       },

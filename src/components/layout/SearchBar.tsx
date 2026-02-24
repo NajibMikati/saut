@@ -83,7 +83,7 @@ export function SearchBar({ value, onChange, trendingPolls }: SearchBarProps): R
           onFocus={() => setFocused(true)}
           className="h-10 w-full rounded-full pl-11 pr-4 text-sm bg-transparent outline-none"
           style={{
-            border: focused ? '1px solid #000' : '1px solid #D1D1D1',
+            border: focused ? '1px solid var(--color-text)' : '1px solid var(--color-border)',
             color: 'var(--color-text)',
           }}
         />
@@ -94,15 +94,15 @@ export function SearchBar({ value, onChange, trendingPolls }: SearchBarProps): R
         <div
           className="absolute top-[calc(100%+8px)] left-0 w-full overflow-hidden"
           style={{
-            backgroundColor: '#FFFFFF',
+            backgroundColor: 'var(--color-card)',
             borderRadius: '12px',
-            border: '1px solid #E5E5E5',
+            border: '1px solid var(--color-border)',
             boxShadow: '0 8px 24px rgba(0,0,0,0.10)',
           }}
         >
           <div
             className="px-3 pt-3 pb-1.5"
-            style={{ fontSize: '11px', letterSpacing: '0.05em', color: '#9CA3AF', textTransform: 'uppercase' }}
+            style={{ fontSize: '11px', letterSpacing: '0.05em', color: 'var(--color-muted)', textTransform: 'uppercase' }}
           >
             Trending
           </div>
@@ -114,16 +114,15 @@ export function SearchBar({ value, onChange, trendingPolls }: SearchBarProps): R
                 href={`/poll/${poll.id}`}
                 className="flex items-center gap-3 px-3 transition-colors"
                 style={{ height: '48px' }}
-                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = '#F5F5F5' }}
+                onMouseEnter={(e) => { e.currentTarget.style.backgroundColor = 'var(--color-card-hover)' }}
                 onMouseLeave={(e) => { e.currentTarget.style.backgroundColor = 'transparent' }}
               >
-                {/* Thumbnail */}
                 <div
                   className="shrink-0 rounded-lg overflow-hidden"
                   style={{
                     width: '32px',
                     height: '32px',
-                    backgroundColor: '#F0F0F0',
+                    backgroundColor: 'var(--color-badge)',
                   }}
                 >
                   {poll.thumbnail ? (
@@ -132,7 +131,7 @@ export function SearchBar({ value, onChange, trendingPolls }: SearchBarProps): R
                     <div className="flex h-full w-full items-center justify-center">
                       <svg
                         className="h-4 w-4"
-                        style={{ color: '#D1D1D1' }}
+                        style={{ color: 'var(--color-separator)' }}
                         xmlns="http://www.w3.org/2000/svg"
                         viewBox="0 0 24 24"
                         fill="none"
@@ -148,19 +147,17 @@ export function SearchBar({ value, onChange, trendingPolls }: SearchBarProps): R
                   )}
                 </div>
 
-                {/* Topic */}
                 <span
                   className="flex-1 truncate"
-                  style={{ fontSize: '14px', fontWeight: 500, color: '#1A1A1A' }}
+                  style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-text)' }}
                 >
                   {poll.topic}
                 </span>
 
-                {/* Percentage + delta */}
                 <div className="shrink-0 flex items-center gap-1.5">
                   <span
                     className="tabular-nums"
-                    style={{ fontSize: '14px', fontWeight: 500, color: '#6B7280' }}
+                    style={{ fontSize: '14px', fontWeight: 500, color: 'var(--color-muted)' }}
                   >
                     {poll.percentage}%
                   </span>
@@ -177,7 +174,7 @@ export function SearchBar({ value, onChange, trendingPolls }: SearchBarProps): R
                     </span>
                   )}
                   {poll.delta === 0 && (
-                    <span style={{ fontSize: '12px', color: '#9CA3AF' }}>—</span>
+                    <span style={{ fontSize: '12px', color: 'var(--color-muted)' }}>—</span>
                   )}
                 </div>
               </a>

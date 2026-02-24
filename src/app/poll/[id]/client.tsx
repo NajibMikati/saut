@@ -7,6 +7,7 @@ import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
 import { formatNumber, formatDelta, deltaColor, cn, timeAgo } from '@/lib/utils'
 import { TrendChart } from '@/components/TrendChart'
+import { AudioSentiment } from '@/components/AudioSentiment'
 
 interface PollDetailClientProps {
   poll: Poll
@@ -16,6 +17,8 @@ interface PollDetailClientProps {
   voices: SeedVoice[]
   relatedPolls: Poll[]
   relatedOptions: Record<string, PollOption[]>
+  hasAudio?: boolean
+  isPro?: boolean
 }
 
 const OPTION_COLORS = ['var(--color-chart-line)', '#6366F1', '#94A3B8']
@@ -28,6 +31,8 @@ export function PollDetailClient({
   voices,
   relatedPolls,
   relatedOptions,
+  hasAudio = false,
+  isPro = false,
 }: PollDetailClientProps): React.ReactElement {
   const [selectedOption, setSelectedOption] = useState<string | null>(null)
   const [geoFlag, setGeoFlag] = useState<string>('')
@@ -86,11 +91,11 @@ export function PollDetailClient({
             </div>
 
             {/* Chart */}
-            <div className="rounded-2xl bg-card p-6 border border-border">
+            <div className="rounded-2xl bg-card p-4 sm:p-6 border border-border">
               <div className="flex items-start justify-between mb-4">
                 <div>
                   <div className="flex items-baseline gap-2">
-                    <span className="text-[42px] font-bold tabular-nums tracking-tight text-text" style={{ lineHeight: 1 }}>
+                    <span className="text-[32px] sm:text-[42px] font-bold tabular-nums tracking-tight text-text" style={{ lineHeight: 1 }}>
                       {leading?.percentage ?? 0}%
                     </span>
                     {leading && (
@@ -142,7 +147,7 @@ export function PollDetailClient({
 
             {/* Sources */}
             {sources.length > 0 && (
-              <div className="rounded-2xl bg-card p-6 border border-border">
+              <div className="rounded-2xl bg-card p-4 sm:p-6 border border-border">
                 <div className="flex items-center gap-2 mb-4">
                   <h2 className="text-[12px] font-semibold uppercase tracking-wider text-text-tertiary">Sources</h2>
                   <span className="text-[11px] font-medium tabular-nums px-1.5 py-0.5 rounded bg-badge text-text-tertiary">{sources.length}</span>
@@ -188,9 +193,9 @@ export function PollDetailClient({
 
             {/* Voices */}
             {voices.length > 0 && (
-              <div className="rounded-2xl bg-card p-6 border border-border">
-                <div className="flex items-center justify-between mb-5">
-                  <div className="flex items-center gap-2">
+              <div className="rounded-2xl bg-card p-4 sm:p-6 border border-border">
+                <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2 mb-5">
+                  <div className="flex items-center gap-2 flex-wrap">
                     <h2 className="text-[12px] font-semibold uppercase tracking-wider text-text-tertiary">
                       {hasRealVoices ? 'Public Discourse' : 'Key Voices'}
                     </h2>
@@ -256,6 +261,11 @@ export function PollDetailClient({
                   })}
                 </div>
               </div>
+            )}
+
+            {/* Audio Sentiment (Pro feature) */}
+            {(hasAudio || isPro) && (
+              <AudioSentiment pollId={poll.id} isPro={isPro} />
             )}
 
             {/* Community Summary */}

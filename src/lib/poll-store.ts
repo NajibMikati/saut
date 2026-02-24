@@ -330,6 +330,76 @@ export async function addPollVoices(pollId: string, voices: NewVoice[]): Promise
   await supabase.from('poll_voices').insert(rows)
 }
 
+// Audio sentiment (Pro feature)
+
+export interface DbAudioSentiment {
+  id: number
+  poll_id: string
+  transcript_id: string
+  source_url: string
+  source_title: string | null
+  platform: string
+  status: string
+  overall_sentiment: string | null
+  positive_pct: number
+  negative_pct: number
+  neutral_pct: number
+  segment_count: number
+  segments: unknown[]
+  transcript_preview: string | null
+  duration_seconds: number | null
+  created_at: string
+  completed_at: string | null
+}
+
+export async function getAudioSentiment(pollId: string): Promise<DbAudioSentiment[]> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_audio_sentiment')
+    .select('*')
+    .eq('poll_id', pollId)
+    .order('created_at', { ascending: true })
+
+  if (error || !data) return []
+  return data as DbAudioSentiment[]
+}
+
+export async function insertAudioSentiment(row: {
+  poll_id: string
+  transcript_id: string
+  source_url: string
+  source_title?: string
+  platform?: string
+}): Promise<void> {
+  const supabase = createServiceClient()
+  await supabase.from('poll_audio_sentiment').insert({
+    poll_id: row.poll_id,
+    transcript_id: row.transcript_id,
+    source_url: row.source_url,
+    source_title: row.source_title ?? null,
+    platform: row.platform ?? 'youtube',
+    status: 'processing',
+  })
+}
+
+export async function updateAudioSentiment(transcriptId: string, data: {
+  status: string
+  overall_sentiment?: string
+  positive_pct?: number
+  negative_pct?: number
+  neutral_pct?: number
+  segment_count?: number
+  segments?: unknown[]
+  transcript_preview?: string
+  duration_seconds?: number
+}): Promise<void> {
+  const supabase = createServiceClient()
+  await supabase.from('poll_audio_sentiment').update({
+    ...data,
+    completed_at: data.status === 'completed' ? new Date().toISOString() : null,
+  }).eq('transcript_id', transcriptId)
+}
+
 export async function getRelatedPolls(currentId: string, count = 3): Promise<Poll[]> {
   const current = await getPollById(currentId)
   const all = await getAllPolls()

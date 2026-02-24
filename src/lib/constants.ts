@@ -33,6 +33,7 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
     sentiment: false,
     geo: false,
     embedCode: false,
+    audioBenchmarks: false,
   },
   pro: {
     searchesPerDay: Infinity,
@@ -47,6 +48,7 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
     sentiment: true,
     geo: true,
     embedCode: true,
+    audioBenchmarks: true,
   },
   enterprise: {
     searchesPerDay: Infinity,
@@ -61,6 +63,7 @@ export const TIER_LIMITS: Record<Tier, TierLimits> = {
     sentiment: true,
     geo: true,
     embedCode: true,
+    audioBenchmarks: true,
     privateSources: true,
     whiteLabel: true,
     dedicatedModels: true,

@@ -73,8 +73,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
             {featured && (
               <Link href={`/poll/${featured.id}`}>
                 <motion.div
-                  className="relative mb-6 overflow-hidden rounded-2xl"
-                  style={{ height: 320 }}
+                  className="relative mb-6 overflow-hidden rounded-2xl h-[220px] sm:h-[320px]"
                   whileHover={{ scale: 1.01 }}
                   transition={{ duration: 0.2 }}
                 >
@@ -84,9 +83,9 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                     className="absolute inset-0 h-full w-full object-cover"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
-                  <div className="relative z-10 flex h-full flex-col justify-end p-8">
-                    <div className="flex items-center gap-2 mb-3">
-                      <span className="rounded-full bg-white/20 backdrop-blur-sm px-3 py-1 text-xs font-medium text-white">
+                  <div className="relative z-10 flex h-full flex-col justify-end p-4 sm:p-8">
+                    <div className="flex items-center gap-2 mb-2 sm:mb-3">
+                      <span className="rounded-full bg-white/20 backdrop-blur-sm px-2.5 py-0.5 sm:px-3 sm:py-1 text-[11px] sm:text-xs font-medium text-white">
                         {featured.category}
                       </span>
                       {featured.is_live && (
@@ -96,10 +95,10 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                         </span>
                       )}
                     </div>
-                    <h2 className="text-[28px] font-bold text-white leading-tight max-w-[700px]">
+                    <h2 className="text-[20px] sm:text-[28px] font-bold text-white leading-tight max-w-[700px]">
                       {featured.topic}
                     </h2>
-                    <div className="mt-4 flex items-center gap-4 max-w-md">
+                    <div className="mt-3 sm:mt-4 flex items-center gap-3 sm:gap-4 max-w-md">
                       {featuredOpts.slice(0, 2).map((opt, i) => (
                         <div key={opt.name} className="flex-1">
                           <div className="flex items-center justify-between text-sm text-white/80 mb-1">
@@ -115,9 +114,9 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                         </div>
                       ))}
                     </div>
-                    <div className="mt-3 flex items-center gap-4">
-                      <span className="text-xs text-white/50">{formatNumber(featuredTotal)} votes · Updated {timeAgo(featured.updated_at)}</span>
-                      <span className="text-xs text-white/60" title="Based on social mentions in the last 24h">
+                    <div className="mt-2 sm:mt-3 flex items-center gap-3 sm:gap-4 flex-wrap">
+                      <span className="text-[10px] sm:text-xs text-white/50">{formatNumber(featuredTotal)} votes · Updated {timeAgo(featured.updated_at)}</span>
+                      <span className="text-[10px] sm:text-xs text-white/60 hidden sm:inline" title="Based on social mentions in the last 24h">
                         Voice Score: {computeVoiceScore(featuredTotal)}
                       </span>
                     </div>
@@ -131,14 +130,14 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
               <p className="text-[10px] uppercase tracking-widest font-semibold text-text-tertiary mb-3">
                 PUBLIC SENTIMENT RIGHT NOW
               </p>
-              <div className="flex items-stretch gap-3">
+              <div className="flex items-stretch gap-2 sm:gap-3 overflow-x-auto scrollbar-none -mx-4 px-4 sm:mx-0 sm:px-0">
                 {SENTIMENT_DATA.map((item) => (
                   <div
                     key={item.category}
-                    className="flex-1 rounded-xl bg-card p-3 border border-border"
+                    className="min-w-[120px] sm:min-w-0 flex-1 rounded-xl bg-card p-2.5 sm:p-3 border border-border"
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-[12px] font-semibold text-text">{item.category}</p>
+                      <p className="text-[11px] sm:text-[12px] font-semibold text-text">{item.category}</p>
                       <span className="text-[10px] font-medium tabular-nums" style={{ color: SENTIMENT_COLORS[item.sentiment] }}>
                         {item.score}%
                       </span>

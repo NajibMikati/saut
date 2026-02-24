@@ -61,7 +61,7 @@ function hashString(str: string): number {
   return Math.abs(hash)
 }
 
-export function getPollImage(pollId: string, category?: string, imageUrl?: string): string {
+export function getPollImage(pollId: string, category?: string, imageUrl?: string, topic?: string): string {
   if (imageUrl) return imageUrl
 
   if (POLL_IMAGES[pollId]) return POLL_IMAGES[pollId]!
@@ -74,9 +74,9 @@ export function getPollImage(pollId: string, category?: string, imageUrl?: strin
   return FALLBACK
 }
 
-export function getPollThumbnail(pollId: string, category?: string, imageUrl?: string): string {
+export function getPollThumbnail(pollId: string, category?: string, imageUrl?: string, topic?: string): string {
   if (imageUrl) return imageUrl
 
-  const base = getPollImage(pollId, category)
+  const base = getPollImage(pollId, category, undefined, topic)
   return base.replace('w=1200&h=600', 'w=600&h=320')
 }

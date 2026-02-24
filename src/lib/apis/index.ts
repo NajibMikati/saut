@@ -10,8 +10,10 @@ export type { NewsDataArticle } from './newsdata'
 export { searchWorldNews } from './worldnews'
 export type { WorldNewsArticle } from './worldnews'
 
-export { submitTranscript, getTranscript, isEnabled as isAssemblyAiEnabled } from './assemblyai'
-export type { TranscriptResult, SentimentSegment } from './assemblyai'
+export { submitTranscript, getTranscript, isEnabled as isAssemblyAiEnabled, summarizeSentiment } from './assemblyai'
+export type { TranscriptResult, SentimentSegment, SentimentSummary } from './assemblyai'
 
-export { getTrendingTikToks, searchTikTok } from './sociavault'
-export type { SociaVaultPost } from './sociavault'
+export { getTrendingTikToks, searchTikTok, searchYouTube } from './sociavault'
+export type { SociaVaultPost, YouTubeResult } from './sociavault'
+
+export { searchUnsplashImage } from './unsplash'
