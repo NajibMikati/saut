@@ -2,22 +2,23 @@ import { NextRequest, NextResponse } from 'next/server'
 import { getAllQuestions } from '@/lib/poll-store'
 import { checkDuplicate } from '@/lib/dedup'
 
-async function extractQuestion(req: NextRequest): Promise<string | null> {
+async function extractBody(req: NextRequest): Promise<Record<string, unknown>> {
   const raw = await req.text()
-  if (!raw.trim()) return null
+  if (!raw.trim()) return {}
 
   try {
     const parsed = JSON.parse(raw)
-    if (typeof parsed?.question === 'string') return parsed.question
+    if (typeof parsed === 'object' && parsed !== null) return parsed
   } catch { /* not JSON */ }
 
   try {
     const params = new URLSearchParams(raw)
-    const q = params.get('question')
-    if (q) return q
+    const result: Record<string, unknown> = {}
+    for (const [key, value] of params.entries()) result[key] = value
+    if (Object.keys(result).length > 0) return result
   } catch { /* not form */ }
 
-  return null
+  return {}
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
@@ -27,15 +28,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
   }
 
   try {
-    const question = await extractQuestion(req)
+    const body = await extractBody(req)
+    const question = typeof body.question === 'string' ? body.question : null
+
     if (!question) {
-      return NextResponse.json({ is_duplicate: false, score: 0, note: 'no question provided, skipping' })
+      return NextResponse.json({ ...body, is_duplicate: false, score: 0, note: 'no question provided, skipping' })
     }
 
     const existing = await getAllQuestions()
     const result = checkDuplicate(question, existing)
 
     return NextResponse.json({
+      ...body,
       is_duplicate: result.isDuplicate,
       score: result.score,
       matched_question: result.matchedQuestion,
