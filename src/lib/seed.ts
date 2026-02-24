@@ -311,11 +311,11 @@ export const SEED_VOICES: Record<string, SeedVoice[]> = {
 }
 
 export function getSeedSources(id: string): SeedSource[] {
-  return SEED_SOURCES[id] ?? SEED_SOURCES['poll-001'] ?? []
+  return SEED_SOURCES[id] ?? []
 }
 
 export function getSeedVoices(id: string): SeedVoice[] {
-  return SEED_VOICES[id] ?? SEED_VOICES['poll-001'] ?? []
+  return SEED_VOICES[id] ?? []
 }
 
 export function getSeedPoll(id: string): Poll | undefined {
