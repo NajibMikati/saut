@@ -21,58 +21,66 @@ const REDDIT_STOPWORDS = new Set([
  * Search Reddit for relevant, opinionated posts using public JSON endpoints.
  * Filters aggressively for quality and topical relevance.
  */
-export async function searchReddit(topic: string, maxResults = 15): Promise<RedditPost[]> {
-  const keywords = topic
+export async function searchReddit(topic: string, maxResults = 20): Promise<RedditPost[]> {
+  const allKeywords = topic
     .replace(/["""''?!.,:;()\[\]]/g, '')
     .toLowerCase()
     .split(/\s+/)
     .filter((w) => w.length > 3 && !REDDIT_STOPWORDS.has(w))
-    .slice(0, 5)
-    .join(' ')
 
-  if (!keywords) return []
+  const searchTerms = allKeywords.slice(0, 4).join(' ')
+  if (!searchTerms) return []
 
-  const q = encodeURIComponent(keywords)
-  const url = `https://www.reddit.com/search.json?q=${q}&sort=relevance&t=month&limit=${Math.min(maxResults * 3, 75)}`
+  // Run two searches: one broad (relevance) and one by top score
+  const urls = [
+    `https://www.reddit.com/search.json?q=${encodeURIComponent(searchTerms)}&sort=relevance&t=month&limit=50`,
+    `https://www.reddit.com/search.json?q=${encodeURIComponent(allKeywords.slice(0, 2).join(' '))}&sort=top&t=week&limit=50`,
+  ]
 
-  let data: RedditSearchResponse
-  try {
-    const res = await fetch(url, {
-      headers: { 'User-Agent': 'Saut/1.0 (opinion platform)' },
-      signal: AbortSignal.timeout(8000),
-    })
-    if (!res.ok) return []
-    data = (await res.json()) as RedditSearchResponse
-  } catch {
-    return []
+  const allPosts: RedditListingPost[] = []
+  const seenIds = new Set<string>()
+
+  for (const url of urls) {
+    try {
+      const res = await fetch(url, {
+        headers: { 'User-Agent': 'Saut/1.0 (opinion platform)' },
+        signal: AbortSignal.timeout(8000),
+      })
+      if (!res.ok) continue
+      const data = (await res.json()) as RedditSearchResponse
+      for (const c of data?.data?.children ?? []) {
+        if (c.data && !seenIds.has(c.data.id)) {
+          seenIds.add(c.data.id)
+          allPosts.push(c.data)
+        }
+      }
+    } catch { continue }
   }
 
-  const keywordSet = new Set(keywords.split(' '))
+  const keywordSet = new Set(allKeywords)
 
-  const posts = (data?.data?.children ?? [])
-    .map((c) => c.data)
+  const posts = allPosts
     .filter((p): p is RedditListingPost => {
       if (!p || p.over_18 || p.removed_by_category) return false
       if (p.author === '[deleted]' || p.author === 'AutoModerator') return false
 
-      const text = (p.selftext || p.title).toLowerCase()
-      if (text.length < 30) return false
-      if (p.score < 5) return false
+      const text = `${p.title} ${p.selftext}`.toLowerCase()
+      if (text.length < 20) return false
+      if (p.score < 2) return false
 
-      // Require at least one search keyword in the content for relevance
-      const words = text.split(/[\s\-–—/]+/)
+      const words = text.split(/[\s\-–—/.,!?]+/)
       const matchCount = words.filter((w) => keywordSet.has(w)).length
       if (matchCount === 0) return false
 
       return true
     })
-    .sort((a, b) => b.score + b.num_comments - (a.score + a.num_comments))
+    .sort((a, b) => (b.score + b.num_comments) - (a.score + a.num_comments))
     .slice(0, maxResults)
 
   return posts.map((p) => ({
     id: p.id,
     title: p.title,
-    selftext: p.selftext.slice(0, 500),
+    selftext: (p.selftext || '').slice(0, 500),
     author: p.author,
     subreddit: p.subreddit_name_prefixed,
     score: p.score,

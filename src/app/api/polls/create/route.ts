@@ -456,7 +456,26 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       pollOptions[0]!.percentage += 100 - pctSum
     }
 
-    let bestImageUrl = articles.find((a) => a.image_url)?.image_url ?? fields.image_url
+    // Pick an image — avoid reusing images already in other polls
+    let bestImageUrl: string | undefined
+    const existingImages = new Set(
+      (await getAllQuestions()).length > 0
+        ? await (async () => {
+            const supabase = (await import('@/lib/supabase/server')).createServiceClient()
+            const { data } = await supabase.from('polls').select('image_url').not('image_url', 'is', null)
+            return (data ?? []).map((r: { image_url: string }) => r.image_url)
+          })()
+        : []
+    )
+
+    for (const a of articles) {
+      if (a.image_url && !existingImages.has(a.image_url)) {
+        bestImageUrl = a.image_url
+        break
+      }
+    }
+
+    if (!bestImageUrl) bestImageUrl = fields.image_url
 
     if (!bestImageUrl && finalQuestion) {
       try {
@@ -573,10 +592,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       for (const a of worldnewsResult.value) {
         if (existingUrls.has(a.url)) continue
         existingUrls.add(a.url)
+        let sourceName = 'WorldNews'
+        try {
+          const domain = new URL(a.url).hostname.replace('www.', '')
+          sourceName = domain.split('.')[0]!.charAt(0).toUpperCase() + domain.split('.')[0]!.slice(1)
+        } catch { /* use default */ }
         extraSources.push({
           headline: a.title,
           url: a.url,
-          source_name: a.source_country ? `${a.source_country.toUpperCase()} source` : 'WorldNews',
+          source_name: sourceName,
           image_url: a.image ?? undefined,
           published_at: a.publish_date,
           description: a.summary ?? undefined,
@@ -628,10 +652,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const seen = new Set<string>()
 
       const [xResults, redditResults, bskyResults, tiktokResults] = await Promise.allSettled([
-        searchTweets(finalQuestion, 30),
-        searchReddit(finalQuestion, 15),
+        searchTweets(finalQuestion, 50),
+        searchReddit(finalQuestion, 25),
         searchBluesky(finalQuestion, 15),
-        flags.sociavault ? searchTikTok(finalQuestion, 10) : Promise.resolve([]),
+        flags.sociavault ? searchTikTok(finalQuestion, 15) : Promise.resolve([]),
       ])
 
       // X tweets
