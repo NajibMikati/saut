@@ -50,15 +50,14 @@ export function Navbar({
           {liveCount !== undefined && liveCount > 0 && (
             <Link
               href="/?category=live"
-              className="flex items-center gap-1.5 text-sm font-medium"
-              style={{ color: '#0a0a0a' }}
+              className="flex items-center gap-1.5 text-sm font-medium text-text"
             >
               <span
                 className="h-2 w-2 rounded-full animate-pulse"
                 style={{ backgroundColor: '#3B82F6' }}
               />
               DYNAMIC
-              <span className="rounded-full px-1.5 py-0.5 text-xs tabular-nums" style={{ backgroundColor: '#F0F0F0', color: '#6B7280' }}>
+              <span className="rounded-full px-1.5 py-0.5 text-xs tabular-nums bg-badge text-muted">
                 {liveCount}
               </span>
             </Link>

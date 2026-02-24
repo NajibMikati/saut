@@ -23,7 +23,8 @@ interface TrendChartProps {
   height?: number
 }
 
-const COLORS = ['#000000', '#6366F1', '#94A3B8']
+const COLORS = ['var(--color-chart-line)', '#6366F1', '#94A3B8']
+const STROKE_COLORS = ['var(--color-chart-line)', '#6366F1', '#94A3B8']
 const FILLS = ['url(#areaGrad0)', 'url(#areaGrad1)', 'url(#areaGrad2)']
 const TIME_RANGES = ['1D', '7D', '1M', 'ALL'] as const
 
@@ -43,7 +44,7 @@ function ChartTooltip({ active, payload, label }: {
   return (
     <div
       className="rounded-lg px-3.5 py-2.5 shadow-xl"
-      style={{ backgroundColor: '#0a0a0a', border: '1px solid #222' }}
+      style={{ backgroundColor: '#0a0a0a', border: '1px solid #333' }}
     >
       <p className="text-[10px] font-medium mb-1.5" style={{ color: '#6B7280' }}>{label}</p>
       {payload.map((entry) => (
@@ -101,16 +102,16 @@ export function TrendChart({ trends, optionNames, height = 320 }: TrendChartProp
     <div>
       {/* Time range */}
       <div className="flex items-center justify-end mb-4">
-        <div className="inline-flex rounded-lg overflow-hidden" style={{ border: '1px solid #E5E7EB' }}>
+        <div className="inline-flex rounded-lg overflow-hidden border border-border">
           {TIME_RANGES.map((r) => (
             <button
               key={r}
               onClick={() => setRange(r)}
               className="px-3.5 py-1.5 text-[11px] font-semibold transition-colors"
               style={{
-                backgroundColor: range === r ? '#0a0a0a' : '#FFFFFF',
-                color: range === r ? '#FFFFFF' : '#9CA3AF',
-                borderRight: r !== 'ALL' ? '1px solid #E5E7EB' : 'none',
+                backgroundColor: range === r ? 'var(--color-text)' : 'var(--color-card)',
+                color: range === r ? 'var(--color-bg)' : 'var(--color-text-tertiary)',
+                borderRight: r !== 'ALL' ? '1px solid var(--color-border)' : 'none',
               }}
             >
               {r}
@@ -124,8 +125,8 @@ export function TrendChart({ trends, optionNames, height = 320 }: TrendChartProp
         <AreaChart data={chartData} margin={{ top: 8, right: 8, bottom: 0, left: -12 }}>
           <defs>
             <linearGradient id="areaGrad0" x1="0" y1="0" x2="0" y2="1">
-              <stop offset="0%" stopColor="#000000" stopOpacity={0.08} />
-              <stop offset="100%" stopColor="#000000" stopOpacity={0} />
+              <stop offset="0%" stopColor="var(--color-chart-line)" stopOpacity={0.08} />
+              <stop offset="100%" stopColor="var(--color-chart-line)" stopOpacity={0} />
             </linearGradient>
             <linearGradient id="areaGrad1" x1="0" y1="0" x2="0" y2="1">
               <stop offset="0%" stopColor="#6366F1" stopOpacity={0.06} />
@@ -141,7 +142,7 @@ export function TrendChart({ trends, optionNames, height = 320 }: TrendChartProp
             fontSize={10}
             tickLine={false}
             axisLine={false}
-            stroke="#D1D5DB"
+            stroke="var(--color-separator)"
             interval="preserveStartEnd"
             minTickGap={60}
             dy={6}
@@ -150,29 +151,29 @@ export function TrendChart({ trends, optionNames, height = 320 }: TrendChartProp
             fontSize={10}
             tickLine={false}
             axisLine={false}
-            stroke="#D1D5DB"
+            stroke="var(--color-separator)"
             domain={['dataMin - 5', 'dataMax + 5']}
             tickFormatter={(v: number) => `${Math.round(v)}%`}
             width={36}
           />
-          <ReferenceLine y={50} stroke="#E5E7EB" strokeDasharray="4 4" />
+          <ReferenceLine y={50} stroke="var(--color-border)" strokeDasharray="4 4" />
           <Tooltip
             content={<ChartTooltip />}
-            cursor={{ stroke: '#D1D5DB', strokeWidth: 1, strokeDasharray: '4 4' }}
+            cursor={{ stroke: 'var(--color-separator)', strokeWidth: 1, strokeDasharray: '4 4' }}
           />
           {optionNames.map((name, i) => (
             <Area
               key={name}
               type="monotone"
               dataKey={name}
-              stroke={COLORS[i % COLORS.length]}
+              stroke={STROKE_COLORS[i % STROKE_COLORS.length]}
               strokeWidth={i === 0 ? 2 : 1.5}
               fill={FILLS[i % FILLS.length]}
               dot={false}
               activeDot={{
                 r: 4,
                 strokeWidth: 2,
-                fill: '#FFFFFF',
+                fill: 'var(--color-card)',
                 stroke: COLORS[i % COLORS.length],
               }}
               animationDuration={800}
@@ -182,15 +183,15 @@ export function TrendChart({ trends, optionNames, height = 320 }: TrendChartProp
       </ResponsiveContainer>
 
       {/* Legend with last values */}
-      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 pt-3" style={{ borderTop: '1px solid #F3F4F6' }}>
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1.5 mt-3 pt-3 border-t border-border">
         {optionNames.map((name, i) => (
           <div key={name} className="flex items-center gap-2">
             <div
               className="h-[3px] w-4 rounded-full"
               style={{ backgroundColor: COLORS[i % COLORS.length] }}
             />
-            <span className="text-[11px]" style={{ color: '#6B7280' }}>{name}</span>
-            <span className="text-[12px] font-bold tabular-nums" style={{ color: '#0a0a0a' }}>
+            <span className="text-[11px] text-muted">{name}</span>
+            <span className="text-[12px] font-bold tabular-nums text-text">
               {(lastValues[name] ?? 0).toFixed(1)}%
             </span>
           </div>

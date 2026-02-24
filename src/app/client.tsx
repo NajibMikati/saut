@@ -24,9 +24,9 @@ const SENTIMENT_DATA = [
 ]
 
 const SENTIMENT_COLORS: Record<string, string> = {
-  for: '#111111',
+  for: 'var(--color-text)',
   against: '#DC2626',
-  neutral: '#999999',
+  neutral: 'var(--color-muted)',
 }
 
 export function HomeClient({ polls, options }: HomeClientProps): React.ReactElement {
@@ -56,7 +56,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
     .slice(0, 5)
 
   return (
-    <div style={{ backgroundColor: '#FAFAFA' }}>
+    <div className="bg-bg">
       <Navbar
         activeCategory={category}
         onCategoryChange={setCategory}
@@ -67,7 +67,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
 
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 pt-6 pb-16 overflow-hidden">
         <div className="flex gap-6">
-          {/* Left column — all main content */}
+          {/* Left column */}
           <div className="flex-1 min-w-0 overflow-hidden">
             {/* Hero Featured Poll */}
             {featured && (
@@ -128,23 +128,22 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
 
             {/* Sentiment Heatmap Strip */}
             <div className="mb-6">
-              <p className="text-[10px] uppercase tracking-widest font-semibold mb-3" style={{ color: '#9CA3AF' }}>
+              <p className="text-[10px] uppercase tracking-widest font-semibold text-text-tertiary mb-3">
                 PUBLIC SENTIMENT RIGHT NOW
               </p>
               <div className="flex items-stretch gap-3">
                 {SENTIMENT_DATA.map((item) => (
                   <div
                     key={item.category}
-                    className="flex-1 rounded-xl bg-white p-3"
-                    style={{ border: '1px solid #F0F0F0' }}
+                    className="flex-1 rounded-xl bg-card p-3 border border-border"
                   >
                     <div className="flex items-center justify-between mb-2">
-                      <p className="text-[12px] font-semibold" style={{ color: '#0a0a0a' }}>{item.category}</p>
+                      <p className="text-[12px] font-semibold text-text">{item.category}</p>
                       <span className="text-[10px] font-medium tabular-nums" style={{ color: SENTIMENT_COLORS[item.sentiment] }}>
                         {item.score}%
                       </span>
                     </div>
-                    <div className="h-2 w-full overflow-hidden rounded-full" style={{ backgroundColor: '#F0F0F0' }}>
+                    <div className="h-2 w-full overflow-hidden rounded-full bg-bar-track">
                       <motion.div
                         className="h-full rounded-full"
                         style={{ backgroundColor: SENTIMENT_COLORS[item.sentiment] }}
@@ -161,8 +160,8 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
             {/* Poll Grid */}
             {gridPolls.length === 0 && !featured ? (
               <div className="flex flex-col items-center justify-center pt-20 pb-40">
-                <h2 className="text-xl font-bold" style={{ color: '#0a0a0a' }}>No polls found</h2>
-                <p className="mt-2 text-sm" style={{ color: '#6B7280' }}>
+                <h2 className="text-xl font-bold text-text">No polls found</h2>
+                <p className="mt-2 text-sm text-muted">
                   {search ? `No results for "${search}".` : 'No polls in this category.'}
                 </p>
               </div>
@@ -178,8 +177,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                   return (
                     <Link key={poll.id} href={`/poll/${poll.id}`}>
                       <motion.div
-                        className="overflow-hidden rounded-xl bg-white"
-                        style={{ border: '1px solid #F0F0F0' }}
+                        className="overflow-hidden rounded-xl bg-card border border-border"
                         whileHover={{ boxShadow: '0 4px 16px rgba(0,0,0,0.08)' }}
                         initial={{ opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
@@ -216,19 +214,19 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
 
                         {/* Body */}
                         <div className="p-4 space-y-3">
-                          <h3 className="text-[15px] font-semibold leading-snug line-clamp-2" style={{ color: '#0a0a0a' }}>
+                          <h3 className="text-[15px] font-semibold leading-snug line-clamp-2 text-text">
                             {poll.topic}
                           </h3>
 
-                          {/* Top 2 options with mono bars */}
+                          {/* Top 2 options */}
                           <div className="space-y-2.5">
                             {opts.slice(0, 2).map((opt, i) => (
                               <div key={opt.name}>
                                 <div className="flex items-center justify-between text-[13px] mb-1">
-                                  <span style={{ color: '#374151' }}>{opt.name}</span>
-                                  <span className="font-semibold tabular-nums" style={{ color: '#0a0a0a' }}>{opt.percentage}%</span>
+                                  <span className="text-text-secondary">{opt.name}</span>
+                                  <span className="font-semibold tabular-nums text-text">{opt.percentage}%</span>
                                 </div>
-                                <div className="h-1.5 w-full overflow-hidden rounded-full" style={{ backgroundColor: '#F0F0F0' }}>
+                                <div className="h-1.5 w-full overflow-hidden rounded-full bg-bar-track">
                                   <motion.div
                                     className="h-full rounded-full"
                                     style={{ backgroundColor: POLL_COLORS[i % POLL_COLORS.length] }}
@@ -244,12 +242,11 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                           {/* Footer */}
                           <div className="flex items-center justify-between pt-1">
                             <div className="flex items-center gap-3">
-                              <span className="text-[13px] tabular-nums" style={{ color: '#9CA3AF' }}>
+                              <span className="text-[13px] tabular-nums text-text-tertiary">
                                 {formatNumber(total)} votes
                               </span>
                               <span
-                                className="text-[11px] tabular-nums cursor-default"
-                                style={{ color: '#6B7280' }}
+                                className="text-[11px] tabular-nums cursor-default text-muted"
                                 title="Based on social mentions in the last 24h"
                               >
                                 VS {voiceScore}
@@ -259,7 +256,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                               <span className={cn('text-[12px] font-medium tabular-nums', deltaColor(lead?.delta_24h ?? 0))}>
                                 {formatDelta(lead?.delta_24h ?? 0)}
                               </span>
-                              <span className="text-[12px]" style={{ color: '#9CA3AF' }}>
+                              <span className="text-[12px] text-text-tertiary">
                                 {timeAgo(poll.created_at)}
                               </span>
                             </div>
@@ -275,8 +272,8 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
 
           {/* Trending Sidebar — desktop only */}
           <aside className="hidden lg:block w-[280px] shrink-0">
-            <div className="sticky top-[112px] rounded-xl bg-white p-4" style={{ border: '1px solid #F0F0F0' }}>
-              <h3 className="text-[12px] font-semibold uppercase tracking-wider mb-3" style={{ color: '#9CA3AF' }}>
+            <div className="sticky top-[112px] rounded-xl bg-card p-4 border border-border">
+              <h3 className="text-[12px] font-semibold uppercase tracking-wider text-text-tertiary mb-3">
                 Trending Now
               </h3>
               <div className="space-y-0">
@@ -284,20 +281,20 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                   <Link
                     key={item.poll.id}
                     href={`/poll/${item.poll.id}`}
-                    className="flex items-start gap-3 rounded-lg px-2 py-2.5 -mx-2 transition-colors hover:bg-[#F5F5F5]"
+                    className="flex items-start gap-3 rounded-lg px-2 py-2.5 -mx-2 transition-colors hover:bg-card-hover"
                   >
-                    <span className="shrink-0 text-[13px] font-semibold tabular-nums mt-0.5" style={{ color: '#9CA3AF', width: 16 }}>
+                    <span className="shrink-0 text-[13px] font-semibold tabular-nums mt-0.5 text-text-tertiary" style={{ width: 16 }}>
                       {i + 1}
                     </span>
                     <div className="flex-1 min-w-0">
-                      <p className="text-[13px] font-medium leading-snug line-clamp-2" style={{ color: '#0a0a0a' }}>
+                      <p className="text-[13px] font-medium leading-snug line-clamp-2 text-text">
                         {item.poll.topic}
                       </p>
                       <div className="flex items-center gap-2 mt-1">
                         <span className={cn('text-[11px] font-medium tabular-nums', deltaColor(item.delta))}>
                           {formatDelta(item.delta)}
                         </span>
-                        <span className="text-[11px] tabular-nums" style={{ color: '#9CA3AF' }}>
+                        <span className="text-[11px] tabular-nums text-text-tertiary">
                           {formatNumber(item.total)} votes
                         </span>
                       </div>
