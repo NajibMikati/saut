@@ -5,6 +5,9 @@ import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
 import { addPoll, addPollSources, addTrendPoints, addPollVoices } from '@/lib/poll-store'
 import type { NewPollSource, NewVoice } from '@/lib/poll-store'
 import { searchTweets } from '@/lib/x-api'
+import { searchReddit } from '@/lib/reddit-api'
+import { searchBluesky } from '@/lib/bluesky-api'
+import { searchGoogleNewsRss } from '@/lib/rss-news'
 
 const VALID_CATEGORIES: PollCategory[] = [
   'Politics', 'Sports', 'Tech', 'Culture', 'Economics', 'Climate', 'Companies', 'Trending',
@@ -102,34 +105,46 @@ Respond ONLY with a valid JSON array (one object per article, same order), no ma
   return JSON.parse(cleaned) as AiStanceResult[]
 }
 
-interface TweetClassification {
+interface VoiceClassification {
   option: string
   relevant: boolean
 }
 
-async function classifyTweetStances(
-  tweets: { text: string; author: string }[],
+interface RawVoice {
+  platform: string
+  text: string
+  author_name: string
+  author_handle: string
+  author_avatar: string
+  engagement: number
+  external_id: string
+  external_url: string
+  posted_at: string
+}
+
+async function classifyVoiceStances(
+  voices: { text: string; author: string }[],
   pollQuestion: string,
   options: string[],
-): Promise<TweetClassification[]> {
+): Promise<VoiceClassification[]> {
   const numbered = options.map((o, i) => `${i + 1}. "${o}"`).join('\n')
-  const tweetList = tweets
-    .map((t, i) => `${i + 1}. "${t.text.slice(0, 200)}"`)
+  const voiceList = voices
+    .map((v, i) => `${i + 1}. "${v.text.slice(0, 200)}"`)
     .join('\n')
 
-  const prompt = `You are classifying tweets for a social polling platform.
+  const prompt = `You are classifying social media posts for a polling platform.
 
 Poll question: "${pollQuestion}"
 
 The poll has these answer options:
 ${numbered}
 
-Tweets to classify:
-${tweetList}
+Posts to classify:
+${voiceList}
 
-For EACH tweet, determine:
-1. "option": which poll answer option (use the EXACT option text) the tweet's opinion most aligns with. If the tweet is neutral or unclear, pick the closest option.
-2. "relevant": true if the tweet is genuinely about this topic, false if it's spam, off-topic, a bot, or unrelated.
+For EACH post, determine:
+1. "option": which poll answer option (use the EXACT option text) the post's opinion most aligns with. If neutral or unclear, pick the closest option.
+2. "relevant": true if the post is genuinely about this topic, false if spam, off-topic, bot, or unrelated.
 
 IMPORTANT: Use the EXACT option text from above, not "for" or "against".
 
@@ -140,12 +155,12 @@ Respond ONLY with a valid JSON array, no markdown:
     model: 'gpt-4o-mini',
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.2,
-    max_tokens: 800,
+    max_tokens: 1200,
   })
 
   const text = response.choices[0]?.message?.content?.trim() ?? ''
   const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-  return JSON.parse(cleaned) as TweetClassification[]
+  return JSON.parse(cleaned) as VoiceClassification[]
 }
 
 function generateTimelineTrends(
@@ -403,86 +418,163 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       })
     }
 
+    // Enrich sources with Google News RSS (free, no key)
+    try {
+      const rssArticles = await searchGoogleNewsRss(finalQuestion, 8)
+      const existingUrls = new Set(sourcesToSave.map((s) => s.url))
+      for (const rss of rssArticles) {
+        if (existingUrls.has(rss.url)) continue
+        sourcesToSave.push({
+          source_name: rss.source,
+          headline: rss.title,
+          url: rss.url,
+          stance: 'Neutral',
+          credibility: 'HIGH CREDIBILITY',
+          published_at: rss.published_at,
+        })
+      }
+    } catch { /* RSS failure is non-fatal */ }
+
     if (sourcesToSave.length > 0) {
       await addPollSources(pollId, sourcesToSave)
     }
 
-    // Search X for real tweets — classify, filter, influence graph
+    // Gather voices from X, Reddit, and Bluesky in parallel
     let voicesCount = 0
     try {
-      const rawTweets = await searchTweets(finalQuestion, 40)
-
-      // Deduplicate by content similarity
+      const allRawVoices: RawVoice[] = []
       const seen = new Set<string>()
-      const uniqueTweets = rawTweets.filter((t) => {
-        const key = t.text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
-        if (seen.has(key)) return false
-        seen.add(key)
-        return true
-      })
 
-      if (uniqueTweets.length > 0 && process.env.OPENAI_API_KEY) {
-        let classifications: TweetClassification[] = []
+      const [xResults, redditResults, bskyResults] = await Promise.allSettled([
+        searchTweets(finalQuestion, 30),
+        searchReddit(finalQuestion, 15),
+        searchBluesky(finalQuestion, 15),
+      ])
+
+      // X tweets
+      if (xResults.status === 'fulfilled') {
+        for (const t of xResults.value) {
+          const key = t.text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
+          if (seen.has(key)) continue
+          seen.add(key)
+          allRawVoices.push({
+            platform: 'x',
+            text: t.text,
+            author_name: t.author_name,
+            author_handle: t.author_handle,
+            author_avatar: t.author_avatar,
+            engagement: t.engagement,
+            external_id: t.id,
+            external_url: `https://x.com/i/status/${t.id}`,
+            posted_at: t.created_at,
+          })
+        }
+      }
+
+      // Reddit posts
+      if (redditResults.status === 'fulfilled') {
+        for (const p of redditResults.value) {
+          const content = p.selftext || p.title
+          const key = content.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
+          if (seen.has(key)) continue
+          seen.add(key)
+          allRawVoices.push({
+            platform: 'reddit',
+            text: content,
+            author_name: p.author,
+            author_handle: `u/${p.author}`,
+            author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author)}&background=FF4500&color=fff`,
+            engagement: p.score + p.num_comments,
+            external_id: `reddit_${p.id}`,
+            external_url: p.permalink,
+            posted_at: new Date(p.created_utc * 1000).toISOString(),
+          })
+        }
+      }
+
+      // Bluesky posts
+      if (bskyResults.status === 'fulfilled') {
+        for (const b of bskyResults.value) {
+          const key = b.text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
+          if (seen.has(key)) continue
+          seen.add(key)
+          const rkey = b.uri.split('/').pop() ?? ''
+          const handle = b.author_handle.replace('@', '')
+          allRawVoices.push({
+            platform: 'bluesky',
+            text: b.text,
+            author_name: b.author_name,
+            author_handle: b.author_handle,
+            author_avatar: b.author_avatar,
+            engagement: b.engagement,
+            external_id: `bsky_${b.cid}`,
+            external_url: `https://bsky.app/profile/${handle}/post/${rkey}`,
+            posted_at: b.created_at,
+          })
+        }
+      }
+
+      if (allRawVoices.length > 0 && process.env.OPENAI_API_KEY) {
+        let classifications: VoiceClassification[] = []
         try {
-          classifications = await classifyTweetStances(
-            uniqueTweets.map((t) => ({ text: t.text, author: t.author_handle })),
+          classifications = await classifyVoiceStances(
+            allRawVoices.map((v) => ({ text: v.text, author: v.author_handle })),
             finalQuestion,
             parsedOptions,
           )
         } catch { /* use defaults */ }
 
-        // Only keep relevant tweets with valid option stances
         const optionSet = new Set(parsedOptions.map((o) => o.toLowerCase()))
         const validVoices: NewVoice[] = []
-        const validTweets: typeof uniqueTweets = []
+        const validRaw: RawVoice[] = []
 
-        for (let i = 0; i < uniqueTweets.length; i++) {
+        for (let i = 0; i < allRawVoices.length; i++) {
           const c = classifications[i]
           if (!c || !c.relevant) continue
 
           const matchedOption = parsedOptions.find((o) => o.toLowerCase() === c.option.toLowerCase()) ?? c.option
           if (!optionSet.has(matchedOption.toLowerCase())) continue
 
-          const t = uniqueTweets[i]!
+          const v = allRawVoices[i]!
           validVoices.push({
-            platform: 'x',
-            author_name: t.author_name,
-            author_handle: t.author_handle,
-            author_avatar: t.author_avatar,
-            content: t.text,
+            platform: v.platform,
+            author_name: v.author_name,
+            author_handle: v.author_handle,
+            author_avatar: v.author_avatar,
+            content: v.text,
             stance: matchedOption,
-            engagement: t.engagement,
-            external_id: t.id,
-            external_url: `https://x.com/i/status/${t.id}`,
-            posted_at: t.created_at,
+            engagement: v.engagement,
+            external_id: v.external_id,
+            external_url: v.external_url,
+            posted_at: v.posted_at,
           })
-          validTweets.push(t)
+          validRaw.push(v)
         }
 
         if (validVoices.length > 0) {
           await addPollVoices(pollId, validVoices)
           voicesCount = validVoices.length
 
-          // Tweets influence the graph — count per option weighted by engagement
+          // Voices influence the graph
           const stanceCounts: Record<string, number> = {}
           for (let i = 0; i < validVoices.length; i++) {
             const opt = validVoices[i]!.stance
-            const weight = 1 + Math.min(validTweets[i]?.engagement ?? 0, 100) / 20
+            const weight = 1 + Math.min(validRaw[i]?.engagement ?? 0, 100) / 20
             stanceCounts[opt] = (stanceCounts[opt] ?? 0) + weight
           }
 
-          const tweetTrends: PollTrend[] = []
-          const sorted = [...validTweets].sort((a, b) => new Date(a.created_at).getTime() - new Date(b.created_at).getTime())
+          const voiceTrends: PollTrend[] = []
+          const sorted = [...validRaw].sort((a, b) => new Date(a.posted_at).getTime() - new Date(b.posted_at).getTime())
 
           const totalWeight = Object.values(stanceCounts).reduce((s, v) => s + v, 0) || 1
           for (let i = 0; i < sorted.length; i += 3) {
-            const ts = sorted[i]!.created_at
+            const ts = sorted[i]!.posted_at
             const progress = i / sorted.length
             for (const opt of pollOptions) {
-              const tweetPct = ((stanceCounts[opt.name] ?? 0) / totalWeight) * 100
-              const blended = opt.percentage * (1 - progress * 0.3) + tweetPct * (progress * 0.3)
+              const voicePct = ((stanceCounts[opt.name] ?? 0) / totalWeight) * 100
+              const blended = opt.percentage * (1 - progress * 0.3) + voicePct * (progress * 0.3)
               const jitter = (Math.random() - 0.5) * 4
-              tweetTrends.push({
+              voiceTrends.push({
                 poll_id: pollId,
                 option_name: opt.name,
                 percentage: Math.round(Math.max(1, Math.min(99, blended + jitter)) * 10) / 10,
@@ -491,12 +583,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             }
           }
 
-          if (tweetTrends.length > 0) {
-            await addTrendPoints(tweetTrends)
+          if (voiceTrends.length > 0) {
+            await addTrendPoints(voiceTrends)
           }
         }
       }
-    } catch { /* X API failure is non-fatal */ }
+    } catch { /* voice fetching failure is non-fatal */ }
 
     return NextResponse.json({
       success: true,
@@ -507,7 +599,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         options: pollOptions.map((o) => ({ name: o.name, percentage: o.percentage, votes: o.post_count })),
         sources_count: sourcesToSave.length,
         voices_count: voicesCount,
-        trend_points: articles.length >= 2 ? 'multi-day + tweets' : 'tweets',
+        trend_points: articles.length >= 2 ? 'multi-day + voices' : 'voices',
         summary,
         created_at: createdAt,
       },

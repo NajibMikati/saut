@@ -133,13 +133,13 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     const firstOption = options[0]?.name.toLowerCase() ?? ''
     voices = dbVoices
       .sort((a, b) => b.engagement - a.engagement)
-      .slice(0, 12)
+      .slice(0, 18)
       .map((v) => ({
         name: v.author_name,
         handle: v.author_handle,
         avatar: v.author_avatar ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(v.author_name)}&background=111111&color=fff`,
         quote: v.content,
-        platform: v.platform as 'x' | 'reddit',
+        platform: v.platform as 'x' | 'reddit' | 'bluesky',
         side: v.stance.toLowerCase() === firstOption ? 'for' as const : 'against' as const,
         stance: v.stance,
         url: v.external_url ?? undefined,

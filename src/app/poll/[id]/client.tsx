@@ -337,9 +337,17 @@ export function PollDetailClient({
                     <h2 className="text-[13px] font-medium" style={{ color: '#6B7280' }}>
                       {hasRealTweets ? 'What people are saying' : 'Key Voices'}
                     </h2>
-                    {hasRealTweets && (
-                      <span className="text-[11px] font-medium px-1.5 py-0.5 rounded" style={{ backgroundColor: '#F3F4F6', color: '#6B7280' }}>𝕏 {voices.length}</span>
-                    )}
+                    {hasRealTweets && (() => {
+                      const platCounts: Record<string, number> = {}
+                      for (const v of voices) platCounts[v.platform] = (platCounts[v.platform] ?? 0) + 1
+                      return (
+                        <div className="flex items-center gap-1.5">
+                          {platCounts['x'] && <span className="text-[11px] font-medium px-1.5 py-0.5 rounded" style={{ backgroundColor: '#F3F4F6', color: '#6B7280' }}>𝕏 {platCounts['x']}</span>}
+                          {platCounts['reddit'] && <span className="text-[11px] font-medium px-1.5 py-0.5 rounded" style={{ backgroundColor: '#FFF1F0', color: '#FF4500' }}>Reddit {platCounts['reddit']}</span>}
+                          {platCounts['bluesky'] && <span className="text-[11px] font-medium px-1.5 py-0.5 rounded" style={{ backgroundColor: '#EBF5FF', color: '#0085FF' }}>Bluesky {platCounts['bluesky']}</span>}
+                        </div>
+                      )
+                    })()}
                   </div>
                   {hasRealTweets && (() => {
                     const stanceCounts: Record<string, number> = {}
@@ -371,7 +379,8 @@ export function PollDetailClient({
                               <span className="text-[13px] font-semibold" style={{ color: '#0a0a0a' }}>{v.name}</span>
                               <span className="text-[11px]" style={{ color: '#9CA3AF' }}>{v.handle}</span>
                               {v.platform === 'x' && <span className="text-[11px]" style={{ color: '#9CA3AF' }}>𝕏</span>}
-                              {v.platform === 'reddit' && <span className="text-[11px]" style={{ color: '#FF4500' }}>●</span>}
+                              {v.platform === 'reddit' && <span className="text-[11px] font-bold" style={{ color: '#FF4500' }}>r/</span>}
+                              {v.platform === 'bluesky' && <span className="text-[11px]" style={{ color: '#0085FF' }}>🦋</span>}
                               <span className="text-[10px] font-medium px-1.5 py-0.5 rounded-full ml-auto shrink-0" style={{ backgroundColor: '#F3F4F6', color: '#555' }}>
                                 {stanceLabel.length > 25 ? stanceLabel.slice(0, 25) + '...' : stanceLabel}
                               </span>
