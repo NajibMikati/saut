@@ -82,8 +82,13 @@ async function transformToPoll(
     : ''
 
   const prompt = `You are the senior poll editor at Saut, a global social opinion platform. Create a sharp, debate-worthy poll from these articles.
+
+Today's date: ${new Date().toISOString().slice(0, 10)}
 ${anchorBlock}
 QUESTION RULES:
+- The poll MUST be about something currently happening or an OPEN decision yet to be resolved
+- If the articles describe something that already happened (a trade, election result, verdict), frame the question around the ONGOING CONSEQUENCES or CURRENT debate, not the past event itself
+- BAD: "Should the Mavericks trade Doncic?" (if the trade already happened) GOOD: "Has the Doncic trade hurt the Mavericks?"
 - Must be an opinion question people disagree on — NOT a yes/no fact check or prediction
 - Be SPECIFIC: reference the actual person, company, policy, or event
 - The question MUST be NEUTRAL and non-leading. Do NOT embed a bias or assume guilt/failure.

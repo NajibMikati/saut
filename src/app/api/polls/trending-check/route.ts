@@ -170,6 +170,8 @@ async function discoverRegionTopics(config: RegionConfig): Promise<string[]> {
 
   const prompt = `You are the topic editor for Saut, a global social polling platform. Extract trending debate topics from today's ${config.label} headlines.
 
+Today's date: ${new Date().toISOString().slice(0, 10)}
+
 Headlines:
 ${headlines.slice(0, 30).map((h, i) => `${i + 1}. ${h}`).join('\n')}
 
@@ -179,6 +181,9 @@ RULES:
 - Topics MUST be about ${config.label} specifically — not generic global news
 - Each topic should be a short phrase (2-5 words) describing the SUBJECT
 - Focus on specific events, policies, people, or controversies in this region
+- ONLY include topics about events happening RIGHT NOW or decisions yet to be made
+- REJECT retrospective/anniversary articles ("one year ago", "looking back", "on this day")
+- REJECT topics about events that already concluded — the topic must be an OPEN question
 - NEVER include news outlet names (CNN, BBC, Al Jazeera, etc.)
 - NEVER include generic words like "News", "Update", "Report"
 - Prefer topics that are polarizing or opinion-worthy
@@ -250,6 +255,8 @@ async function discoverGlobalTopics(): Promise<string[]> {
 
   const prompt = `You are the topic editor for Saut, a global social polling platform. Extract trending debate topics from today's headlines across world regions.
 
+Today's date: ${new Date().toISOString().slice(0, 10)}
+
 Headlines (with region tags):
 ${headlineList}
 
@@ -257,6 +264,9 @@ Extract exactly 8 specific, debatable topics that people would have strong opini
 
 CRITICAL RULES:
 - GEOGRAPHIC DIVERSITY IS MANDATORY: at most 3 topics from the US. Include at least 2 topics from Europe, Middle East, Asia, or Africa.
+- ONLY include topics about events happening RIGHT NOW or decisions yet to be made
+- REJECT retrospective/anniversary articles ("one year ago", "looking back", "on this day")
+- REJECT topics about events that already concluded — the topic must be an OPEN question people can still debate
 - Each topic should be a short phrase (2-5 words) describing the SUBJECT
 - Focus on specific events, policies, people, or controversies
 - NEVER include news outlet names (CNN, NBC, Reuters, BBC, Al Jazeera, etc.)
@@ -264,7 +274,7 @@ CRITICAL RULES:
 - Prefer topics that are polarizing or opinion-worthy globally
 - Use the actual names of people, companies, policies, or events
 - Good: "Trump tariffs China", "EU AI regulation", "India cricket selection", "Gaza ceasefire talks", "Nigeria fuel subsidy"
-- Bad: "CNN", "Breaking News", "Athletic", "report says"
+- Bad: "CNN", "Breaking News", "Athletic", "report says", "Doncic trade anniversary"
 
 Respond with ONLY a JSON array of strings, no markdown:
 ["topic 1", "topic 2", ...]`
