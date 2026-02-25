@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import OpenAI from 'openai'
 import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
-import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions } from '@/lib/poll-store'
+import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions, updatePollFields } from '@/lib/poll-store'
 
 import type { NewPollSource, NewVoice } from '@/lib/poll-store'
 import { searchTweets } from '@/lib/x-api'
@@ -24,7 +24,18 @@ const BLOCKED_DOMAINS = new Set([
   'dailymail.co.uk', 'dailymail.com',
 ])
 
-function isBlockedSource(url: string): boolean {
+const BLOCKED_SOURCE_NAMES = new Set([
+  'daily mail', 'dailymail', 'facebook', 'pinterest', 'instagram',
+  'tiktok', 'good housekeeping', 'martha stewart', 'allrecipes',
+  'food network', 'etsy', 'amazon', 'ebay', 'walmart', 'target',
+  'linkedin', 'quora', 'medium',
+])
+
+function isBlockedSource(url: string, sourceName?: string): boolean {
+  if (sourceName) {
+    const nameKey = sourceName.trim().toLowerCase()
+    if (BLOCKED_SOURCE_NAMES.has(nameKey)) return true
+  }
   try {
     const host = new URL(url).hostname.replace('www.', '')
     return BLOCKED_DOMAINS.has(host) || [...BLOCKED_DOMAINS].some((d) => host.endsWith(`.${d}`))
@@ -488,21 +499,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       pollOptions[0]!.percentage += 100 - pctSum
     }
 
-    // Pick an image — always use Unsplash/Pexels for quality; article thumbnails are unreliable
-    let bestImageUrl: string | undefined
-
-    if (finalQuestion) {
-      const [unsplashResult, pexelsResult] = await Promise.allSettled([
-        searchUnsplashImage(finalQuestion),
-        searchPexelsImage(finalQuestion),
-      ])
-      if (unsplashResult.status === 'fulfilled' && unsplashResult.value) {
-        bestImageUrl = unsplashResult.value
-      } else if (pexelsResult.status === 'fulfilled' && pexelsResult.value) {
-        bestImageUrl = pexelsResult.value
-      }
-    }
-
     const CATEGORY_FALLBACKS: Record<string, string> = {
       Politics: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=1200&h=600&fit=crop&q=80',
       Sports: 'https://images.unsplash.com/photo-1461896836934-bd45ba8c10c7?w=1200&h=600&fit=crop&q=80',
@@ -513,15 +509,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       Companies: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1200&h=600&fit=crop&q=80',
       Trending: 'https://images.unsplash.com/photo-1504711434969-e33886168d5c?w=1200&h=600&fit=crop&q=80',
     }
-    if (!bestImageUrl) {
-      bestImageUrl = CATEGORY_FALLBACKS[category] ?? CATEGORY_FALLBACKS.Trending
-    }
 
     const earliestArticle = articles
       .filter((a) => a.published_at)
       .sort((a, b) => new Date(a.published_at!).getTime() - new Date(b.published_at!).getTime())[0]
 
     const createdAt = earliestArticle?.published_at ?? now
+
+    // Insert poll EARLY with fallback image so concurrent requests see it in DB immediately
+    const fallbackImage = CATEGORY_FALLBACKS[category] ?? CATEGORY_FALLBACKS.Trending!
 
     const poll: Poll = {
       id: pollId,
@@ -543,8 +539,25 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       pollOptions,
       fields.source_headline ?? articles[0]?.headline ?? question,
       fields.source_url ?? articles[0]?.url,
-      bestImageUrl,
+      fallbackImage,
     )
+
+    // Now search for a better image in the background and update the poll row
+    let bestImageUrl: string | undefined
+    try {
+      const [unsplashResult, pexelsResult] = await Promise.allSettled([
+        searchUnsplashImage(finalQuestion),
+        searchPexelsImage(finalQuestion),
+      ])
+      if (unsplashResult.status === 'fulfilled' && unsplashResult.value) {
+        bestImageUrl = unsplashResult.value
+      } else if (pexelsResult.status === 'fulfilled' && pexelsResult.value) {
+        bestImageUrl = pexelsResult.value
+      }
+      if (bestImageUrl) {
+        await updatePollFields(pollId, { image_url: bestImageUrl })
+      }
+    } catch { /* keep fallback image */ }
 
     // Save multiple sources with AI-classified stances
     const sourcesToSave: NewPollSource[] = []
@@ -616,7 +629,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (rssResult.status === 'fulfilled') {
       for (const a of rssResult.value) {
-        if (existingUrls.has(a.url) || isBlockedSource(a.url)) continue
+        if (existingUrls.has(a.url) || isBlockedSource(a.url, a.source)) continue
         existingUrls.add(a.url)
         extraSources.push({ headline: a.title, url: a.url, source_name: a.source, published_at: a.published_at })
       }
@@ -624,7 +637,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (newsdataResult.status === 'fulfilled') {
       for (const a of newsdataResult.value) {
-        if (existingUrls.has(a.link) || isBlockedSource(a.link)) continue
+        if (existingUrls.has(a.link) || isBlockedSource(a.link, a.source_name)) continue
         existingUrls.add(a.link)
         extraSources.push({
           headline: a.title,
@@ -639,7 +652,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (worldnewsResult.status === 'fulfilled') {
       for (const a of worldnewsResult.value) {
-        if (existingUrls.has(a.url) || isBlockedSource(a.url)) continue
+        if (existingUrls.has(a.url) || isBlockedSource(a.url, undefined)) continue
         existingUrls.add(a.url)
         let sourceName = 'WorldNews'
         try {

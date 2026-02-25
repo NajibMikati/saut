@@ -155,6 +155,11 @@ export async function addPoll(poll: Poll, pollOptions: PollOption[], sourceHeadl
   await supabase.from('poll_trends').insert(trendRows)
 }
 
+export async function updatePollFields(pollId: string, fields: Record<string, unknown>): Promise<void> {
+  const supabase = createServiceClient()
+  await supabase.from('polls').update(fields).eq('id', pollId)
+}
+
 export async function getAllQuestions(): Promise<string[]> {
   const supabase = createServiceClient()
   const { data, error } = await supabase

@@ -32,24 +32,34 @@ async function fetchRedditJson(url: string): Promise<RedditListingPost[]> {
 
   for (const domain of domains) {
     const fullUrl = url.replace('REDDIT_DOMAIN', domain)
-    try {
-      const res = await fetch(fullUrl, {
-        headers: {
-          'User-Agent': getUA(),
-          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,application/json',
-        },
-        signal: AbortSignal.timeout(10000),
-      })
-      if (!res.ok) continue
-      const data = (await res.json()) as RedditSearchResponse
-      const posts = data?.data?.children?.map((c) => c.data).filter(Boolean) ?? []
-      if (posts.length > 0) return posts
-    } catch { continue }
+    for (let attempt = 0; attempt < 2; attempt++) {
+      try {
+        if (attempt > 0) await new Promise((r) => setTimeout(r, 1000 * attempt))
+        const res = await fetch(fullUrl, {
+          headers: {
+            'User-Agent': getUA(),
+            'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,application/json',
+          },
+          signal: AbortSignal.timeout(10000),
+        })
+        if (res.status === 429) {
+          await new Promise((r) => setTimeout(r, 2000))
+          continue
+        }
+        if (!res.ok) break
+        const data = (await res.json()) as RedditSearchResponse
+        const posts = data?.data?.children?.map((c) => c.data).filter(Boolean) ?? []
+        if (posts.length > 0) return posts
+      } catch { continue }
+    }
   }
   return []
 }
 
 export async function searchReddit(topic: string, maxResults = 25): Promise<RedditPost[]> {
+  // Stagger to avoid rate-limiting when many polls are created concurrently
+  await new Promise((r) => setTimeout(r, Math.random() * 3000))
+
   const allKeywords = topic
     .replace(/["""''?!.,:;()\[\]]/g, '')
     .toLowerCase()
@@ -67,14 +77,17 @@ export async function searchReddit(topic: string, maxResults = 25): Promise<Redd
   const allPosts: RedditListingPost[] = []
   const seenIds = new Set<string>()
 
-  const fetches = [
-    ...queries.map((q) =>
+  // Sequential fetches with small delays to avoid Reddit rate-limiting from same IP
+  const results: PromiseSettledResult<RedditListingPost[]>[] = []
+  for (const q of queries) {
+    results.push(await Promise.allSettled([
       fetchRedditJson(`https://REDDIT_DOMAIN/search.json?q=${encodeURIComponent(q)}&sort=relevance&t=month&limit=50`)
-    ),
-    fetchRedditJson(`https://REDDIT_DOMAIN/search.json?q=${encodeURIComponent(queries[0]!)}&sort=top&t=month&limit=50`),
-  ]
-
-  const results = await Promise.allSettled(fetches)
+    ]).then((r) => r[0]!))
+    await new Promise((r) => setTimeout(r, 500))
+  }
+  results.push(await Promise.allSettled([
+    fetchRedditJson(`https://REDDIT_DOMAIN/search.json?q=${encodeURIComponent(queries[0]!)}&sort=top&t=month&limit=50`)
+  ]).then((r) => r[0]!))
 
   for (const r of results) {
     if (r.status === 'fulfilled') {
