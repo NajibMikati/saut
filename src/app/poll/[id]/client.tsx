@@ -81,7 +81,12 @@ export function PollDetailClient({
 
       <div className="mx-auto max-w-[1080px] px-4 sm:px-6">
         {/* Header */}
-        <div className="pt-6 sm:pt-8 pb-2">
+        <div className="pt-6 sm:pt-8 pb-2 flex items-start gap-4">
+          {poll.image_url && (
+            <div className="hidden sm:block shrink-0 w-[72px] h-[72px] rounded-xl overflow-hidden border border-border">
+              <img src={poll.image_url} alt="" className="w-full h-full object-cover" />
+            </div>
+          )}
           <h1 className="text-[24px] sm:text-[32px] font-bold leading-tight tracking-tight text-text max-w-[720px]">
             {poll.topic}
           </h1>

@@ -23,6 +23,7 @@ const BLOCKED_DOMAINS = new Set([
   'tasteofhome.com', 'foodnetwork.com', 'delish.com', 'etsy.com',
   'amazon.com', 'ebay.com', 'walmart.com', 'target.com',
   'linkedin.com', 'reddit.com', 'quora.com', 'medium.com',
+  'dailymail.co.uk', 'dailymail.com',
 ])
 
 function isBlockedSource(url: string): boolean {
@@ -701,10 +702,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
       const [xResults, redditResults, bskyResults, tiktokResults] = await Promise.allSettled([
         searchTweets(voiceSearchTerms, 50),
-        searchReddit(voiceSearchTerms, 25),
+        searchReddit(voiceSearchTerms, 30),
         searchBluesky(voiceSearchTerms, 15),
         flags.sociavault ? searchTikTok(voiceSearchTerms, 15) : Promise.resolve([]),
       ])
+
+      console.log(`[voices] search="${voiceSearchTerms}" x=${xResults.status === 'fulfilled' ? xResults.value.length : 'FAIL'} reddit=${redditResults.status === 'fulfilled' ? redditResults.value.length : 'FAIL'} bsky=${bskyResults.status === 'fulfilled' ? bskyResults.value.length : 'FAIL'} tiktok=${tiktokResults.status === 'fulfilled' ? tiktokResults.value.length : 'FAIL'}`)
 
       // X tweets
       if (xResults.status === 'fulfilled') {

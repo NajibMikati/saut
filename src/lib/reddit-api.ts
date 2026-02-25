@@ -17,10 +17,38 @@ const REDDIT_STOPWORDS = new Set([
   'that', 'does', 'much', 'many', 'into', 'already', 'going', 'really',
 ])
 
-/**
- * Search Reddit for relevant, opinionated posts using public JSON endpoints.
- * Filters aggressively for quality and topical relevance.
- */
+const USER_AGENTS = [
+  'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36',
+  'Mozilla/5.0 (X11; Linux x86_64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/121.0.0.0 Safari/537.36',
+]
+
+function getUA(): string {
+  return USER_AGENTS[Math.floor(Math.random() * USER_AGENTS.length)]!
+}
+
+async function fetchRedditJson(url: string): Promise<RedditListingPost[]> {
+  const domains = ['old.reddit.com', 'www.reddit.com']
+
+  for (const domain of domains) {
+    const fullUrl = url.replace('REDDIT_DOMAIN', domain)
+    try {
+      const res = await fetch(fullUrl, {
+        headers: {
+          'User-Agent': getUA(),
+          'Accept': 'text/html,application/xhtml+xml,application/xml;q=0.9,application/json',
+        },
+        signal: AbortSignal.timeout(10000),
+      })
+      if (!res.ok) continue
+      const data = (await res.json()) as RedditSearchResponse
+      const posts = data?.data?.children?.map((c) => c.data).filter(Boolean) ?? []
+      if (posts.length > 0) return posts
+    } catch { continue }
+  }
+  return []
+}
+
 export async function searchReddit(topic: string, maxResults = 25): Promise<RedditPost[]> {
   const allKeywords = topic
     .replace(/["""''?!.,:;()\[\]]/g, '')
@@ -31,34 +59,43 @@ export async function searchReddit(topic: string, maxResults = 25): Promise<Redd
   if (allKeywords.length === 0) return []
 
   const queries = [
-    allKeywords.slice(0, 3).join(' '),
+    allKeywords.slice(0, 4).join(' '),
     allKeywords.slice(0, 2).join(' '),
     allKeywords.length > 2 ? `${allKeywords[0]} ${allKeywords[allKeywords.length - 1]}` : null,
   ].filter(Boolean) as string[]
 
-  const urls = [
-    ...queries.map((q) => `https://www.reddit.com/search.json?q=${encodeURIComponent(q)}&sort=relevance&t=month&limit=50`),
-    `https://www.reddit.com/search.json?q=${encodeURIComponent(queries[0]!)}&sort=top&t=month&limit=50`,
-  ]
-
   const allPosts: RedditListingPost[] = []
   const seenIds = new Set<string>()
 
-  for (const url of urls) {
-    try {
-      const res = await fetch(url, {
-        headers: { 'User-Agent': 'Saut/1.0 (opinion platform)' },
-        signal: AbortSignal.timeout(8000),
-      })
-      if (!res.ok) continue
-      const data = (await res.json()) as RedditSearchResponse
-      for (const c of data?.data?.children ?? []) {
-        if (c.data && !seenIds.has(c.data.id)) {
-          seenIds.add(c.data.id)
-          allPosts.push(c.data)
+  const fetches = [
+    ...queries.map((q) =>
+      fetchRedditJson(`https://REDDIT_DOMAIN/search.json?q=${encodeURIComponent(q)}&sort=relevance&t=month&limit=50`)
+    ),
+    fetchRedditJson(`https://REDDIT_DOMAIN/search.json?q=${encodeURIComponent(queries[0]!)}&sort=top&t=month&limit=50`),
+  ]
+
+  const results = await Promise.allSettled(fetches)
+
+  for (const r of results) {
+    if (r.status === 'fulfilled') {
+      for (const p of r.value) {
+        if (p && !seenIds.has(p.id)) {
+          seenIds.add(p.id)
+          allPosts.push(p)
         }
       }
-    } catch { continue }
+    }
+  }
+
+  // If Reddit JSON API fails entirely, try RSS as last resort
+  if (allPosts.length === 0) {
+    const rssPosts = await searchRedditRss(queries[0]!)
+    for (const p of rssPosts) {
+      if (!seenIds.has(p.id)) {
+        seenIds.add(p.id)
+        allPosts.push(p)
+      }
+    }
   }
 
   const posts = allPosts
@@ -84,6 +121,60 @@ export async function searchReddit(topic: string, maxResults = 25): Promise<Redd
     permalink: `https://reddit.com${p.permalink}`,
     created_utc: p.created_utc,
   }))
+}
+
+async function searchRedditRss(query: string): Promise<RedditListingPost[]> {
+  try {
+    const url = `https://www.reddit.com/search.rss?q=${encodeURIComponent(query)}&sort=relevance&t=month&limit=25`
+    const res = await fetch(url, {
+      headers: { 'User-Agent': getUA() },
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) return []
+    const xml = await res.text()
+
+    const entries: RedditListingPost[] = []
+    const entryRegex = /<entry>([\s\S]*?)<\/entry>/g
+    let match: RegExpExecArray | null
+
+    while ((match = entryRegex.exec(xml)) !== null) {
+      const block = match[1]!
+      const title = extractXmlTag(block, 'title')?.replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>') ?? ''
+      const id = extractXmlTag(block, 'id') ?? `rss_${entries.length}`
+      const author = extractXmlTag(block, 'name') ?? 'unknown'
+      const content = extractXmlTag(block, 'content') ?? ''
+      const link = block.match(/href="([^"]*?)"/)?.[1] ?? ''
+
+      if (!title) continue
+
+      entries.push({
+        id: id.split('/').pop() ?? id,
+        title,
+        selftext: content.replace(/<[^>]+>/g, '').slice(0, 500),
+        author,
+        subreddit_name_prefixed: 'r/search',
+        score: 10,
+        num_comments: 0,
+        permalink: link.replace('https://reddit.com', '').replace('https://www.reddit.com', ''),
+        created_utc: Date.now() / 1000,
+        over_18: false,
+      })
+    }
+
+    return entries
+  } catch {
+    return []
+  }
+}
+
+function extractXmlTag(xml: string, tag: string): string | null {
+  const cdata = new RegExp(`<${tag}[^>]*><!\\[CDATA\\[([\\s\\S]*?)\\]\\]></${tag}>`)
+  const cdataMatch = cdata.exec(xml)
+  if (cdataMatch) return cdataMatch[1]!.trim()
+
+  const simple = new RegExp(`<${tag}[^>]*>([^<]*)</${tag}>`)
+  const simpleMatch = simple.exec(xml)
+  return simpleMatch?.[1]?.trim() ?? null
 }
 
 interface RedditListingPost {
