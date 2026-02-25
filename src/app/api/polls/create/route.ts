@@ -542,12 +542,36 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       fallbackImage,
     )
 
-    // Now search for a better image in the background and update the poll row
+    // Extract focused keywords once, reuse for images and voices
+    const searchKeywords = (() => {
+      const raw = finalQuestion.replace(/["""''?!.,:;()\[\]]/g, '').split(/\s+/).filter((w) => w.length > 1)
+      const stopwords = new Set(['should', 'would', 'could', 'think', 'about', 'their', 'there', 'these', 'those', 'have', 'been', 'more', 'most', 'some', 'than', 'them', 'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from', 'that', 'does', 'gone', 'move', 'over', 'ever', 'much', 'many', 'has', 'are', 'the', 'for', 'you', 'too', 'far', 'can', 'its', 'was', 'were', 'not', 'all', 'do', 'is', 'in', 'on', 'an', 'or', 'be', 'to', 'of', 'if', 'by', 'at', 'so', 'no', 'up', 'prioritize', 'focus', 'embrace', 'regulate'])
+      const isAcronym = (w: string) => /^[A-Z]{2,}$/.test(w)
+      const proper = raw.slice(1).filter((w) => (isAcronym(w) || (/^[A-Z]/.test(w) && w.length > 2)))
+      const content = raw.filter((w) => w.length > 2 && !stopwords.has(w.toLowerCase()))
+      const combined = [...new Set([...proper, ...content.filter((w) => !proper.includes(w))])].slice(0, 6)
+      return combined.join(' ')
+    })()
+
+    // Broader fallback query: just the 2-3 most important keywords (proper nouns first)
+    const broadKeywords = (() => {
+      const raw = finalQuestion.replace(/["""''?!.,:;()\[\]]/g, '').split(/\s+/).filter((w) => w.length > 1)
+      const isAcronym = (w: string) => /^[A-Z]{2,}$/.test(w)
+      const proper = raw.slice(1).filter((w) => (isAcronym(w) || (/^[A-Z]/.test(w) && w.length > 2)))
+      if (proper.length >= 2) return proper.slice(0, 3).join(' ')
+      const stopwords = new Set(['should', 'would', 'could', 'think', 'about', 'their', 'there', 'these', 'those', 'have', 'been', 'more', 'most', 'some', 'than', 'them', 'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from', 'that', 'does', 'gone', 'move', 'over', 'the', 'for', 'you', 'too', 'far', 'can', 'its', 'was', 'not', 'all', 'do', 'is', 'in', 'on', 'an', 'or', 'be', 'to', 'of', 'if', 'by', 'at', 'so', 'no', 'up'])
+      return raw.filter((w) => w.length > 2 && !stopwords.has(w.toLowerCase())).slice(0, 3).join(' ')
+    })()
+
+    console.log(`[keywords] question="${finalQuestion.slice(0, 60)}" search="${searchKeywords}" broad="${broadKeywords}"`)
+
+    // Now search for a better image using focused keywords
     let bestImageUrl: string | undefined
     try {
+      const imageQuery = searchKeywords || category
       const [unsplashResult, pexelsResult] = await Promise.allSettled([
-        searchUnsplashImage(finalQuestion),
-        searchPexelsImage(finalQuestion),
+        searchUnsplashImage(imageQuery),
+        searchPexelsImage(imageQuery),
       ])
       if (unsplashResult.status === 'fulfilled' && unsplashResult.value) {
         bestImageUrl = unsplashResult.value
@@ -602,20 +626,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         image_url: fields.image_url,
       })
     }
-
-    // Extract focused search keywords from the poll question for ALL enrichment
-    const searchKeywords = (() => {
-      const raw = finalQuestion.replace(/["""''?!.,:;()\[\]]/g, '').split(/\s+/).filter((w) => w.length > 1)
-      const stopwords = new Set(['should', 'would', 'could', 'think', 'about', 'their', 'there', 'these', 'those', 'have', 'been', 'more', 'most', 'some', 'than', 'them', 'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from', 'that', 'does', 'gone', 'move', 'over', 'ever', 'much', 'many', 'has', 'are', 'the', 'for', 'you', 'too', 'far', 'can', 'its', 'was', 'were', 'not', 'all', 'do', 'is', 'in', 'on', 'an', 'or', 'be', 'to', 'of', 'if', 'by', 'at', 'so', 'no', 'up'])
-      const isAcronym = (w: string) => /^[A-Z]{2,}$/.test(w)
-      // Proper nouns: skip first word (always capitalized), include acronyms (EU, AI, US)
-      const proper = raw.slice(1).filter((w) => (isAcronym(w) || (/^[A-Z]/.test(w) && w.length > 2)))
-      const content = raw.filter((w) => w.length > 2 && !stopwords.has(w.toLowerCase()))
-      const combined = [...new Set([...proper, ...content.filter((w) => !proper.includes(w))])].slice(0, 6)
-      return combined.join(' ')
-    })()
-
-    console.log(`[keywords] question="${finalQuestion.slice(0, 60)}" search="${searchKeywords}"`)
 
     // Enrich sources from ALL available news APIs in parallel
     const extraSources: ArticleInput[] = []
@@ -707,9 +717,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addPollSources(pollId, sourcesToSave)
     }
 
-    // Use focused keywords for voice search via API Direct (Twitter + Reddit + Forums) and Reddit fallback
-    const voiceSearchTerms = searchKeywords
-
+    // Voice search: try focused keywords first, then broader fallback if results are sparse
     let voicesCount = 0
     const allSavedVoices: NewVoice[] = []
     try {
@@ -717,21 +725,49 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const seen = new Set<string>()
 
       const [adResults, redditFallback] = await Promise.allSettled([
-        searchAllPlatforms(voiceSearchTerms, { twitter: 25, reddit: 20, forums: 10 }),
-        searchReddit(voiceSearchTerms, 20),
+        searchAllPlatforms(searchKeywords, { twitter: 25, reddit: 20, forums: 10 }),
+        searchReddit(searchKeywords, 20),
       ])
 
       const ad = adResults.status === 'fulfilled' ? adResults.value : { twitter: [], reddit: [], forums: [] }
       const redditPosts = redditFallback.status === 'fulfilled' ? redditFallback.value : []
 
-      console.log(`[voices] search="${voiceSearchTerms}" ad_twitter=${ad.twitter.length} ad_reddit=${ad.reddit.length} ad_forums=${ad.forums.length} reddit_fallback=${redditPosts.length}`)
+      console.log(`[voices] search="${searchKeywords}" ad_twitter=${ad.twitter.length} ad_reddit=${ad.reddit.length} ad_forums=${ad.forums.length} reddit_fallback=${redditPosts.length}`)
+
+      // If initial search returned very few results, try broader keywords
+      const initialTotal = ad.twitter.length + ad.reddit.length + ad.forums.length + redditPosts.length
+      if (initialTotal < 8 && broadKeywords && broadKeywords !== searchKeywords) {
+        console.log(`[voices] sparse results (${initialTotal}), trying broader: "${broadKeywords}"`)
+        const [broadAd, broadReddit] = await Promise.allSettled([
+          searchAllPlatforms(broadKeywords, { twitter: 15, reddit: 10, forums: 5 }),
+          searchReddit(broadKeywords, 10),
+        ])
+        if (broadAd.status === 'fulfilled') {
+          ad.twitter.push(...broadAd.value.twitter)
+          ad.reddit.push(...broadAd.value.reddit)
+          ad.forums.push(...broadAd.value.forums)
+        }
+        if (broadReddit.status === 'fulfilled') {
+          redditPosts.push(...broadReddit.value)
+        }
+        console.log(`[voices] after broad: twitter=${ad.twitter.length} reddit=${ad.reddit.length} forums=${ad.forums.length} reddit_fb=${redditPosts.length}`)
+      }
 
       function clip(text: string, max = 280): string {
         return text.length > max ? text.slice(0, max) + '…' : text
       }
 
+      const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
+      function isTooOld(dateStr: string | undefined): boolean {
+        if (!dateStr) return false
+        const ts = new Date(dateStr).getTime()
+        if (isNaN(ts)) return false
+        return (Date.now() - ts) > SEVEN_DAYS_MS
+      }
+
       // API Direct — Twitter posts
       for (const p of ad.twitter) {
+        if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
         if (text.length < 25) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -752,6 +788,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
       // API Direct — Reddit posts
       for (const p of ad.reddit) {
+        if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
         if (text.length < 20) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -772,6 +809,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
       // API Direct — Forum posts
       for (const p of ad.forums) {
+        if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
         if (text.length < 20) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
@@ -823,10 +861,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
         const optionSet = new Set(parsedOptions.map((o) => o.toLowerCase()))
         const validVoices: NewVoice[] = []
+        const relevantCount = classifications.filter((c) => c?.relevant).length
 
         for (let i = 0; i < allRawVoices.length; i++) {
           const c = classifications[i]
-          if (!c || !c.relevant) continue
+          if (!c) continue
+          // If very few posts marked relevant, relax the filter to avoid empty discourse
+          if (!c.relevant && relevantCount >= 5) continue
 
           const matchedOption = parsedOptions.find((o) => o.toLowerCase() === c.option.toLowerCase()) ?? c.option
           if (!optionSet.has(matchedOption.toLowerCase())) continue

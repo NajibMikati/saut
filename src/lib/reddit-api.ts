@@ -81,12 +81,12 @@ export async function searchReddit(topic: string, maxResults = 25): Promise<Redd
   const results: PromiseSettledResult<RedditListingPost[]>[] = []
   for (const q of queries) {
     results.push(await Promise.allSettled([
-      fetchRedditJson(`https://REDDIT_DOMAIN/search.json?q=${encodeURIComponent(q)}&sort=relevance&t=month&limit=50`)
+      fetchRedditJson(`https://REDDIT_DOMAIN/search.json?q=${encodeURIComponent(q)}&sort=relevance&t=week&limit=50`)
     ]).then((r) => r[0]!))
     await new Promise((r) => setTimeout(r, 500))
   }
   results.push(await Promise.allSettled([
-    fetchRedditJson(`https://REDDIT_DOMAIN/search.json?q=${encodeURIComponent(queries[0]!)}&sort=top&t=month&limit=50`)
+    fetchRedditJson(`https://REDDIT_DOMAIN/search.json?q=${encodeURIComponent(queries[0]!)}&sort=top&t=week&limit=50`)
   ]).then((r) => r[0]!))
 
   for (const r of results) {
@@ -111,6 +111,8 @@ export async function searchReddit(topic: string, maxResults = 25): Promise<Redd
     }
   }
 
+  const sevenDaysAgo = (Date.now() / 1000) - 7 * 24 * 60 * 60
+
   const posts = allPosts
     .filter((p): p is RedditListingPost => {
       if (!p || p.over_18 || p.removed_by_category) return false
@@ -118,6 +120,7 @@ export async function searchReddit(topic: string, maxResults = 25): Promise<Redd
       const text = `${p.title} ${p.selftext}`.toLowerCase()
       if (text.length < 15) return false
       if (p.score < 1) return false
+      if (p.created_utc && p.created_utc < sevenDaysAgo) return false
       return true
     })
     .sort((a, b) => (b.score + b.num_comments) - (a.score + a.num_comments))
@@ -138,7 +141,7 @@ export async function searchReddit(topic: string, maxResults = 25): Promise<Redd
 
 async function searchRedditRss(query: string): Promise<RedditListingPost[]> {
   try {
-    const url = `https://www.reddit.com/search.rss?q=${encodeURIComponent(query)}&sort=relevance&t=month&limit=25`
+    const url = `https://www.reddit.com/search.rss?q=${encodeURIComponent(query)}&sort=relevance&t=week&limit=25`
     const res = await fetch(url, {
       headers: { 'User-Agent': getUA() },
       signal: AbortSignal.timeout(8000),

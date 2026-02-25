@@ -70,24 +70,36 @@ async function searchPlatform(
   }
 }
 
+const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
+
+function filterRecent(posts: ApiDirectPost[]): ApiDirectPost[] {
+  const cutoff = Date.now() - MAX_AGE_MS
+  return posts.filter((p) => {
+    if (!p.date) return true
+    const ts = new Date(p.date).getTime()
+    if (isNaN(ts)) return true
+    return ts >= cutoff
+  })
+}
+
 export async function searchTwitter(query: string, maxResults = 30): Promise<ApiDirectPost[]> {
   const posts = await searchPlatform('twitter', query, 'most_recent')
-  return posts.slice(0, maxResults)
+  return filterRecent(posts).slice(0, maxResults)
 }
 
 export async function searchRedditAD(query: string, maxResults = 30): Promise<ApiDirectPost[]> {
   const posts = await searchPlatform('reddit', query, 'relevance')
-  return posts.slice(0, maxResults)
+  return filterRecent(posts).slice(0, maxResults)
 }
 
 export async function searchLinkedIn(query: string, maxResults = 15): Promise<ApiDirectPost[]> {
   const posts = await searchPlatform('linkedin', query, 'most_recent')
-  return posts.slice(0, maxResults)
+  return filterRecent(posts).slice(0, maxResults)
 }
 
 export async function searchForums(query: string, maxResults = 15): Promise<ApiDirectPost[]> {
   const posts = await searchPlatform('forums', query, 'relevance')
-  return posts.slice(0, maxResults)
+  return filterRecent(posts).slice(0, maxResults)
 }
 
 export interface PlatformResults {

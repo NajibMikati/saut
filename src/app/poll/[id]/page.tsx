@@ -1,7 +1,7 @@
 import { notFound } from 'next/navigation'
-import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource, getPollSources, getPollVoices, getAudioSentiment } from '@/lib/poll-store'
+import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource, getPollSources, getPollVoices, getAudioSentiment, getUserVote, getVoteCounts, getTotalVotes, getPollComments } from '@/lib/poll-store'
 import { getSeedTrends, getSeedSources, getSeedVoices, SEED_RESULTS } from '@/lib/seed'
-import { getTier } from '@/lib/auth'
+import { getTier, getUserId } from '@/lib/auth'
 import { isPro } from '@/lib/auth'
 import type { PollResult, PollTrend } from '@/types'
 import type { SeedSource, SeedVoice, SourceCredibility } from '@/lib/seed'
@@ -207,6 +207,15 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     }
   } catch { /* non-fatal */ }
 
+  // Votes + comments
+  const userId = await getUserId()
+  const [userVote, voteCounts, voteTotal, comments] = await Promise.all([
+    userId ? getUserVote(id, userId) : Promise.resolve(null),
+    getVoteCounts(id),
+    getTotalVotes(id),
+    getPollComments(id),
+  ])
+
   return (
     <PollDetailClient
       poll={poll}
@@ -220,6 +229,19 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
       isPro={userIsPro}
       countries={countries}
       marketOdds={marketOdds}
+      userVote={userVote?.option_name ?? null}
+      voteCounts={voteCounts}
+      voteTotal={voteTotal}
+      isSignedIn={!!userId}
+      comments={comments.map((c) => ({
+        id: c.id,
+        userName: c.user_name,
+        userAvatar: c.user_avatar,
+        content: c.content,
+        optionName: c.option_name,
+        likes: c.likes,
+        createdAt: c.created_at,
+      }))}
     />
   )
 }

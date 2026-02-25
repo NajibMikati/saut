@@ -442,6 +442,122 @@ export async function updateAudioSentiment(transcriptId: string, data: {
   }).eq('transcript_id', transcriptId)
 }
 
+// ── Votes ──
+
+export interface DbVote {
+  id: number
+  poll_id: string
+  user_id: string
+  option_name: string
+  created_at: string
+}
+
+export async function getUserVote(pollId: string, userId: string): Promise<DbVote | null> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_votes')
+    .select('*')
+    .eq('poll_id', pollId)
+    .eq('user_id', userId)
+    .single()
+
+  if (error || !data) return null
+  return data as DbVote
+}
+
+export async function castVote(pollId: string, userId: string, optionName: string): Promise<void> {
+  const supabase = createServiceClient()
+  const { error } = await supabase
+    .from('poll_votes')
+    .upsert({ poll_id: pollId, user_id: userId, option_name: optionName }, { onConflict: 'poll_id,user_id' })
+
+  if (error) throw new Error(`Failed to cast vote: ${error.message}`)
+}
+
+export async function getVoteCounts(pollId: string): Promise<Record<string, number>> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_votes')
+    .select('option_name')
+    .eq('poll_id', pollId)
+
+  if (error || !data) return {}
+  const counts: Record<string, number> = {}
+  for (const row of data as { option_name: string }[]) {
+    counts[row.option_name] = (counts[row.option_name] ?? 0) + 1
+  }
+  return counts
+}
+
+export async function getTotalVotes(pollId: string): Promise<number> {
+  const supabase = createServiceClient()
+  const { count, error } = await supabase
+    .from('poll_votes')
+    .select('*', { count: 'exact', head: true })
+    .eq('poll_id', pollId)
+
+  if (error) return 0
+  return count ?? 0
+}
+
+// ── Comments ──
+
+export interface DbComment {
+  id: number
+  poll_id: string
+  user_id: string
+  user_name: string
+  user_avatar: string | null
+  content: string
+  option_name: string | null
+  likes: number
+  created_at: string
+}
+
+export async function getPollComments(pollId: string): Promise<DbComment[]> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_comments')
+    .select('*')
+    .eq('poll_id', pollId)
+    .order('created_at', { ascending: false })
+    .limit(100)
+
+  if (error || !data) return []
+  return data as DbComment[]
+}
+
+export async function addComment(comment: {
+  poll_id: string
+  user_id: string
+  user_name: string
+  user_avatar?: string
+  content: string
+  option_name?: string
+}): Promise<DbComment> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_comments')
+    .insert({
+      poll_id: comment.poll_id,
+      user_id: comment.user_id,
+      user_name: comment.user_name,
+      user_avatar: comment.user_avatar ?? null,
+      content: comment.content,
+      option_name: comment.option_name ?? null,
+    })
+    .select()
+    .single()
+
+  if (error) throw new Error(`Failed to add comment: ${error.message}`)
+  return data as DbComment
+}
+
+export async function likeComment(commentId: number): Promise<void> {
+  const supabase = createServiceClient()
+  await supabase.rpc('increment_comment_likes', { comment_id: commentId })
+}
+
 export async function getRelatedPolls(currentId: string, count = 3): Promise<Poll[]> {
   const current = await getPollById(currentId)
   const all = await getAllPolls()
