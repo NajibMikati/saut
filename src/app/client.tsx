@@ -88,8 +88,8 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                       </span>
                       {featured.is_live && (
                         <span className="flex items-center gap-1 rounded-full bg-white/10 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-white">
-                          <span className="h-1.5 w-1.5 rounded-full bg-green-400 animate-pulse" />
-                          Live
+                          <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: '#3B82F6' }} />
+                          DYNAMIC
                         </span>
                       )}
                     </div>
@@ -161,8 +161,8 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                             </span>
                             {poll.is_live && (
                               <span className="flex items-center gap-1 rounded-full bg-white/10 backdrop-blur-sm px-2 py-0.5 text-[10px] font-medium text-white">
-                                <span className="h-1 w-1 rounded-full bg-green-400 animate-pulse" />
-                                Live
+                                <span className="h-1 w-1 rounded-full animate-pulse" style={{ backgroundColor: '#3B82F6' }} />
+                                DYNAMIC
                               </span>
                             )}
                           </div>

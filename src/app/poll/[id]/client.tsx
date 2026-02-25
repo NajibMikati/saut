@@ -188,8 +188,8 @@ export function PollDetailClient({
               <>
                 <span className="text-separator">&middot;</span>
                 <span className="flex items-center gap-1">
-                  <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: '#22C55E' }} />
-                  Live
+                  <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: '#3B82F6' }} />
+                  DYNAMIC
                 </span>
               </>
             )}
