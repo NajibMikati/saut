@@ -6,6 +6,7 @@ import { isPro } from '@/lib/auth'
 import type { PollResult, PollTrend } from '@/types'
 import type { SeedSource, SeedVoice, SourceCredibility } from '@/lib/seed'
 import { PollDetailClient } from './client'
+import { extractCountries, findRelatedMarkets } from '@/lib/apis'
 
 export const dynamic = 'force-dynamic'
 
@@ -171,7 +172,7 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
         handle: v.author_handle,
         avatar: v.author_avatar ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(v.author_name)}&background=111111&color=fff`,
         quote: v.content,
-        platform: v.platform as 'x' | 'reddit' | 'bluesky' | 'tiktok',
+        platform: v.platform as 'x' | 'reddit' | 'linkedin' | 'forum',
         side: v.stance.toLowerCase() === firstOption ? 'for' as const : 'against' as const,
         stance: v.stance,
         url: v.external_url ?? undefined,
@@ -189,6 +190,23 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
   const audioResults = await getAudioSentiment(id)
   const hasAudio = audioResults.length > 0
 
+  // Country flags + prediction market odds (non-blocking)
+  let countries: { name: string; flag: string; cca2: string }[] = []
+  let marketOdds: { title: string; platform: string; yesPrice: number; url: string }[] = []
+  try {
+    const optionNames = options.map((o) => o.name)
+    const [countryResult, marketResult] = await Promise.allSettled([
+      extractCountries(poll.topic),
+      findRelatedMarkets(poll.topic, optionNames),
+    ])
+    if (countryResult.status === 'fulfilled') {
+      countries = countryResult.value.map((c) => ({ name: c.name, flag: c.flag, cca2: c.cca2 }))
+    }
+    if (marketResult.status === 'fulfilled') {
+      marketOdds = marketResult.value.map((m) => ({ title: m.title, platform: m.platform, yesPrice: m.yesPrice, url: m.url }))
+    }
+  } catch { /* non-fatal */ }
+
   return (
     <PollDetailClient
       poll={poll}
@@ -200,6 +218,8 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
       relatedOptions={relatedOptions}
       hasAudio={hasAudio}
       isPro={userIsPro}
+      countries={countries}
+      marketOdds={marketOdds}
     />
   )
 }

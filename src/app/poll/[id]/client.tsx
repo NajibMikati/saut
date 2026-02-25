@@ -10,6 +10,19 @@ import { POLL_COLORS } from '@/lib/constants'
 import { TrendChart } from '@/components/TrendChart'
 import { AudioSentiment } from '@/components/AudioSentiment'
 
+interface CountryFlag {
+  name: string
+  flag: string
+  cca2: string
+}
+
+interface MarketOddsData {
+  title: string
+  platform: string
+  yesPrice: number
+  url: string
+}
+
 interface PollDetailClientProps {
   poll: Poll
   result: PollResult
@@ -20,6 +33,8 @@ interface PollDetailClientProps {
   relatedOptions: Record<string, PollOption[]>
   hasAudio?: boolean
   isPro?: boolean
+  countries?: CountryFlag[]
+  marketOdds?: MarketOddsData[]
 }
 
 const OPT_COLORS = ['#3B82F6', '#6366F1', '#F59E0B', '#10B981']
@@ -34,6 +49,8 @@ export function PollDetailClient({
   relatedOptions,
   hasAudio = false,
   isPro = false,
+  countries = [],
+  marketOdds = [],
 }: PollDetailClientProps): React.ReactElement {
   const [selectedOption, setSelectedOption] = useState<string | null>(null)
   const [geoFlag, setGeoFlag] = useState<string>('')
@@ -65,6 +82,11 @@ export function PollDetailClient({
             ← Back
           </Link>
           <div className="flex items-center gap-1.5 text-[13px] text-text-tertiary">
+            {countries.length > 0 && (
+              <span className="flex items-center gap-0.5 text-base" title={countries.map((c) => c.name).join(', ')}>
+                {countries.map((c) => <span key={c.cca2}>{c.flag}</span>)}
+              </span>
+            )}
             <span>{poll.category}</span>
             {poll.is_live && (
               <>
@@ -235,11 +257,11 @@ export function PollDetailClient({
                       const platCounts: Record<string, number> = {}
                       for (const v of voices) platCounts[v.platform] = (platCounts[v.platform] ?? 0) + 1
                       return (
-                        <div className="flex items-center gap-1">
+                        <div className="flex items-center gap-1.5">
                           {platCounts['x'] && <span className="text-[10px] font-medium tabular-nums text-text-tertiary">𝕏 {platCounts['x']}</span>}
                           {platCounts['reddit'] && <span className="text-[10px] font-medium tabular-nums" style={{ color: '#FF4500' }}>r/ {platCounts['reddit']}</span>}
-                          {platCounts['tiktok'] && <span className="text-[10px] font-medium tabular-nums text-text-tertiary">♪ {platCounts['tiktok']}</span>}
-                          {platCounts['bluesky'] && <span className="text-[10px] font-medium tabular-nums" style={{ color: '#0085FF' }}>🦋 {platCounts['bluesky']}</span>}
+                          {platCounts['linkedin'] && <span className="text-[10px] font-medium tabular-nums" style={{ color: '#0A66C2' }}>in {platCounts['linkedin']}</span>}
+                          {platCounts['forum'] && <span className="text-[10px] font-medium tabular-nums text-text-tertiary">💬 {platCounts['forum']}</span>}
                         </div>
                       )
                     })()}
@@ -261,8 +283,8 @@ export function PollDetailClient({
                               <span className="text-[11px] text-text-tertiary">{v.handle}</span>
                               {v.platform === 'x' && <span className="text-[10px] text-text-tertiary">𝕏</span>}
                               {v.platform === 'reddit' && <span className="text-[10px] font-bold" style={{ color: '#FF4500' }}>r/</span>}
-                              {v.platform === 'tiktok' && <span className="text-[10px] font-bold text-text-tertiary">♪</span>}
-                              {v.platform === 'bluesky' && <span className="text-[10px]" style={{ color: '#0085FF' }}>🦋</span>}
+                              {v.platform === 'linkedin' && <span className="text-[10px] font-bold" style={{ color: '#0A66C2' }}>in</span>}
+                              {v.platform === 'forum' && <span className="text-[10px] text-text-tertiary">💬</span>}
                               <span
                                 className="text-[9px] font-semibold ml-auto shrink-0"
                                 style={{ color: stanceColor ?? 'var(--color-muted)' }}
@@ -382,6 +404,53 @@ export function PollDetailClient({
                   ))}
                 </div>
               </div>
+
+              {/* Market Odds */}
+              {marketOdds.length > 0 && (
+                <div className="rounded-xl border border-border p-5">
+                  <h3 className="text-[12px] font-semibold text-text-tertiary mb-3">Market Odds</h3>
+                  <div className="space-y-3">
+                    {marketOdds.slice(0, 3).map((m, i) => {
+                      const sautPct = leading?.percentage ?? 50
+                      const delta = sautPct - m.yesPrice
+                      return (
+                        <a key={i} href={m.url} target="_blank" rel="noopener noreferrer" className="block group">
+                          <div className="text-[11px] font-medium text-text-secondary line-clamp-1 group-hover:underline">{m.title}</div>
+                          <div className="flex items-center justify-between mt-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-[11px] font-bold tabular-nums" style={{ color: OPT_COLORS[0] }}>
+                                SAUT {sautPct}%
+                              </span>
+                              <span className="text-[11px] text-text-tertiary">vs</span>
+                              <span className="text-[11px] font-bold tabular-nums text-text-secondary">
+                                {m.platform} {m.yesPrice}%
+                              </span>
+                            </div>
+                            <span className={cn('text-[10px] font-bold tabular-nums', delta > 0 ? 'text-green-500' : delta < 0 ? 'text-red-500' : 'text-text-tertiary')}>
+                              {delta > 0 ? '+' : ''}{delta}
+                            </span>
+                          </div>
+                        </a>
+                      )
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* Country Context */}
+              {countries.length > 0 && (
+                <div className="rounded-xl border border-border p-5">
+                  <h3 className="text-[12px] font-semibold text-text-tertiary mb-3">Countries Involved</h3>
+                  <div className="flex flex-wrap gap-2">
+                    {countries.map((c) => (
+                      <span key={c.cca2} className="flex items-center gap-1.5 rounded-full border border-border px-3 py-1">
+                        <span className="text-base">{c.flag}</span>
+                        <span className="text-[12px] font-medium text-text">{c.name}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
 
               {/* Explore category */}
               <Link

@@ -2,7 +2,7 @@ export type Tier = 'free' | 'pro' | 'enterprise'
 
 export type PollStatus = 'active' | 'expired' | 'private'
 
-export type Platform = 'reddit' | 'x' | 'youtube'
+export type Platform = 'reddit' | 'x' | 'linkedin' | 'forums' | 'forum' | 'youtube'
 
 export type PollCategory = 'Politics' | 'Sports' | 'Tech' | 'Culture' | 'Economics' | 'Climate' | 'Companies' | 'Trending'
 

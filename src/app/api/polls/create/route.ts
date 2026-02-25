@@ -5,10 +5,10 @@ import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
 import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions, updatePollFields } from '@/lib/poll-store'
 
 import type { NewPollSource, NewVoice } from '@/lib/poll-store'
-import { searchTweets } from '@/lib/x-api'
+import { searchAllPlatforms } from '@/lib/apis/apidirect'
 import { searchReddit } from '@/lib/reddit-api'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
-import { searchNewsData, searchWorldNews, searchUnsplashImage, searchPexelsImage } from '@/lib/apis'
+import { searchNewsData, searchWorldNews, searchUnsplashImage, searchPexelsImage, extractCountries, findRelatedMarkets } from '@/lib/apis'
 import { checkDuplicate } from '@/lib/dedup'
 
 const VALID_CATEGORIES: PollCategory[] = [
@@ -526,7 +526,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       is_live: true,
       created_by: 'ai_generated',
       tier_required: 'free',
-      sources: ['x', 'reddit'],
+      sources: ['x', 'reddit', 'linkedin', 'forums'],
       languages: ['en'],
       category,
       community_summary: summary,
@@ -707,7 +707,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addPollSources(pollId, sourcesToSave)
     }
 
-    // Use the same focused keywords for voice search (X + Reddit only)
+    // Use focused keywords for voice search via API Direct (Twitter + Reddit + Forums) and Reddit fallback
     const voiceSearchTerms = searchKeywords
 
     let voicesCount = 0
@@ -716,52 +716,97 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const allRawVoices: RawVoice[] = []
       const seen = new Set<string>()
 
-      const [xResults, redditResults] = await Promise.allSettled([
-        searchTweets(voiceSearchTerms, 50),
-        searchReddit(voiceSearchTerms, 30),
+      const [adResults, redditFallback] = await Promise.allSettled([
+        searchAllPlatforms(voiceSearchTerms, { twitter: 25, reddit: 20, forums: 10 }),
+        searchReddit(voiceSearchTerms, 20),
       ])
 
-      console.log(`[voices] search="${voiceSearchTerms}" x=${xResults.status === 'fulfilled' ? xResults.value.length : 'FAIL:' + (xResults.status === 'rejected' ? xResults.reason : '')} reddit=${redditResults.status === 'fulfilled' ? redditResults.value.length : 'FAIL:' + (redditResults.status === 'rejected' ? redditResults.reason : '')}`)
+      const adPosts = adResults.status === 'fulfilled' ? adResults.value : []
+      const redditPosts = redditFallback.status === 'fulfilled' ? redditFallback.value : []
+      const adTwitter = adPosts.filter((p) => p.source?.toLowerCase() === 'twitter' || p.source?.toLowerCase() === 'x')
+      const adReddit = adPosts.filter((p) => p.source?.toLowerCase() === 'reddit')
+      const adForums = adPosts.filter((p) => p.source?.toLowerCase() !== 'twitter' && p.source?.toLowerCase() !== 'x' && p.source?.toLowerCase() !== 'reddit')
 
-      // X tweets
-      if (xResults.status === 'fulfilled') {
-        for (const t of xResults.value) {
-          const key = t.text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
-          if (seen.has(key)) continue
-          seen.add(key)
-          allRawVoices.push({
-            platform: 'x',
-            text: t.text,
-            author_name: t.author_name,
-            author_handle: t.author_handle,
-            author_avatar: t.author_avatar,
-            engagement: t.engagement,
-            external_id: t.id,
-            external_url: `https://x.com/i/status/${t.id}`,
-            posted_at: t.created_at,
-          })
-        }
+      console.log(`[voices] search="${voiceSearchTerms}" ad_twitter=${adTwitter.length} ad_reddit=${adReddit.length} ad_forums=${adForums.length} reddit_fallback=${redditPosts.length}`)
+
+      // API Direct — Twitter posts
+      for (const p of adTwitter) {
+        const text = p.snippet || p.title
+        if (!text || text.length < 25) continue
+        const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
+        if (seen.has(key)) continue
+        seen.add(key)
+        allRawVoices.push({
+          platform: 'x',
+          text,
+          author_name: p.author || 'Unknown',
+          author_handle: p.author ? `@${p.author}` : '@unknown',
+          author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author || 'U')}&background=111111&color=fff`,
+          engagement: (p.likes ?? 0) + (p.retweets ?? 0) + (p.replies ?? 0),
+          external_id: p.url,
+          external_url: p.url,
+          posted_at: p.date ? new Date(p.date).toISOString() : new Date().toISOString(),
+        })
       }
 
-      // Reddit posts
-      if (redditResults.status === 'fulfilled') {
-        for (const p of redditResults.value) {
-          const content = p.selftext && p.selftext.length > 30 ? p.selftext : p.title
-          const key = content.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
-          if (seen.has(key)) continue
-          seen.add(key)
-          allRawVoices.push({
-            platform: 'reddit',
-            text: content,
-            author_name: p.author,
-            author_handle: `u/${p.author}`,
-            author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author)}&background=FF4500&color=fff`,
-            engagement: p.score + p.num_comments,
-            external_id: `reddit_${p.id}`,
-            external_url: p.permalink,
-            posted_at: new Date(p.created_utc * 1000).toISOString(),
-          })
-        }
+      // API Direct — Reddit posts
+      for (const p of adReddit) {
+        const text = p.snippet || p.title
+        if (!text || text.length < 20) continue
+        const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
+        if (seen.has(key)) continue
+        seen.add(key)
+        allRawVoices.push({
+          platform: 'reddit',
+          text,
+          author_name: p.author || 'unknown',
+          author_handle: `u/${p.author || 'unknown'}`,
+          author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author || 'R')}&background=FF4500&color=fff`,
+          engagement: (p.likes ?? 0) + (p.comments ?? 0),
+          external_id: p.url,
+          external_url: p.url,
+          posted_at: p.date ? new Date(p.date).toISOString() : new Date().toISOString(),
+        })
+      }
+
+      // API Direct — Forum posts (LinkedIn, StackOverflow, forums, etc.)
+      for (const p of adForums) {
+        const text = p.snippet || p.title
+        if (!text || text.length < 20) continue
+        const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
+        if (seen.has(key)) continue
+        seen.add(key)
+        const platformName = (p.source || 'forum').toLowerCase()
+        allRawVoices.push({
+          platform: platformName.includes('linkedin') ? 'linkedin' : 'forum',
+          text,
+          author_name: p.author || 'Anonymous',
+          author_handle: p.author || 'anonymous',
+          author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author || 'F')}&background=0A66C2&color=fff`,
+          engagement: (p.likes ?? 0) + (p.comments ?? 0),
+          external_id: p.url,
+          external_url: p.url,
+          posted_at: p.date ? new Date(p.date).toISOString() : new Date().toISOString(),
+        })
+      }
+
+      // Reddit public JSON fallback (supplements API Direct)
+      for (const p of redditPosts) {
+        const content = p.selftext && p.selftext.length > 30 ? p.selftext : p.title
+        const key = content.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
+        if (seen.has(key)) continue
+        seen.add(key)
+        allRawVoices.push({
+          platform: 'reddit',
+          text: content,
+          author_name: p.author,
+          author_handle: `u/${p.author}`,
+          author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author)}&background=FF4500&color=fff`,
+          engagement: p.score + p.num_comments,
+          external_id: `reddit_${p.id}`,
+          external_url: p.permalink,
+          posted_at: new Date(p.created_utc * 1000).toISOString(),
+        })
       }
 
       if (allRawVoices.length > 0 && process.env.OPENAI_API_KEY) {
@@ -813,6 +858,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addTrendPoints(sentimentTrends)
     }
 
+    // Non-blocking enrichment: country flags + prediction market odds
+    let countries: { name: string; flag: string; cca2: string }[] = []
+    let marketOdds: { title: string; platform: string; yesPrice: number; url: string }[] = []
+    try {
+      const [countryResult, marketResult] = await Promise.allSettled([
+        extractCountries(finalQuestion),
+        findRelatedMarkets(finalQuestion, parsedOptions),
+      ])
+      if (countryResult.status === 'fulfilled') {
+        countries = countryResult.value.map((c) => ({ name: c.name, flag: c.flag, cca2: c.cca2 }))
+      }
+      if (marketResult.status === 'fulfilled') {
+        marketOdds = marketResult.value.map((m) => ({ title: m.title, platform: m.platform, yesPrice: m.yesPrice, url: m.url }))
+      }
+      console.log(`[enrichment] countries=${countries.map((c) => c.flag).join('')} markets=${marketOdds.length}`)
+    } catch { /* non-fatal */ }
+
     return NextResponse.json({
       success: true,
       poll: {
@@ -826,6 +888,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         summary,
         created_at: createdAt,
         low_voice_warning: voicesCount < 3,
+        countries,
+        market_odds: marketOdds,
       },
     }, { status: 201 })
   } catch (err) {
