@@ -13,14 +13,15 @@ import {
 import { POLL_COLORS } from '@/lib/constants'
 import type { PollTrend } from '@/types'
 
-type TimeRange = '6H' | '1D' | '1W' | '1M' | 'ALL'
-const RANGES: TimeRange[] = ['6H', '1D', '1W', '1M', 'ALL']
+type TimeRange = '6H' | '1D' | '1W' | '1M' | '1Y' | 'ALL'
+const RANGES: TimeRange[] = ['6H', '1D', '1W', '1M', '1Y', 'ALL']
 
 const RANGE_MS: Record<TimeRange, number> = {
   '6H': 6 * 3600_000,
   '1D': 24 * 3600_000,
   '1W': 7 * 24 * 3600_000,
   '1M': 30 * 24 * 3600_000,
+  '1Y': 365 * 24 * 3600_000,
   'ALL': Infinity,
 }
 
@@ -30,6 +31,69 @@ interface TrendChartProps {
   height?: number
   showRangeSelector?: boolean
   accentColor?: string
+}
+
+function CustomTooltip({
+  active,
+  payload,
+  label,
+  spanDays,
+}: {
+  active?: boolean
+  payload?: Array<{ name: string; value: number; color: string }>
+  label?: number
+  spanDays: number
+}) {
+  if (!active || !payload?.length || !label) return null
+
+  const d = new Date(label)
+  let dateStr: string
+  if (spanDays < 2) {
+    dateStr = d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
+  } else if (spanDays < 365) {
+    dateStr = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
+  } else {
+    dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  }
+
+  return (
+    <div
+      style={{
+        backgroundColor: 'var(--color-card)',
+        border: '1px solid var(--color-border)',
+        borderRadius: '10px',
+        padding: '10px 14px',
+        boxShadow: '0 8px 24px rgba(0,0,0,0.15)',
+        minWidth: 160,
+      }}
+    >
+      <p style={{ fontSize: 11, color: 'var(--color-text-tertiary)', marginBottom: 8 }}>
+        {dateStr}
+      </p>
+      {payload.map((entry) => (
+        <div
+          key={entry.name}
+          style={{ display: 'flex', alignItems: 'center', gap: 8, padding: '2px 0' }}
+        >
+          <span
+            style={{
+              width: 8,
+              height: 8,
+              borderRadius: '50%',
+              backgroundColor: entry.color,
+              flexShrink: 0,
+            }}
+          />
+          <span style={{ fontSize: 12, color: 'var(--color-text-secondary)', flex: 1, lineHeight: 1.3 }}>
+            {entry.name}
+          </span>
+          <span style={{ fontSize: 13, fontWeight: 600, color: 'var(--color-text)', fontVariantNumeric: 'tabular-nums' }}>
+            {entry.value?.toFixed(1)}%
+          </span>
+        </div>
+      ))}
+    </div>
+  )
 }
 
 export function TrendChart({
@@ -68,18 +132,12 @@ export function TrendChart({
     const d = new Date(ts)
     if (spanDays < 1) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
     if (spanDays < 7) return d.toLocaleDateString('en-US', { weekday: 'short' })
-    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    if (spanDays < 90) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+    if (spanDays < 365) return d.toLocaleDateString('en-US', { month: 'short' })
+    return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
   }
 
-  const formatTooltipLabel = (label: unknown) => {
-    const ts = typeof label === 'number' ? label : Number(label)
-    if (isNaN(ts)) return ''
-    const d = new Date(ts)
-    if (spanDays < 2) return d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-    return d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-  }
-
-  const tickCount = spanDays < 1 ? 5 : spanDays < 7 ? 7 : Math.min(6, Math.ceil(spanDays / 5))
+  const tickCount = spanDays < 1 ? 5 : spanDays < 7 ? 7 : spanDays < 90 ? 6 : spanDays < 365 ? 6 : Math.min(8, Math.ceil(spanDays / 90))
 
   const singleOption = optionNames.length === 1
   const primaryColor = accentColor ?? POLL_COLORS[0]
@@ -93,7 +151,7 @@ export function TrendChart({
               const color = singleOption ? primaryColor : POLL_COLORS[i % POLL_COLORS.length]
               return (
                 <linearGradient key={name} id={`trend-grad-${i}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={color} stopOpacity={0.12} />
+                  <stop offset="0%" stopColor={color} stopOpacity={0.15} />
                   <stop offset="100%" stopColor={color} stopOpacity={0} />
                 </linearGradient>
               )
@@ -127,19 +185,13 @@ export function TrendChart({
             width={45}
           />
           <Tooltip
-            labelFormatter={formatTooltipLabel}
-            contentStyle={{
-              backgroundColor: 'var(--color-card)',
-              border: '1px solid var(--color-border)',
-              borderRadius: '8px',
-              fontSize: '12px',
-              padding: '8px 12px',
-              boxShadow: '0 4px 16px rgba(0,0,0,0.12)',
+            content={<CustomTooltip spanDays={spanDays} />}
+            cursor={{
+              stroke: 'var(--color-text-tertiary)',
+              strokeWidth: 1,
+              strokeDasharray: '4 4',
+              strokeOpacity: 0.5,
             }}
-            itemStyle={{ color: 'var(--color-text)', fontSize: '12px', padding: '2px 0' }}
-            formatter={(value: number | undefined) =>
-              value !== undefined ? [`${value.toFixed(1)}%`] : ['']
-            }
           />
           {optionNames.map((name, i) => {
             const color = singleOption ? primaryColor : POLL_COLORS[i % POLL_COLORS.length]
@@ -149,10 +201,10 @@ export function TrendChart({
                 type="monotone"
                 dataKey={name}
                 stroke={color}
-                strokeWidth={2.5}
+                strokeWidth={2}
                 fill={`url(#trend-grad-${i})`}
                 dot={false}
-                activeDot={{ r: 4, strokeWidth: 0, fill: color }}
+                activeDot={{ r: 5, strokeWidth: 2, stroke: 'var(--color-card)', fill: color }}
               />
             )
           })}
@@ -160,12 +212,12 @@ export function TrendChart({
       </ResponsiveContainer>
 
       {showRangeSelector && (
-        <div className="flex items-center justify-end gap-1 mt-2">
+        <div className="flex items-center justify-end gap-0.5 mt-2">
           {RANGES.map((r) => (
             <button
               key={r}
               onClick={() => setRange(r)}
-              className="px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors"
+              className="px-2.5 py-1 text-[11px] font-semibold rounded-md transition-colors cursor-pointer"
               style={{
                 backgroundColor: range === r ? 'var(--color-text)' : 'transparent',
                 color: range === r ? 'var(--color-bg)' : 'var(--color-text-tertiary)',

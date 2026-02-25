@@ -341,66 +341,94 @@ export function PollDetailClient({
               </div>
             )}
 
-            {/* Voices */}
-            {voices.length > 0 && (
-              <div className="py-6 border-b border-border">
-                <div className="flex items-center justify-between mb-4">
-                  <div className="flex items-center gap-2">
-                    <h2 className="text-[13px] font-semibold text-text-tertiary">
-                      {hasRealVoices ? 'Public Discourse' : 'Key Voices'}
-                    </h2>
-                    {hasRealVoices && (() => {
-                      const platCounts: Record<string, number> = {}
-                      for (const v of voices) platCounts[v.platform] = (platCounts[v.platform] ?? 0) + 1
-                      return (
-                        <div className="flex items-center gap-1.5">
-                          {platCounts['x'] && <span className="text-[10px] font-medium tabular-nums text-text-tertiary">𝕏 {platCounts['x']}</span>}
-                          {platCounts['reddit'] && <span className="text-[10px] font-medium tabular-nums" style={{ color: '#FF4500' }}>r/ {platCounts['reddit']}</span>}
-                          {platCounts['linkedin'] && <span className="text-[10px] font-medium tabular-nums" style={{ color: '#0A66C2' }}>in {platCounts['linkedin']}</span>}
-                          {platCounts['forum'] && <span className="text-[10px] font-medium tabular-nums text-text-tertiary">💬 {platCounts['forum']}</span>}
-                        </div>
-                      )
-                    })()}
-                  </div>
-                </div>
+            {/* Voices / Public Discourse */}
+            {voices.length > 0 && (() => {
+              const platCounts: Record<string, number> = {}
+              for (const v of voices) platCounts[v.platform] = (platCounts[v.platform] ?? 0) + 1
 
-                <div className="space-y-0">
-                  {voices.slice(0, 8).map((v, idx) => {
-                    const stanceLabel = v.stance ?? v.side
-                    const stanceIdx = optionNames.findIndex((o) => o.toLowerCase() === stanceLabel.toLowerCase())
-                    const stanceColor = stanceIdx >= 0 ? OPT_COLORS[stanceIdx % OPT_COLORS.length] : undefined
-                    return (
-                      <div key={`${v.handle}-${idx}`} className="py-2.5" style={{ borderBottom: idx < Math.min(voices.length, 8) - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                        <div className="flex gap-3">
-                          <img src={v.avatar} alt="" className="h-7 w-7 rounded-full shrink-0 mt-0.5" />
-                          <div className="min-w-0 flex-1">
-                            <div className="flex items-center gap-1.5 mb-0.5">
-                              <span className="text-[12px] font-semibold text-text">{v.name}</span>
-                              <span className="text-[11px] text-text-tertiary">{v.handle}</span>
-                              {v.platform === 'x' && <span className="text-[10px] text-text-tertiary">𝕏</span>}
-                              {v.platform === 'reddit' && <span className="text-[10px] font-bold" style={{ color: '#FF4500' }}>r/</span>}
-                              {v.platform === 'linkedin' && <span className="text-[10px] font-bold" style={{ color: '#0A66C2' }}>in</span>}
-                              {v.platform === 'forum' && <span className="text-[10px] text-text-tertiary">💬</span>}
-                              <span
-                                className="text-[9px] font-semibold ml-auto shrink-0"
-                                style={{ color: stanceColor ?? 'var(--color-muted)' }}
-                              >
-                                {stanceLabel.length > 24 ? stanceLabel.slice(0, 24) + '…' : stanceLabel}
-                              </span>
+              const PLATFORM_META: Record<string, { label: string; color: string; icon: string }> = {
+                x: { label: 'X (Twitter)', color: '#000000', icon: '𝕏' },
+                reddit: { label: 'Reddit', color: '#FF4500', icon: 'r/' },
+                linkedin: { label: 'LinkedIn', color: '#0A66C2', icon: 'in' },
+                forum: { label: 'Forums', color: '#6B7280', icon: '💬' },
+              }
+
+              return (
+                <div className="py-6 border-b border-border">
+                  <div className="flex items-center justify-between mb-5">
+                    <h2 className="text-[13px] font-semibold text-text-tertiary">
+                      Public Discourse <span className="text-text-tertiary/60 ml-1">{voices.length}</span>
+                    </h2>
+                    <div className="flex items-center gap-3">
+                      {Object.entries(platCounts).map(([plat, count]) => {
+                        const meta = PLATFORM_META[plat]
+                        if (!meta) return null
+                        return (
+                          <span key={plat} className="flex items-center gap-1 text-[11px] font-medium tabular-nums" style={{ color: meta.color }}>
+                            <span className="text-[10px] font-bold">{meta.icon}</span> {count}
+                          </span>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div className="space-y-3">
+                    {voices.slice(0, 12).map((v, idx) => {
+                      const stanceLabel = v.stance ?? v.side
+                      const stanceIdx = optionNames.findIndex((o) => o.toLowerCase() === stanceLabel.toLowerCase())
+                      const stanceColor = stanceIdx >= 0 ? OPT_COLORS[stanceIdx % OPT_COLORS.length] : undefined
+                      const meta = PLATFORM_META[v.platform]
+
+                      return (
+                        <div
+                          key={`${v.handle}-${idx}`}
+                          className="rounded-lg border border-border p-3.5 hover:bg-card-hover/50 transition-colors"
+                        >
+                          <div className="flex gap-3">
+                            <img src={v.avatar} alt="" className="h-8 w-8 rounded-full shrink-0" />
+                            <div className="min-w-0 flex-1">
+                              <div className="flex items-center gap-1.5 mb-1">
+                                <span className="text-[13px] font-semibold text-text truncate">{v.name}</span>
+                                <span className="text-[11px] text-text-tertiary truncate">{v.handle}</span>
+                                {meta && (
+                                  <span
+                                    className="text-[10px] font-bold shrink-0 ml-0.5"
+                                    style={{ color: meta.color }}
+                                    title={meta.label}
+                                  >
+                                    {meta.icon}
+                                  </span>
+                                )}
+                              </div>
+                              {v.url ? (
+                                <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-[13px] leading-[1.6] block text-text-secondary hover:text-text transition-colors line-clamp-3">
+                                  {v.quote}
+                                </a>
+                              ) : (
+                                <p className="text-[13px] leading-[1.6] text-text-secondary line-clamp-3">{v.quote}</p>
+                              )}
+                              {stanceLabel && (
+                                <div className="mt-2">
+                                  <span
+                                    className="inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                                    style={{
+                                      color: stanceColor ?? 'var(--color-text-tertiary)',
+                                      backgroundColor: stanceColor ? `${stanceColor}12` : 'var(--color-border)',
+                                    }}
+                                  >
+                                    {stanceLabel.length > 28 ? stanceLabel.slice(0, 28) + '...' : stanceLabel}
+                                  </span>
+                                </div>
+                              )}
                             </div>
-                            {v.url ? (
-                              <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-[13px] leading-relaxed block hover:underline text-text-secondary line-clamp-2">{v.quote}</a>
-                            ) : (
-                              <p className="text-[13px] leading-relaxed text-text-secondary line-clamp-2">{v.quote}</p>
-                            )}
                           </div>
                         </div>
-                      </div>
-                    )
-                  })}
+                      )
+                    })}
+                  </div>
                 </div>
-              </div>
-            )}
+              )
+            })()}
 
             {/* Comments */}
             {(comments.length > 0 || hasVoted) && (

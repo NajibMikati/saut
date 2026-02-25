@@ -741,8 +741,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const seen = new Set<string>()
 
       const [adResults, redditFallback] = await Promise.allSettled([
-        searchAllPlatforms(searchKeywords, { twitter: 25, reddit: 20, forums: 10 }),
-        searchReddit(searchKeywords, 20),
+        searchAllPlatforms(searchKeywords, { twitter: 30, reddit: 25, forums: 15 }),
+        searchReddit(searchKeywords, 25),
       ])
 
       const ad = adResults.status === 'fulfilled' ? adResults.value : { twitter: [], reddit: [], forums: [] }
@@ -755,8 +755,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       if (initialTotal < 8 && broadKeywords && broadKeywords !== searchKeywords) {
         console.log(`[voices] sparse results (${initialTotal}), trying broader: "${broadKeywords}"`)
         const [broadAd, broadReddit] = await Promise.allSettled([
-          searchAllPlatforms(broadKeywords, { twitter: 15, reddit: 10, forums: 5 }),
-          searchReddit(broadKeywords, 10),
+          searchAllPlatforms(broadKeywords, { twitter: 20, reddit: 15, forums: 10 }),
+          searchReddit(broadKeywords, 15),
         ])
         if (broadAd.status === 'fulfilled') {
           ad.twitter.push(...broadAd.value.twitter)
@@ -876,20 +876,20 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         } catch { /* use defaults */ }
 
         const optionSet = new Set(parsedOptions.map((o) => o.toLowerCase()))
-        const validVoices: NewVoice[] = []
+        const candidateVoices: (NewVoice & { _platform: string })[] = []
         const relevantCount = classifications.filter((c) => c?.relevant).length
 
         for (let i = 0; i < allRawVoices.length; i++) {
           const c = classifications[i]
           if (!c) continue
-          // If very few posts marked relevant, relax the filter to avoid empty discourse
           if (!c.relevant && relevantCount >= 5) continue
 
           const matchedOption = parsedOptions.find((o) => o.toLowerCase() === c.option.toLowerCase()) ?? c.option
           if (!optionSet.has(matchedOption.toLowerCase())) continue
 
           const v = allRawVoices[i]!
-          validVoices.push({
+          candidateVoices.push({
+            _platform: v.platform,
             platform: v.platform,
             author_name: v.author_name,
             author_handle: v.author_handle,
@@ -902,6 +902,38 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             posted_at: v.posted_at,
           })
         }
+
+        // Balance platforms: max 6 per platform, prioritize diversity
+        const MAX_PER_PLATFORM = 6
+        const MAX_TOTAL = 18
+        const byPlatform: Record<string, typeof candidateVoices> = {}
+        for (const v of candidateVoices) {
+          ;(byPlatform[v._platform] ??= []).push(v)
+        }
+        for (const plat of Object.keys(byPlatform)) {
+          byPlatform[plat]!.sort((a, b) => b.engagement - a.engagement)
+        }
+
+        const validVoices: NewVoice[] = []
+        const platformKeys = Object.keys(byPlatform)
+
+        // Round-robin: take 1 from each platform per round until we hit limits
+        let round = 0
+        while (validVoices.length < MAX_TOTAL) {
+          let added = false
+          for (const plat of platformKeys) {
+            const pool = byPlatform[plat]!
+            const taken = validVoices.filter((v) => v.platform === plat).length
+            if (taken >= MAX_PER_PLATFORM || round >= pool.length) continue
+            validVoices.push(pool[round]!)
+            added = true
+            if (validVoices.length >= MAX_TOTAL) break
+          }
+          if (!added) break
+          round++
+        }
+
+        console.log(`[voices] balanced: ${platformKeys.map((p) => `${p}=${validVoices.filter((v) => v.platform === p).length}`).join(' ')} total=${validVoices.length}`)
 
         if (validVoices.length > 0) {
           await addPollVoices(pollId, validVoices)
