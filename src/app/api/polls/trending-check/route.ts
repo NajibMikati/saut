@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { searchAllPlatforms } from '@/lib/apis/apidirect'
-import { searchGoogleNewsRss, GNEWS_REGIONS } from '@/lib/rss-news'
+import { searchGoogleNewsRss, GNEWS_REGIONS, type GNewsRegion } from '@/lib/rss-news'
 import { searchNewsData } from '@/lib/apis/newsdata'
 import { getAllQuestions } from '@/lib/poll-store'
 import OpenAI from 'openai'
@@ -8,14 +8,61 @@ import OpenAI from 'openai'
 const MIN_SOCIAL_POSTS = 3
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
+interface RegionConfig {
+  label: string
+  gnews: GNewsRegion[]
+  newsdataCountries: string
+  searchQueries: string[]
+}
+
+const REGION_MAP: Record<string, RegionConfig> = {
+  'north-america': {
+    label: 'North America',
+    gnews: [GNEWS_REGIONS.US!],
+    newsdataCountries: 'us,ca,mx',
+    searchQueries: ['breaking news today', 'politics economy'],
+  },
+  'europe': {
+    label: 'Europe',
+    gnews: [GNEWS_REGIONS.GB!],
+    newsdataCountries: 'gb,de,fr,it,es',
+    searchQueries: ['breaking news today', 'EU policy politics'],
+  },
+  'middle-east': {
+    label: 'Middle East',
+    gnews: [GNEWS_REGIONS.AE!],
+    newsdataCountries: 'ae,sa,il,lb,eg,iq',
+    searchQueries: ['breaking news today', 'Middle East conflict diplomacy'],
+  },
+  'asia': {
+    label: 'Asia',
+    gnews: [GNEWS_REGIONS.IN!, GNEWS_REGIONS.SG!],
+    newsdataCountries: 'in,cn,jp,kr,sg,pk',
+    searchQueries: ['breaking news today', 'Asia politics economy'],
+  },
+  'africa': {
+    label: 'Africa',
+    gnews: [GNEWS_REGIONS.NG!],
+    newsdataCountries: 'ng,za,ke,et,gh',
+    searchQueries: ['breaking news today', 'Africa politics economy'],
+  },
+  'south-america': {
+    label: 'South America',
+    gnews: [GNEWS_REGIONS.US!],
+    newsdataCountries: 'br,ar,co,cl,pe',
+    searchQueries: ['South America Brazil Argentina politics', 'Latin America economy'],
+  },
+}
+
 /**
- * n8n workflow endpoint: auto-discover trending topics, check social buzz, create polls.
+ * n8n workflow endpoint: discover trending topics, check social buzz, create polls.
  *
- * Flow:
- *   1. Pulls latest headlines from NewsData + Google News RSS
- *   2. Uses GPT to extract the top debatable topics (not source names)
- *   3. For each topic, checks API Direct for social media discussion
- *   4. If 3+ social posts exist about it, creates a poll
+ * Supports three modes:
+ *   - region: Pass { "region": "europe" } to create 1-2 polls from that continent
+ *   - manual: Pass { "keywords": [...] } to create polls from specific keywords
+ *   - auto:   No params — pulls from all regions and picks 6-8 diverse topics
+ *
+ * Supported regions: north-america, europe, middle-east, asia, africa, south-america
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const secret = req.headers.get('x-make-secret')
@@ -25,24 +72,39 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
   try {
     const body = await req.json().catch(() => ({}))
-    const mode = body.mode ?? (body.keywords ? 'manual' : 'auto')
+    const region = body.region as string | undefined
+    const mode = region ? 'region' : body.mode ?? (body.keywords ? 'manual' : 'auto')
 
     let keywords: string[] = []
+    let maxPolls = 6
 
     if (mode === 'manual' && body.keywords) {
       keywords = Array.isArray(body.keywords) ? body.keywords : [body.keywords]
+    } else if (mode === 'region' && region) {
+      const config = REGION_MAP[region]
+      if (!config) {
+        return NextResponse.json({
+          error: `Unknown region "${region}". Valid: ${Object.keys(REGION_MAP).join(', ')}`,
+        }, { status: 400 })
+      }
+      keywords = await discoverRegionTopics(config)
+      maxPolls = body.count ?? 2
     } else {
-      keywords = await discoverTrendingTopics()
+      keywords = await discoverGlobalTopics()
     }
 
     if (keywords.length === 0) {
-      return NextResponse.json({ success: true, summary: { keywords: 0, created: 0, skipped: 0 }, results: [] })
+      return NextResponse.json({
+        success: true,
+        summary: { mode, region: region ?? null, keywords: 0, created: 0, skipped: 0 },
+        results: [],
+      })
     }
 
     const existingTopics = await getAllQuestions()
     const results: ResultEntry[] = []
 
-    for (const keyword of keywords.slice(0, 6)) {
+    for (const keyword of keywords.slice(0, maxPolls)) {
       const result = await checkAndCreate(keyword, existingTopics, req.url)
       results.push(result)
       if (result.pollCreated) existingTopics.push(result.pollQuestion ?? keyword)
@@ -51,11 +113,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const created = results.filter((r) => r.pollCreated).length
     const skipped = results.filter((r) => !r.pollCreated).length
 
-    console.log(`[trending-check] mode=${mode} topics=${keywords.length} created=${created} skipped=${skipped}`)
+    console.log(`[trending-check] mode=${mode} region=${region ?? 'all'} topics=${keywords.length} created=${created} skipped=${skipped}`)
 
     return NextResponse.json({
       success: true,
-      summary: { mode, keywords: keywords.length, created, skipped, minPosts: MIN_SOCIAL_POSTS },
+      summary: { mode, region: region ?? null, keywords: keywords.length, created, skipped, minPosts: MIN_SOCIAL_POSTS },
       results,
     })
   } catch (err) {
@@ -78,10 +140,78 @@ interface ResultEntry {
 }
 
 /**
- * Pull headlines from news APIs across multiple world regions,
- * then use GPT to extract geographically diverse debatable topics.
+ * Discover topics for a specific region. Fetches headlines only from
+ * that region's news sources, then extracts 2-3 debatable topics.
  */
-async function discoverTrendingTopics(): Promise<string[]> {
+async function discoverRegionTopics(config: RegionConfig): Promise<string[]> {
+  const headlines: string[] = []
+
+  const rssPromises = config.gnews.flatMap((gnews) =>
+    config.searchQueries.map((q) =>
+      searchGoogleNewsRss(q, 15, gnews).catch(() => []),
+    ),
+  )
+
+  const newsdataPromise = searchNewsData('top', 15, config.newsdataCountries).catch(() => [])
+
+  const [rssResults, newsdataResults] = await Promise.all([
+    Promise.all(rssPromises),
+    newsdataPromise,
+  ])
+
+  for (const batch of rssResults) {
+    for (const a of batch) headlines.push(a.title)
+  }
+  for (const a of newsdataResults) headlines.push(a.title)
+
+  if (headlines.length === 0) return []
+
+  console.log(`[trending-check] region=${config.label} fetched ${headlines.length} headlines`)
+
+  const prompt = `You are the topic editor for Saut, a global social polling platform. Extract trending debate topics from today's ${config.label} headlines.
+
+Headlines:
+${headlines.slice(0, 30).map((h, i) => `${i + 1}. ${h}`).join('\n')}
+
+Extract 2-3 specific, debatable topics from ${config.label} that people would have strong opinions about.
+
+RULES:
+- Topics MUST be about ${config.label} specifically — not generic global news
+- Each topic should be a short phrase (2-5 words) describing the SUBJECT
+- Focus on specific events, policies, people, or controversies in this region
+- NEVER include news outlet names (CNN, BBC, Al Jazeera, etc.)
+- NEVER include generic words like "News", "Update", "Report"
+- Prefer topics that are polarizing or opinion-worthy
+- Use the actual names of people, companies, policies, or events
+
+Respond with ONLY a JSON array of strings, no markdown:
+["topic 1", "topic 2", "topic 3"]`
+
+  try {
+    const response = await openai.chat.completions.create({
+      model: 'gpt-4o-mini',
+      messages: [{ role: 'user', content: prompt }],
+      temperature: 0.6,
+      max_tokens: 200,
+    })
+
+    const text = response.choices[0]?.message?.content?.trim() ?? '[]'
+    const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
+    const topics = JSON.parse(cleaned) as string[]
+
+    console.log(`[trending-check] region=${config.label} GPT extracted: ${topics.join(', ')}`)
+    return topics.filter((t) => typeof t === 'string' && t.length > 2)
+  } catch (err) {
+    console.error(`[trending-check] GPT extraction failed for ${config.label}:`, err)
+    return fallbackExtraction(headlines).slice(0, 2)
+  }
+}
+
+/**
+ * Global discovery: pull headlines from all regions and pick diverse topics.
+ * Used when no specific region is provided.
+ */
+async function discoverGlobalTopics(): Promise<string[]> {
   const regionHeadlines: { region: string; title: string }[] = []
 
   const regionCalls = [
@@ -111,7 +241,7 @@ async function discoverTrendingTopics(): Promise<string[]> {
     acc[h.region] = (acc[h.region] ?? 0) + 1
     return acc
   }, {} as Record<string, number>)
-  console.log(`[trending-check] fetched ${regionHeadlines.length} headlines:`, regionCounts)
+  console.log(`[trending-check] global: fetched ${regionHeadlines.length} headlines:`, regionCounts)
 
   const headlineList = regionHeadlines
     .slice(0, 50)
@@ -151,7 +281,7 @@ Respond with ONLY a JSON array of strings, no markdown:
     const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
     const topics = JSON.parse(cleaned) as string[]
 
-    console.log(`[trending-check] GPT extracted: ${topics.join(', ')}`)
+    console.log(`[trending-check] global GPT extracted: ${topics.join(', ')}`)
     return topics.filter((t) => typeof t === 'string' && t.length > 2)
   } catch (err) {
     console.error('[trending-check] GPT extraction failed:', err)
@@ -159,9 +289,6 @@ Respond with ONLY a JSON array of strings, no markdown:
   }
 }
 
-/**
- * Fallback if GPT fails: simple entity extraction with source name filtering.
- */
 function fallbackExtraction(headlines: string[]): string[] {
   const SOURCE_NAMES = new Set([
     'cnn', 'nbc', 'abc', 'cbs', 'fox', 'bbc', 'reuters', 'ap', 'npr', 'pbs',
@@ -220,7 +347,6 @@ async function checkAndCreate(
     ...ad.forums.map((p) => ({ ...p, _platform: 'forums' as const })),
   ]
 
-  // Filter to recent posts only
   const recentPosts = allPosts.filter((p) => {
     if (!p.date) return true
     const age = Date.now() - new Date(p.date).getTime()
@@ -231,7 +357,6 @@ async function checkAndCreate(
     return sum + (p.likes ?? 0) + (p.comments ?? 0) + (p.replies ?? 0) + (p.retweets ?? 0)
   }, 0)
 
-  // Signal: if there are enough social media posts discussing this topic, it's worth a poll
   if (recentPosts.length < MIN_SOCIAL_POSTS) {
     return {
       keyword,
@@ -242,7 +367,6 @@ async function checkAndCreate(
     }
   }
 
-  // Build article inputs from the social posts for the create endpoint
   const articles = recentPosts
     .sort((a, b) => {
       const engA = (a.likes ?? 0) + (a.comments ?? 0) + (a.replies ?? 0)

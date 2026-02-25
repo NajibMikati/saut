@@ -37,12 +37,13 @@ interface RawArticle {
   duplicate: boolean
 }
 
-export async function searchNewsData(query: string, maxResults = 10): Promise<NewsDataArticle[]> {
+export async function searchNewsData(query: string, maxResults = 10, country?: string): Promise<NewsDataArticle[]> {
   if (!flags.newsdata) return []
 
   const key = process.env.NEWSDATA_KEY!
   const q = encodeURIComponent(query.slice(0, 100))
-  const url = `https://newsdata.io/api/1/latest?apikey=${key}&q=${q}&language=en&size=${Math.min(maxResults, 50)}`
+  const countryParam = country ? `&country=${country}` : ''
+  const url = `https://newsdata.io/api/1/latest?apikey=${key}&q=${q}&language=en${countryParam}&size=${Math.min(maxResults, 50)}`
 
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(10000) })
