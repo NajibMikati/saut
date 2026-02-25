@@ -7,10 +7,8 @@ import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions
 import type { NewPollSource, NewVoice } from '@/lib/poll-store'
 import { searchTweets } from '@/lib/x-api'
 import { searchReddit } from '@/lib/reddit-api'
-import { searchBluesky } from '@/lib/bluesky-api'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
-import { flags, searchNewsData, searchWorldNews, searchTikTok, searchYouTube, submitTranscript, isAssemblyAiEnabled, searchUnsplashImage, searchPexelsImage } from '@/lib/apis'
-import { insertAudioSentiment } from '@/lib/poll-store'
+import { searchNewsData, searchWorldNews, searchUnsplashImage, searchPexelsImage } from '@/lib/apis'
 import { checkDuplicate } from '@/lib/dedup'
 
 const VALID_CATEGORIES: PollCategory[] = [
@@ -180,7 +178,7 @@ async function classifyVoiceStances(
     .map((v, i) => `${i + 1}. "${v.text.slice(0, 200)}"`)
     .join('\n')
 
-  const prompt = `You are classifying social media posts for a polling platform. Be generous with relevance — if a post is even loosely about the topic, mark it relevant.
+  const prompt = `You are classifying social media posts for a polling platform.
 
 Poll question: "${pollQuestion}"
 
@@ -190,11 +188,11 @@ ${numbered}
 Posts to classify:
 ${voiceList}
 
-For EACH post, determine:
-1. "option": which poll answer option (use the EXACT option text) the post's opinion or tone most aligns with. Always pick the closest option even if the alignment is loose. Never return "Neutral" — always pick a side.
-2. "relevant": true if the post discusses the general topic area (even tangentially). Only mark false for completely unrelated spam or bot content.
+For EACH post:
+1. "relevant": Does this post actually discuss the SPECIFIC topic in the poll question? The post must reference the same subject/event/person. A post about a different topic from the same broad category is NOT relevant. Be strict: only mark true if the post clearly relates to this specific debate.
+2. "option": If relevant, which poll option (EXACT text) does the post's opinion lean toward? Always pick a side — never return "Neutral".
 
-IMPORTANT: Use the EXACT option text from above, not "for" or "against".
+IMPORTANT: Use EXACT option text from the list above.
 
 Respond ONLY with a valid JSON array, no markdown:
 [{"option": "exact option text", "relevant": true}, ...]`
@@ -592,14 +590,28 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       })
     }
 
+    // Extract focused search keywords from the poll question for ALL enrichment
+    const searchKeywords = (() => {
+      const raw = finalQuestion.replace(/["""''?!.,:;()\[\]]/g, '').split(/\s+/).filter((w) => w.length > 1)
+      const stopwords = new Set(['should', 'would', 'could', 'think', 'about', 'their', 'there', 'these', 'those', 'have', 'been', 'more', 'most', 'some', 'than', 'them', 'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from', 'that', 'does', 'gone', 'move', 'over', 'ever', 'much', 'many', 'has', 'are', 'the', 'for', 'you', 'too', 'far', 'can', 'its', 'was', 'were', 'not', 'all', 'do', 'is', 'in', 'on', 'an', 'or', 'be', 'to', 'of', 'if', 'by', 'at', 'so', 'no', 'up'])
+      const isAcronym = (w: string) => /^[A-Z]{2,}$/.test(w)
+      // Proper nouns: skip first word (always capitalized), include acronyms (EU, AI, US)
+      const proper = raw.slice(1).filter((w) => (isAcronym(w) || (/^[A-Z]/.test(w) && w.length > 2)))
+      const content = raw.filter((w) => w.length > 2 && !stopwords.has(w.toLowerCase()))
+      const combined = [...new Set([...proper, ...content.filter((w) => !proper.includes(w))])].slice(0, 6)
+      return combined.join(' ')
+    })()
+
+    console.log(`[keywords] question="${finalQuestion.slice(0, 60)}" search="${searchKeywords}"`)
+
     // Enrich sources from ALL available news APIs in parallel
     const extraSources: ArticleInput[] = []
     const existingUrls = new Set(sourcesToSave.map((s) => s.url))
 
     const [rssResult, newsdataResult, worldnewsResult] = await Promise.allSettled([
-      searchGoogleNewsRss(finalQuestion, 6),
-      searchNewsData(finalQuestion, 8),
-      searchWorldNews(finalQuestion, 8),
+      searchGoogleNewsRss(searchKeywords, 8),
+      searchNewsData(searchKeywords, 8),
+      searchWorldNews(searchKeywords, 8),
     ])
 
     if (rssResult.status === 'fulfilled') {
@@ -682,17 +694,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addPollSources(pollId, sourcesToSave)
     }
 
-    // Extract concise search terms for voice APIs (full headlines are too specific)
-    const voiceSearchTerms = (() => {
-      const words = finalQuestion
-        .replace(/["""''?!.,:;()\[\]]/g, '')
-        .split(/\s+/)
-        .filter((w) => w.length > 3)
-      const proper = words.filter((w) => w[0] === w[0]?.toUpperCase() && w[0] !== w[0]?.toLowerCase())
-      if (proper.length >= 2) return proper.slice(0, 4).join(' ')
-      const stopwords = new Set(['should', 'would', 'could', 'think', 'about', 'their', 'there', 'these', 'those', 'have', 'been', 'more', 'most', 'some', 'than', 'them', 'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from', 'that', 'does', 'gone', 'move', 'over', 'ever', 'much', 'many'])
-      return words.filter((w) => !stopwords.has(w.toLowerCase())).slice(0, 4).join(' ')
-    })()
+    // Use the same focused keywords for voice search (X + Reddit only)
+    const voiceSearchTerms = searchKeywords
 
     let voicesCount = 0
     const allSavedVoices: NewVoice[] = []
@@ -700,14 +703,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const allRawVoices: RawVoice[] = []
       const seen = new Set<string>()
 
-      const [xResults, redditResults, bskyResults, tiktokResults] = await Promise.allSettled([
+      const [xResults, redditResults] = await Promise.allSettled([
         searchTweets(voiceSearchTerms, 50),
         searchReddit(voiceSearchTerms, 30),
-        searchBluesky(voiceSearchTerms, 15),
-        flags.sociavault ? searchTikTok(voiceSearchTerms, 15) : Promise.resolve([]),
       ])
 
-      console.log(`[voices] search="${voiceSearchTerms}" x=${xResults.status === 'fulfilled' ? xResults.value.length : 'FAIL'} reddit=${redditResults.status === 'fulfilled' ? redditResults.value.length : 'FAIL'} bsky=${bskyResults.status === 'fulfilled' ? bskyResults.value.length : 'FAIL'} tiktok=${tiktokResults.status === 'fulfilled' ? tiktokResults.value.length : 'FAIL'}`)
+      console.log(`[voices] search="${voiceSearchTerms}" x=${xResults.status === 'fulfilled' ? xResults.value.length : 'FAIL:' + (xResults.status === 'rejected' ? xResults.reason : '')} reddit=${redditResults.status === 'fulfilled' ? redditResults.value.length : 'FAIL:' + (redditResults.status === 'rejected' ? redditResults.reason : '')}`)
 
       // X tweets
       if (xResults.status === 'fulfilled') {
@@ -732,7 +733,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       // Reddit posts
       if (redditResults.status === 'fulfilled') {
         for (const p of redditResults.value) {
-          const content = p.selftext || p.title
+          const content = p.selftext && p.selftext.length > 30 ? p.selftext : p.title
           const key = content.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
           if (seen.has(key)) continue
           seen.add(key)
@@ -746,49 +747,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             external_id: `reddit_${p.id}`,
             external_url: p.permalink,
             posted_at: new Date(p.created_utc * 1000).toISOString(),
-          })
-        }
-      }
-
-      // Bluesky posts
-      if (bskyResults.status === 'fulfilled') {
-        for (const b of bskyResults.value) {
-          const key = b.text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
-          if (seen.has(key)) continue
-          seen.add(key)
-          const rkey = b.uri.split('/').pop() ?? ''
-          const handle = b.author_handle.replace('@', '')
-          allRawVoices.push({
-            platform: 'bluesky',
-            text: b.text,
-            author_name: b.author_name,
-            author_handle: b.author_handle,
-            author_avatar: b.author_avatar,
-            engagement: b.engagement,
-            external_id: `bsky_${b.cid}`,
-            external_url: `https://bsky.app/profile/${handle}/post/${rkey}`,
-            posted_at: b.created_at,
-          })
-        }
-      }
-
-      // TikTok (via SociaVault)
-      if (tiktokResults.status === 'fulfilled') {
-        for (const t of tiktokResults.value) {
-          if (!t.text || t.text.length < 10) continue
-          const key = t.text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
-          if (seen.has(key)) continue
-          seen.add(key)
-          allRawVoices.push({
-            platform: 'tiktok',
-            text: t.text,
-            author_name: t.author_name,
-            author_handle: t.author_handle,
-            author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(t.author_name)}&background=000&color=fff`,
-            engagement: t.engagement,
-            external_id: `tiktok_${t.id}`,
-            external_url: t.url,
-            posted_at: t.created_at,
           })
         }
       }
@@ -842,32 +800,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addTrendPoints(sentimentTrends)
     }
 
-    // Pro feature: auto-submit YouTube audio for sentiment analysis (fire-and-forget)
-    let audioSubmitted = 0
-    if (isAssemblyAiEnabled() && flags.sociavault) {
-      try {
-        const videos = await searchYouTube(finalQuestion, 3)
-        const webhookBase = process.env.NEXT_PUBLIC_APP_URL || process.env.VERCEL_URL
-          ? `https://${process.env.VERCEL_URL}`
-          : 'http://localhost:3000'
-        const webhookUrl = `${webhookBase}/api/webhooks/assemblyai`
-
-        for (const video of videos) {
-          const tid = await submitTranscript(video.url, webhookUrl)
-          if (tid) {
-            await insertAudioSentiment({
-              poll_id: pollId,
-              transcript_id: tid,
-              source_url: video.url,
-              source_title: video.title,
-              platform: 'youtube',
-            })
-            audioSubmitted++
-          }
-        }
-      } catch { /* audio is non-critical */ }
-    }
-
     return NextResponse.json({
       success: true,
       poll: {
@@ -878,7 +810,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         sources_count: sourcesToSave.length,
         voices_count: voicesCount,
         trend_points: sentimentTrends.length,
-        audio_jobs: audioSubmitted,
         summary,
         created_at: createdAt,
         low_voice_warning: voicesCount < 3,
