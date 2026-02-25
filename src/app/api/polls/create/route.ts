@@ -721,18 +721,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         searchReddit(voiceSearchTerms, 20),
       ])
 
-      const adPosts = adResults.status === 'fulfilled' ? adResults.value : []
+      const ad = adResults.status === 'fulfilled' ? adResults.value : { twitter: [], reddit: [], forums: [] }
       const redditPosts = redditFallback.status === 'fulfilled' ? redditFallback.value : []
-      const adTwitter = adPosts.filter((p) => p.source?.toLowerCase() === 'twitter' || p.source?.toLowerCase() === 'x')
-      const adReddit = adPosts.filter((p) => p.source?.toLowerCase() === 'reddit')
-      const adForums = adPosts.filter((p) => p.source?.toLowerCase() !== 'twitter' && p.source?.toLowerCase() !== 'x' && p.source?.toLowerCase() !== 'reddit')
 
-      console.log(`[voices] search="${voiceSearchTerms}" ad_twitter=${adTwitter.length} ad_reddit=${adReddit.length} ad_forums=${adForums.length} reddit_fallback=${redditPosts.length}`)
+      console.log(`[voices] search="${voiceSearchTerms}" ad_twitter=${ad.twitter.length} ad_reddit=${ad.reddit.length} ad_forums=${ad.forums.length} reddit_fallback=${redditPosts.length}`)
+
+      function clip(text: string, max = 280): string {
+        return text.length > max ? text.slice(0, max) + '…' : text
+      }
 
       // API Direct — Twitter posts
-      for (const p of adTwitter) {
-        const text = p.snippet || p.title
-        if (!text || text.length < 25) continue
+      for (const p of ad.twitter) {
+        const text = clip(p.snippet || p.title || '')
+        if (text.length < 25) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -750,9 +751,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       }
 
       // API Direct — Reddit posts
-      for (const p of adReddit) {
-        const text = p.snippet || p.title
-        if (!text || text.length < 20) continue
+      for (const p of ad.reddit) {
+        const text = clip(p.snippet || p.title || '')
+        if (text.length < 20) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -769,18 +770,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         })
       }
 
-      // API Direct — Forum posts (LinkedIn, StackOverflow, forums, etc.)
-      for (const p of adForums) {
-        const text = p.snippet || p.title
-        if (!text || text.length < 20) continue
+      // API Direct — Forum posts
+      for (const p of ad.forums) {
+        const text = clip(p.snippet || p.title || '')
+        if (text.length < 20) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
-        const platformName = (p.source || 'forum').toLowerCase()
+        const srcName = (p.source || p.domain || 'forum').toLowerCase()
         allRawVoices.push({
-          platform: platformName.includes('linkedin') ? 'linkedin' : 'forum',
+          platform: srcName.includes('linkedin') ? 'linkedin' : 'forum',
           text,
-          author_name: p.author || 'Anonymous',
+          author_name: p.author || p.title?.slice(0, 20) || 'Anonymous',
           author_handle: p.author || 'anonymous',
           author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author || 'F')}&background=0A66C2&color=fff`,
           engagement: (p.likes ?? 0) + (p.comments ?? 0),
@@ -792,7 +793,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
       // Reddit public JSON fallback (supplements API Direct)
       for (const p of redditPosts) {
-        const content = p.selftext && p.selftext.length > 30 ? p.selftext : p.title
+        const raw = p.selftext && p.selftext.length > 30 ? p.selftext : p.title
+        const content = clip(raw)
         const key = content.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)

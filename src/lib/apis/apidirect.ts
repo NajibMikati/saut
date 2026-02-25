@@ -90,15 +90,21 @@ export async function searchForums(query: string, maxResults = 15): Promise<ApiD
   return posts.slice(0, maxResults)
 }
 
+export interface PlatformResults {
+  twitter: ApiDirectPost[]
+  reddit: ApiDirectPost[]
+  forums: ApiDirectPost[]
+}
+
 /**
- * Unified multi-platform search: hits Twitter + Reddit + Forums in parallel.
- * Returns posts tagged with their platform.
+ * Multi-platform search: hits Twitter + Reddit + Forums in parallel.
+ * Returns results separated by platform so callers can tag them correctly.
  */
 export async function searchAllPlatforms(
   query: string,
   limits: Partial<Record<Platform, number>> = {},
-): Promise<ApiDirectPost[]> {
-  if (!API_KEY) return []
+): Promise<PlatformResults> {
+  if (!API_KEY) return { twitter: [], reddit: [], forums: [] }
 
   const twitterLimit = limits.twitter ?? 25
   const redditLimit = limits.reddit ?? 20
@@ -110,14 +116,15 @@ export async function searchAllPlatforms(
     searchForums(query, forumLimit),
   ])
 
-  const all: ApiDirectPost[] = []
-  if (twitter.status === 'fulfilled') all.push(...twitter.value)
-  if (reddit.status === 'fulfilled') all.push(...reddit.value)
-  if (forums.status === 'fulfilled') all.push(...forums.value)
+  const result: PlatformResults = {
+    twitter: twitter.status === 'fulfilled' ? twitter.value : [],
+    reddit: reddit.status === 'fulfilled' ? reddit.value : [],
+    forums: forums.status === 'fulfilled' ? forums.value : [],
+  }
 
-  console.log(`[apidirect] query="${query}" twitter=${twitter.status === 'fulfilled' ? twitter.value.length : 'FAIL'} reddit=${reddit.status === 'fulfilled' ? reddit.value.length : 'FAIL'} forums=${forums.status === 'fulfilled' ? forums.value.length : 'FAIL'}`)
+  console.log(`[apidirect] query="${query}" twitter=${result.twitter.length} reddit=${result.reddit.length} forums=${result.forums.length}`)
 
-  return all
+  return result
 }
 
 export function isEnabled(): boolean {

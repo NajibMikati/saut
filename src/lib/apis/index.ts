@@ -21,7 +21,7 @@ export { searchUnsplashImage } from './unsplash'
 export { searchPexelsImage } from './pexels'
 
 export { searchAllPlatforms, searchTwitter, searchRedditAD, searchLinkedIn, searchForums, isEnabled as isApiDirectEnabled } from './apidirect'
-export type { ApiDirectPost } from './apidirect'
+export type { ApiDirectPost, PlatformResults } from './apidirect'
 
 export { getCountryByCode, getCountryByName, extractCountries } from './restcountries'
 export type { CountryInfo } from './restcountries'
