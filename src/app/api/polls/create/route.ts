@@ -4,14 +4,6 @@ import OpenAI from 'openai'
 import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
 import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions } from '@/lib/poll-store'
 
-let creationLock: Promise<void> = Promise.resolve()
-
-function withLock<T>(fn: () => Promise<T>): Promise<T> {
-  const previous = creationLock
-  let resolve: () => void
-  creationLock = new Promise<void>((r) => { resolve = r })
-  return previous.then(fn).finally(() => resolve!())
-}
 import type { NewPollSource, NewVoice } from '@/lib/poll-store'
 import { searchTweets } from '@/lib/x-api'
 import { searchReddit } from '@/lib/reddit-api'
@@ -390,7 +382,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
-  return withLock(async () => {
   try {
     const fields = await parseBody(req)
 
@@ -453,9 +444,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       if (parsedOptions.length < 2) parsedOptions = ['Yes', 'No', 'Unsure']
     }
 
-    // Final server-side dedup guard (catches non-AI paths too)
+    // Final server-side dedup guard — re-fetch FRESH from DB to catch concurrent creations
     if (finalQuestion) {
-      const finalCheck = checkDuplicate(finalQuestion, existingTopics)
+      const freshTopics = await getAllQuestions()
+      const finalCheck = checkDuplicate(finalQuestion, freshTopics)
       if (finalCheck.isDuplicate) {
         return NextResponse.json({
           success: false,
@@ -493,50 +485,32 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       pollOptions[0]!.percentage += 100 - pctSum
     }
 
-    // Pick an image — avoid reusing images already in other polls
+    // Pick an image — always use Unsplash/Pexels for quality; article thumbnails are unreliable
     let bestImageUrl: string | undefined
-    const existingImages = new Set(
-      (await getAllQuestions()).length > 0
-        ? await (async () => {
-            const supabase = (await import('@/lib/supabase/server')).createServiceClient()
-            const { data } = await supabase.from('polls').select('image_url').not('image_url', 'is', null)
-            return (data ?? []).map((r: { image_url: string }) => r.image_url)
-          })()
-        : []
-    )
 
-    for (const a of articles) {
-      if (a.image_url && !existingImages.has(a.image_url)) {
-        bestImageUrl = a.image_url
-        break
-      }
-    }
-
-    if (!bestImageUrl) bestImageUrl = fields.image_url
-
-    if (!bestImageUrl && finalQuestion) {
-      const [pexelsResult, unsplashResult] = await Promise.allSettled([
-        searchPexelsImage(finalQuestion),
+    if (finalQuestion) {
+      const [unsplashResult, pexelsResult] = await Promise.allSettled([
         searchUnsplashImage(finalQuestion),
+        searchPexelsImage(finalQuestion),
       ])
-      if (pexelsResult.status === 'fulfilled' && pexelsResult.value) {
-        bestImageUrl = pexelsResult.value
-      } else if (unsplashResult.status === 'fulfilled' && unsplashResult.value) {
+      if (unsplashResult.status === 'fulfilled' && unsplashResult.value) {
         bestImageUrl = unsplashResult.value
+      } else if (pexelsResult.status === 'fulfilled' && pexelsResult.value) {
+        bestImageUrl = pexelsResult.value
       }
     }
 
+    const CATEGORY_FALLBACKS: Record<string, string> = {
+      Politics: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=1200&h=600&fit=crop&q=80',
+      Sports: 'https://images.unsplash.com/photo-1461896836934-bd45ba8c10c7?w=1200&h=600&fit=crop&q=80',
+      Tech: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=600&fit=crop&q=80',
+      Culture: 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=1200&h=600&fit=crop&q=80',
+      Economics: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1200&h=600&fit=crop&q=80',
+      Climate: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&h=600&fit=crop&q=80',
+      Companies: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1200&h=600&fit=crop&q=80',
+      Trending: 'https://images.unsplash.com/photo-1504711434969-e33886168d5c?w=1200&h=600&fit=crop&q=80',
+    }
     if (!bestImageUrl) {
-      const CATEGORY_FALLBACKS: Record<string, string> = {
-        Politics: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=1200&h=600&fit=crop&q=80',
-        Sports: 'https://images.unsplash.com/photo-1461896836934-bd45ba8c10c7?w=1200&h=600&fit=crop&q=80',
-        Tech: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=600&fit=crop&q=80',
-        Culture: 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=1200&h=600&fit=crop&q=80',
-        Economics: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1200&h=600&fit=crop&q=80',
-        Climate: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&h=600&fit=crop&q=80',
-        Companies: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1200&h=600&fit=crop&q=80',
-        Trending: 'https://images.unsplash.com/photo-1504711434969-e33886168d5c?w=1200&h=600&fit=crop&q=80',
-      }
       bestImageUrl = CATEGORY_FALLBACKS[category] ?? CATEGORY_FALLBACKS.Trending
     }
 
@@ -905,5 +879,4 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const message = err instanceof Error ? err.message : 'Invalid request'
     return NextResponse.json({ success: false, error: message }, { status: 400 })
   }
-  })
 }

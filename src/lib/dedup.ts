@@ -47,10 +47,10 @@ function jaccardScore(a: Set<string>, b: Set<string>): number {
 
 function containsCore(incoming: string[], existing: string[]): boolean {
   if (incoming.length < 2 || existing.length < 2) return false
-  const coreIncoming = incoming.slice(0, 5)
+  const coreIncoming = incoming.slice(0, 6)
   const existSet = new Set(existing)
   const matched = coreIncoming.filter((w) => existSet.has(w)).length
-  return matched >= Math.min(2, coreIncoming.length)
+  return matched >= 2
 }
 
 export interface DedupResult {
@@ -78,7 +78,7 @@ export function checkDuplicate(question: string, existingQuestions: string[]): D
       bestScore = score
       matchedQuestion = q
     }
-    if (score >= 0.4) {
+    if (score >= 0.3) {
       return { isDuplicate: true, score: Math.round(bestScore * 100) / 100, matchedQuestion: q }
     }
   }
