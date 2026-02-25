@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { searchAllPlatforms } from '@/lib/apis/apidirect'
-import { searchGoogleNewsRss } from '@/lib/rss-news'
+import { searchGoogleNewsRss, GNEWS_REGIONS } from '@/lib/rss-news'
 import { searchNewsData } from '@/lib/apis/newsdata'
 import { getAllQuestions } from '@/lib/poll-store'
 import OpenAI from 'openai'
@@ -78,42 +78,62 @@ interface ResultEntry {
 }
 
 /**
- * Pull headlines from news APIs, then use GPT to extract the actual
- * debatable topics people care about (not source names or filler).
+ * Pull headlines from news APIs across multiple world regions,
+ * then use GPT to extract geographically diverse debatable topics.
  */
 async function discoverTrendingTopics(): Promise<string[]> {
-  const headlines: string[] = []
+  const regionHeadlines: { region: string; title: string }[] = []
 
-  const [rssResult, newsdataResult] = await Promise.allSettled([
-    searchGoogleNewsRss('breaking news today', 25),
-    searchNewsData('top', 25),
-  ])
+  const regionCalls = [
+    { region: 'US', query: 'breaking news today', gnews: GNEWS_REGIONS.US! },
+    { region: 'UK/Europe', query: 'breaking news today', gnews: GNEWS_REGIONS.GB! },
+    { region: 'Middle East', query: 'breaking news today', gnews: GNEWS_REGIONS.AE! },
+    { region: 'Asia', query: 'breaking news today', gnews: GNEWS_REGIONS.IN! },
+    { region: 'Africa', query: 'breaking news today', gnews: GNEWS_REGIONS.NG! },
+  ]
 
-  if (rssResult.status === 'fulfilled') {
-    for (const a of rssResult.value) headlines.push(a.title)
-  }
-  if (newsdataResult.status === 'fulfilled') {
-    for (const a of newsdataResult.value) headlines.push(a.title)
-  }
+  const rssPromises = regionCalls.map((r) =>
+    searchGoogleNewsRss(r.query, 12, r.gnews)
+      .then((articles) => articles.map((a) => ({ region: r.region, title: a.title })))
+      .catch(() => [] as { region: string; title: string }[]),
+  )
 
-  if (headlines.length === 0) return []
+  const newsdataPromise = searchNewsData('top', 20)
+    .then((articles) => articles.map((a) => ({ region: 'Global', title: a.title })))
+    .catch(() => [] as { region: string; title: string }[])
 
-  console.log(`[trending-check] fetched ${headlines.length} headlines`)
+  const results = await Promise.all([...rssPromises, newsdataPromise])
+  for (const batch of results) regionHeadlines.push(...batch)
 
-  const prompt = `You are extracting trending debate topics from today's headlines for a social polling platform.
+  if (regionHeadlines.length === 0) return []
 
-Headlines:
-${headlines.slice(0, 30).map((h, i) => `${i + 1}. ${h}`).join('\n')}
+  const regionCounts = regionHeadlines.reduce((acc, h) => {
+    acc[h.region] = (acc[h.region] ?? 0) + 1
+    return acc
+  }, {} as Record<string, number>)
+  console.log(`[trending-check] fetched ${regionHeadlines.length} headlines:`, regionCounts)
 
-Extract 6-8 specific, debatable topics that people would have strong opinions about. Each topic should be a short phrase (2-5 words) describing the SUBJECT, not the source.
+  const headlineList = regionHeadlines
+    .slice(0, 50)
+    .map((h, i) => `${i + 1}. [${h.region}] ${h.title}`)
+    .join('\n')
 
-Rules:
+  const prompt = `You are the topic editor for Saut, a global social polling platform. Extract trending debate topics from today's headlines across world regions.
+
+Headlines (with region tags):
+${headlineList}
+
+Extract exactly 8 specific, debatable topics that people would have strong opinions about.
+
+CRITICAL RULES:
+- GEOGRAPHIC DIVERSITY IS MANDATORY: at most 3 topics from the US. Include at least 2 topics from Europe, Middle East, Asia, or Africa.
+- Each topic should be a short phrase (2-5 words) describing the SUBJECT
 - Focus on specific events, policies, people, or controversies
-- NEVER include news outlet names (CNN, NBC, Reuters, BBC, etc.)
+- NEVER include news outlet names (CNN, NBC, Reuters, BBC, Al Jazeera, etc.)
 - NEVER include generic words like "News", "Update", "Report"
-- Prefer topics that are polarizing or opinion-worthy
+- Prefer topics that are polarizing or opinion-worthy globally
 - Use the actual names of people, companies, policies, or events
-- Good: "Trump tariffs China", "AI deepfake regulation", "NBA trade deadline"
+- Good: "Trump tariffs China", "EU AI regulation", "India cricket selection", "Gaza ceasefire talks", "Nigeria fuel subsidy"
 - Bad: "CNN", "Breaking News", "Athletic", "report says"
 
 Respond with ONLY a JSON array of strings, no markdown:
@@ -123,8 +143,8 @@ Respond with ONLY a JSON array of strings, no markdown:
     const response = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
-      temperature: 0.5,
-      max_tokens: 300,
+      temperature: 0.6,
+      max_tokens: 400,
     })
 
     const text = response.choices[0]?.message?.content?.trim() ?? '[]'
@@ -135,7 +155,7 @@ Respond with ONLY a JSON array of strings, no markdown:
     return topics.filter((t) => typeof t === 'string' && t.length > 2)
   } catch (err) {
     console.error('[trending-check] GPT extraction failed:', err)
-    return fallbackExtraction(headlines)
+    return fallbackExtraction(regionHeadlines.map((h) => h.title))
   }
 }
 
@@ -248,6 +268,7 @@ async function checkAndCreate(
       },
       body: JSON.stringify({
         question: keyword,
+        topic_anchor: keyword,
         articles: JSON.stringify(articles),
       }),
     })

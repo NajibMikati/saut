@@ -23,17 +23,41 @@ function extractSearchKeywords(topic: string): string {
     .join(' ')
 }
 
+export interface GNewsRegion {
+  gl: string
+  hl: string
+  ceid: string
+  label: string
+}
+
+export const GNEWS_REGIONS: Record<string, GNewsRegion> = {
+  US:     { gl: 'US', hl: 'en', ceid: 'US:en', label: 'United States' },
+  GB:     { gl: 'GB', hl: 'en', ceid: 'GB:en', label: 'United Kingdom' },
+  IN:     { gl: 'IN', hl: 'en', ceid: 'IN:en', label: 'India' },
+  AE:     { gl: 'AE', hl: 'en', ceid: 'AE:en', label: 'Middle East' },
+  AU:     { gl: 'AU', hl: 'en', ceid: 'AU:en', label: 'Australia' },
+  SG:     { gl: 'SG', hl: 'en', ceid: 'SG:en', label: 'Southeast Asia' },
+  NG:     { gl: 'NG', hl: 'en', ceid: 'NG:en', label: 'Africa' },
+  WORLD:  { gl: 'US', hl: 'en', ceid: 'US:en', label: 'World' },
+}
+
 /**
  * Fetch news articles via Google News RSS for a given topic.
  * No API key needed — completely free.
  * Only returns articles from the last 30 days.
+ * Accepts an optional region to pull headlines from different geographies.
  */
-export async function searchGoogleNewsRss(topic: string, maxResults = 10): Promise<RssArticle[]> {
+export async function searchGoogleNewsRss(
+  topic: string,
+  maxResults = 10,
+  region?: GNewsRegion,
+): Promise<RssArticle[]> {
   const keywords = extractSearchKeywords(topic)
   if (!keywords) return []
 
+  const r = region ?? GNEWS_REGIONS.US!
   const q = encodeURIComponent(keywords + ' when:30d')
-  const url = `https://news.google.com/rss/search?q=${q}&hl=en&gl=US&ceid=US:en`
+  const url = `https://news.google.com/rss/search?q=${q}&hl=${r.hl}&gl=${r.gl}&ceid=${r.ceid}`
 
   const res = await fetch(url, {
     headers: { 'User-Agent': 'Saut/1.0 (news aggregator)' },
@@ -50,9 +74,7 @@ export async function searchGoogleNewsRss(topic: string, maxResults = 10): Promi
 
   return articles
     .filter((a) => {
-      // Must be recent
       if (new Date(a.published_at).getTime() < thirtyDaysAgo) return false
-      // Must share at least one keyword with the topic
       const titleWords = a.title.toLowerCase().split(/[\s\-–—/]+/)
       return titleWords.some((w) => keywordSet.has(w))
     })

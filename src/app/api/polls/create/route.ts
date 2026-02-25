@@ -64,7 +64,11 @@ interface ArticleInput {
   description?: string
 }
 
-async function transformToPoll(articles: ArticleInput[], existingTopics: string[] = []): Promise<AiPollData> {
+async function transformToPoll(
+  articles: ArticleInput[],
+  existingTopics: string[] = [],
+  topicAnchor?: string,
+): Promise<AiPollData> {
   const articleList = articles
     .map((a, i) => `${i + 1}. "${a.headline}"${a.description ? ` — ${a.description}` : ''}`)
     .join('\n')
@@ -73,22 +77,28 @@ async function transformToPoll(articles: ArticleInput[], existingTopics: string[
     ? `\n\nALREADY EXISTING POLLS (DO NOT recreate these or anything similar — find a FRESH angle):\n${existingTopics.map((t) => `- "${t}"`).join('\n')}\n`
     : ''
 
-  const prompt = `You are the senior poll editor at Saut, a social opinion platform. Create a sharp, debate-worthy poll from these articles.
+  const anchorBlock = topicAnchor
+    ? `\nORIGINAL TOPIC: "${topicAnchor}"\nThe poll MUST be about this specific topic. Do NOT create a poll about a different subject even if some articles mention other things.\n`
+    : ''
 
+  const prompt = `You are the senior poll editor at Saut, a global social opinion platform. Create a sharp, debate-worthy poll from these articles.
+${anchorBlock}
 QUESTION RULES:
 - Must be an opinion question people disagree on — NOT a yes/no fact check or prediction
-- Be SPECIFIC: reference the actual person, company, policy, or event from the articles
-- BAD: "Should tech companies be regulated?" GOOD: "Has the EU's AI Act gone too far?"
-- BAD: "Is AI dangerous?" GOOD: "Should OpenAI be forced to open-source GPT-5?"
-- Keep under 80 characters. Start with "Should", "Is", "Has", "Do you think", "Are", "Was"
+- Be SPECIFIC: reference the actual person, company, policy, or event
+- The question MUST be NEUTRAL and non-leading. Do NOT embed a bias or assume guilt/failure.
+- BAD (leading): "Should Trump be investigated for X?" or "Has Biden mishandled Y?"
+- GOOD (neutral): "Will Trump's tariffs help or hurt the US economy?" or "Is the government shutdown justified?"
+- BAD (leading): "Should X be punished?" GOOD (neutral): "Is X's approach the right one?"
+- Frame questions so both sides feel their view is represented fairly
+- Keep under 80 characters. Start with "Should", "Is", "Has", "Do you think", "Are", "Was", "Will"
 
 OPTION RULES:
 - Exactly 3 options, max 6 words each
 - Must be distinct stances people actually hold (not just Yes/No/Maybe)
-- Include at least one provocative or contrarian take
+- Options should represent genuinely different positions, not loaded vs neutral
 
 CATEGORY: Pick the single best fit from: Politics, Sports, Tech, Culture, Economics, Climate, Companies
-- Distribute broadly — don't default to Tech for every tech-adjacent story
 
 SUMMARY: Write 2-3 sentences about WHY people are divided on this. Vary your style:
 - Sometimes lead with a bold claim, sometimes with a question, sometimes with a stat or quote
@@ -400,6 +410,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const fields = await parseBody(req)
 
     const question = fields.question
+    const topicAnchor = fields.topic_anchor
     const articles = parseArticles(fields.articles).filter((a) => !isBlockedSource(a.url))
     const hasSingleSource = !!(fields.source_headline || fields.source_url)
 
@@ -427,7 +438,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       while (attempts < maxAttempts && !generated) {
         attempts++
         try {
-          const aiData = await transformToPoll(aiInput, existingTopics)
+          const aiData = await transformToPoll(aiInput, existingTopics, topicAnchor)
           const dupCheck = checkDuplicate(aiData.question, existingTopics)
 
           if (dupCheck.isDuplicate) {
