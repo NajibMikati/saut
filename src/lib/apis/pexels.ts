@@ -30,16 +30,23 @@ function extractKeywords(topic: string): string {
     'does', 'has', 'have', 'been', 'will', 'can', 'would', 'could',
     'about', 'over', 'with', 'than', 'its', 'their', 'too', 'very',
     'how', 'what', 'held', 'used', 'prioritize', 'focus', 'embrace',
-    'regulate', 'accountable', 'strictly', 'think', 'you',
+    'regulate', 'accountable', 'strictly', 'think', 'you', 'far',
+    'gone', 'move', 'going', 'way', 'become', 'get', 'got', 'being',
+    'make', 'made', 'take', 'ever', 'need', 'like', 'much', 'many',
+    'officially', 'renamed', 'weakened', 'damaged', 'misjudged',
+    'banned', 'receive', 'funding', 'prioritized',
   ])
 
   const words = topic
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/['']/g, '')
+    .replace(/[^a-zA-Z0-9\s]/g, '')
     .split(/\s+/)
-    .filter((w) => w.length > 2 && !stopwords.has(w))
+    .filter((w) => w.length > 2 && !stopwords.has(w.toLowerCase()))
 
-  return words.slice(0, 3).join(' ')
+  const capitalized = words.filter((w) => w[0] === w[0]?.toUpperCase() && w[0] !== w[0]?.toLowerCase())
+  if (capitalized.length >= 2) return capitalized.slice(0, 3).join(' ')
+
+  return words.slice(0, 3).map((w) => w.toLowerCase()).join(' ')
 }
 
 /**

@@ -36,7 +36,9 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
   const filtered = useMemo(() =>
     polls.filter((p) => {
       const matchesSearch = p.topic.toLowerCase().includes(search.toLowerCase())
-      const matchesCategory = category === 'Trending' || p.category === (category as PollCategory)
+      const matchesCategory = category === 'Trending' || category === 'Live'
+        ? (category === 'Live' ? p.is_live : true)
+        : p.category === (category as PollCategory)
       return matchesSearch && matchesCategory
     }), [polls, search, category])
 
@@ -55,6 +57,15 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
     .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
     .slice(0, 5)
 
+  const searchTrending = useMemo(() =>
+    trending.map((t) => ({
+      id: t.poll.id,
+      topic: t.poll.topic,
+      percentage: t.percentage,
+      delta: t.delta,
+      thumbnail: t.poll.image_url ?? undefined,
+    })), [trending])
+
   return (
     <div className="bg-bg">
       <Navbar
@@ -63,6 +74,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
         search={search}
         onSearchChange={setSearch}
         liveCount={liveCount}
+        trendingPolls={searchTrending}
       />
 
       <div className="mx-auto max-w-[1200px] px-4 sm:px-6 pt-6 pb-16 overflow-hidden">

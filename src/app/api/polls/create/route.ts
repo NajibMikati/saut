@@ -701,7 +701,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       await addPollSources(pollId, sourcesToSave)
     }
 
-    // Gather voices from X, Reddit, and Bluesky in parallel
+    // Extract concise search terms for voice APIs (full headlines are too specific)
+    const voiceSearchTerms = (() => {
+      const words = finalQuestion
+        .replace(/["""''?!.,:;()\[\]]/g, '')
+        .split(/\s+/)
+        .filter((w) => w.length > 3)
+      const proper = words.filter((w) => w[0] === w[0]?.toUpperCase() && w[0] !== w[0]?.toLowerCase())
+      if (proper.length >= 2) return proper.slice(0, 4).join(' ')
+      const stopwords = new Set(['should', 'would', 'could', 'think', 'about', 'their', 'there', 'these', 'those', 'have', 'been', 'more', 'most', 'some', 'than', 'them', 'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from', 'that', 'does', 'gone', 'move', 'over', 'ever', 'much', 'many'])
+      return words.filter((w) => !stopwords.has(w.toLowerCase())).slice(0, 4).join(' ')
+    })()
+
     let voicesCount = 0
     const allSavedVoices: NewVoice[] = []
     try {
@@ -709,10 +720,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const seen = new Set<string>()
 
       const [xResults, redditResults, bskyResults, tiktokResults] = await Promise.allSettled([
-        searchTweets(finalQuestion, 50),
-        searchReddit(finalQuestion, 25),
-        searchBluesky(finalQuestion, 15),
-        flags.sociavault ? searchTikTok(finalQuestion, 15) : Promise.resolve([]),
+        searchTweets(voiceSearchTerms, 50),
+        searchReddit(voiceSearchTerms, 25),
+        searchBluesky(voiceSearchTerms, 15),
+        flags.sociavault ? searchTikTok(voiceSearchTerms, 15) : Promise.resolve([]),
       ])
 
       // X tweets

@@ -23,12 +23,21 @@ const CATEGORIES = [
   'Companies',
 ] as const
 
+interface TrendingPoll {
+  id: string
+  topic: string
+  percentage: number
+  delta: number
+  thumbnail?: string
+}
+
 interface NavbarProps {
   activeCategory: string
   onCategoryChange: (category: string) => void
   search: string
   onSearchChange: (value: string) => void
   liveCount?: number
+  trendingPolls?: TrendingPoll[]
 }
 
 export function Navbar({
@@ -37,6 +46,7 @@ export function Navbar({
   search,
   onSearchChange,
   liveCount,
+  trendingPolls,
 }: NavbarProps): React.ReactElement {
   return (
     <header className="sticky top-0 z-40 bg-bg/80 backdrop-blur-md">
@@ -48,23 +58,29 @@ export function Navbar({
           </Link>
 
           {liveCount !== undefined && liveCount > 0 && (
-            <Link
-              href="/?category=live"
-              className="hidden sm:flex items-center gap-1.5 text-sm font-medium text-text"
+            <button
+              onClick={() => onCategoryChange(activeCategory === 'Live' ? 'Trending' : 'Live')}
+              className={cn(
+                'hidden sm:flex items-center gap-1.5 text-sm font-medium transition-all cursor-pointer',
+                activeCategory === 'Live' ? 'text-blue-500' : 'text-text hover:text-blue-500'
+              )}
             >
-              <span
-                className="h-2 w-2 rounded-full animate-pulse"
-                style={{ backgroundColor: '#3B82F6' }}
-              />
+              <span className="relative flex h-2 w-2">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-blue-400 opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-blue-500" />
+              </span>
               DYNAMIC
-              <span className="rounded-full px-1.5 py-0.5 text-xs tabular-nums bg-badge text-muted">
+              <span className={cn(
+                'rounded-full px-1.5 py-0.5 text-xs tabular-nums transition-colors',
+                activeCategory === 'Live' ? 'bg-blue-500/10 text-blue-500' : 'bg-badge text-muted'
+              )}>
                 {liveCount}
               </span>
-            </Link>
+            </button>
           )}
         </div>
 
-        <SearchBar value={search} onChange={onSearchChange} />
+        <SearchBar value={search} onChange={onSearchChange} trendingPolls={trendingPolls} />
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <SignedOut>

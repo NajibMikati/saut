@@ -16,21 +16,11 @@ interface SearchBarProps {
   trendingPolls?: TrendingPoll[]
 }
 
-const MOCK_TRENDING: TrendingPoll[] = [
-  { id: 'poll-001', topic: 'Will Trump invoke emergency powers over the border in March?', percentage: 62, delta: 4 },
-  { id: 'poll-008', topic: 'Will the Fed cut interest rates before June 2026?', percentage: 63, delta: 3 },
-  { id: 'poll-003', topic: 'Who wins the NBA Championship 2026?', percentage: 28, delta: -2 },
-  { id: 'poll-005', topic: 'Will Apple release a foldable iPhone in 2026?', percentage: 58, delta: 2 },
-  { id: 'poll-006', topic: 'Will Elon Musk sell his stake in Tesla this year?', percentage: 72, delta: -1 },
-  { id: 'poll-007', topic: 'Will Kendrick Lamar headline Coachella 2027?', percentage: 55, delta: 2 },
-  { id: 'poll-004', topic: 'Will the USMNT qualify for the 2026 World Cup knockout stage?', percentage: 71, delta: 3 },
-]
-
 export function SearchBar({ value, onChange, trendingPolls }: SearchBarProps): React.ReactElement {
   const [focused, setFocused] = useState(false)
   const containerRef = useRef<HTMLDivElement>(null)
   const inputRef = useRef<HTMLInputElement>(null)
-  const trending = trendingPolls ?? MOCK_TRENDING
+  const trending = trendingPolls ?? []
 
   const handleClickOutside = useCallback((e: MouseEvent) => {
     if (containerRef.current && !containerRef.current.contains(e.target as Node)) {

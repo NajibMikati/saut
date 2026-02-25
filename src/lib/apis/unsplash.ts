@@ -23,23 +23,32 @@ interface UnsplashPhoto {
   }
 }
 
+const IMG_STOPWORDS = new Set([
+  'should', 'the', 'be', 'is', 'are', 'a', 'an', 'of', 'in', 'to',
+  'and', 'or', 'for', 'on', 'at', 'by', 'more', 'we', 'it', 'do',
+  'does', 'has', 'have', 'been', 'will', 'can', 'would', 'could',
+  'about', 'over', 'with', 'than', 'its', 'their', 'too', 'very',
+  'how', 'what', 'held', 'used', 'prioritize', 'focus', 'embrace',
+  'regulate', 'accountable', 'strictly', 'think', 'you', 'far',
+  'gone', 'too', 'yet', 'also', 'just', 'really', 'move', 'going',
+  'way', 'become', 'get', 'got', 'being', 'make', 'made', 'take',
+  'ever', 'enough', 'need', 'like', 'much', 'many', 'new', 'now',
+  'say', 'said', 'may', 'might', 'still', 'actually', 'already',
+  'officially', 'renamed', 'prioritized', 'weakened', 'damaged',
+  'misjudged', 'banned', 'receive', 'funding',
+])
+
 function extractKeywords(topic: string): string {
-  const stopwords = new Set([
-    'should', 'the', 'be', 'is', 'are', 'a', 'an', 'of', 'in', 'to',
-    'and', 'or', 'for', 'on', 'at', 'by', 'more', 'we', 'it', 'do',
-    'does', 'has', 'have', 'been', 'will', 'can', 'would', 'could',
-    'about', 'over', 'with', 'than', 'its', 'their', 'too', 'very',
-    'how', 'what', 'held', 'used', 'prioritize', 'focus', 'embrace',
-    'regulate', 'accountable', 'strictly',
-  ])
-
   const words = topic
-    .toLowerCase()
-    .replace(/[^a-z0-9\s]/g, '')
+    .replace(/['']/g, '')
+    .replace(/[^a-zA-Z0-9\s]/g, '')
     .split(/\s+/)
-    .filter((w) => w.length > 2 && !stopwords.has(w))
+    .filter((w) => w.length > 2 && !IMG_STOPWORDS.has(w.toLowerCase()))
 
-  return words.slice(0, 4).join(' ')
+  const capitalized = words.filter((w) => w[0] === w[0]?.toUpperCase() && w[0] !== w[0]?.toLowerCase())
+  if (capitalized.length >= 2) return capitalized.slice(0, 3).join(' ')
+
+  return words.slice(0, 3).map((w) => w.toLowerCase()).join(' ')
 }
 
 /**
