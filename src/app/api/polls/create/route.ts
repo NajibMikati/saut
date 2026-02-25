@@ -43,10 +43,7 @@ interface AiPollData {
   summary: string
 }
 
-interface AiStanceResult {
-  stance: string
-  credibility: string
-}
+// AiStanceResult is now AiStanceResultFull (defined below with `relevant` field)
 
 interface ArticleInput {
   headline: string
@@ -106,11 +103,17 @@ Respond ONLY with valid JSON, no markdown:
   return JSON.parse(cleaned) as AiPollData
 }
 
+interface AiStanceResultFull {
+  stance: string
+  credibility: string
+  relevant: boolean
+}
+
 async function classifyStances(
   articles: ArticleInput[],
   pollQuestion: string,
   options: string[],
-): Promise<AiStanceResult[]> {
+): Promise<AiStanceResultFull[]> {
   const articleList = articles
     .map((a, i) => `${i + 1}. "${a.headline}" (${a.source_name ?? 'Unknown'})`)
     .join('\n')
@@ -128,24 +131,25 @@ Articles:
 ${articleList}
 
 For each article, determine:
-1. "stance": use the EXACT poll option text the article most supports or implies. Even if the article appears balanced, pick the option its framing, headline tone, or quoted sources lean toward. Only use "Neutral" if the article is truly a dry factual report with zero editorial angle — this should be RARE (under 15% of articles).
-2. "credibility": one of "HIGH CREDIBILITY", "OPINION", or "BREAKING"
+1. "relevant": true if the article is actually about the poll topic. false if it's completely unrelated (different subject, different person, different event). Be strict — off-topic articles hurt quality.
+2. "stance": use the EXACT poll option text the article most supports or implies. Even if the article appears balanced, pick the option its framing, headline tone, or quoted sources lean toward. Only use "Neutral" if the article is truly a dry factual report with zero editorial angle — this should be RARE (under 15% of articles).
+3. "credibility": one of "HIGH CREDIBILITY", "OPINION", or "BREAKING"
 
 IMPORTANT: Use EXACT option text from above — not paraphrases or generic labels. Most journalism has an angle — find it.
 
 Respond ONLY with a valid JSON array (one object per article, same order), no markdown:
-[{"stance": "exact option text or Neutral", "credibility": "..."}, ...]`
+[{"relevant": true, "stance": "exact option text or Neutral", "credibility": "..."}, ...]`
 
   const response = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.3,
-    max_tokens: 500,
+    max_tokens: 800,
   })
 
   const text = response.choices[0]?.message?.content?.trim() ?? ''
   const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-  return JSON.parse(cleaned) as AiStanceResult[]
+  return JSON.parse(cleaned) as AiStanceResultFull[]
 }
 
 interface VoiceClassification {
@@ -552,6 +556,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         for (let i = 0; i < articles.length; i++) {
           const a = articles[i]!
           const s = stances[i]
+          if (s && s.relevant === false) continue
           sourcesToSave.push({
             source_name: a.source_name ?? '',
             headline: a.headline,
@@ -639,13 +644,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       }
     }
 
-    // Classify all extra sources through AI in one batch
+    // Classify all extra sources through AI and filter out irrelevant ones
     if (extraSources.length > 0 && process.env.OPENAI_API_KEY) {
       try {
         const stances = await classifyStances(extraSources, finalQuestion, parsedOptions)
         for (let i = 0; i < extraSources.length; i++) {
           const r = extraSources[i]!
           const s = stances[i]
+          if (s && s.relevant === false) continue
           sourcesToSave.push({
             source_name: r.source_name ?? '',
             headline: r.headline,

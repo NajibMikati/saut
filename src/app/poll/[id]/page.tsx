@@ -101,15 +101,43 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
   if (sources.length === 0) {
     const dbSources = await getPollSources(id)
     if (dbSources.length > 0) {
-      sources = dbSources.map((s) => ({
-        name: s.source_name,
-        favicon: s.favicon ?? `https://www.google.com/s2/favicons?domain=source&sz=32`,
-        headline: s.headline,
-        url: s.url,
-        timeAgo: timeAgoFromDate(s.published_at ?? s.created_at),
-        credibility: (VALID_CREDIBILITIES.has(s.credibility) ? s.credibility : 'HIGH CREDIBILITY') as SourceCredibility,
-        stance: s.stance,
-      }))
+      sources = dbSources.map((s) => {
+        let favicon = s.favicon ?? ''
+        // Fix favicons that resolve to news.google.com (Google News RSS redirect)
+        if (favicon.includes('domain=news.google.com') || favicon.includes('domain=source')) {
+          const name = s.source_name.trim().toLowerCase()
+          const domainMap: Record<string, string> = {
+            'cnn': 'cnn.com', 'bbc': 'bbc.com', 'axios': 'axios.com',
+            'reuters': 'reuters.com', 'the hill': 'thehill.com',
+            'nbc news': 'nbcnews.com', 'abc news': 'abcnews.go.com',
+            'fox news': 'foxnews.com', 'cbs news': 'cbsnews.com',
+            'politico': 'politico.com', 'npr': 'npr.org',
+            'bloomberg': 'bloomberg.com', 'cnbc': 'cnbc.com',
+            'usa today': 'usatoday.com', 'sky news': 'news.sky.com',
+            'al jazeera': 'aljazeera.com', 'the guardian': 'theguardian.com',
+            'forbes': 'forbes.com', 'newsweek': 'newsweek.com',
+            'espn': 'espn.com', 'yahoo': 'news.yahoo.com',
+            'dailymail': 'dailymail.co.uk', 'daily mail': 'dailymail.co.uk',
+            'msnbc': 'msnbc.com', 'ap': 'apnews.com', 'ap news': 'apnews.com',
+          }
+          const mapped = domainMap[name]
+          if (mapped) {
+            favicon = `https://www.google.com/s2/favicons?domain=${mapped}&sz=32`
+          } else {
+            const cleaned = name.replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
+            if (cleaned.length > 2) favicon = `https://www.google.com/s2/favicons?domain=${cleaned}.com&sz=32`
+          }
+        }
+        return {
+          name: s.source_name,
+          favicon,
+          headline: s.headline,
+          url: s.url,
+          timeAgo: timeAgoFromDate(s.published_at ?? s.created_at),
+          credibility: (VALID_CREDIBILITIES.has(s.credibility) ? s.credibility : 'HIGH CREDIBILITY') as SourceCredibility,
+          stance: s.stance,
+        }
+      })
     }
   }
 

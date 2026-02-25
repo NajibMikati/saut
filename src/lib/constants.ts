@@ -13,10 +13,10 @@ export const TIER_HIERARCHY: Record<Tier, number> = {
 } as const
 
 export const POLL_COLORS = [
-  '#111111',
-  '#555555',
-  '#999999',
-  '#CCCCCC',
+  '#3B82F6',
+  '#6366F1',
+  '#F59E0B',
+  '#10B981',
 ] as const
 
 export const TIER_LIMITS: Record<Tier, TierLimits> = {

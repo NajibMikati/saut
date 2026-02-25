@@ -57,9 +57,7 @@ function extractKeywords(topic: string): string {
  */
 export async function searchUnsplashImage(topic: string): Promise<string | null> {
   const key = process.env.UNSPLASH_ACCESS_KEY
-  if (!key) {
-    return getUnsplashSourceUrl(topic)
-  }
+  if (!key) return null
 
   const query = extractKeywords(topic)
   if (!query) return null
@@ -71,26 +69,24 @@ export async function searchUnsplashImage(topic: string): Promise<string | null>
       signal: AbortSignal.timeout(8000),
     })
 
-    if (!res.ok) {
-      return getUnsplashSourceUrl(topic)
-    }
+    if (!res.ok) return null
 
     const data = await res.json() as { results?: UnsplashPhoto[] }
     const photos = data.results ?? []
 
-    if (photos.length === 0) return getUnsplashSourceUrl(topic)
+    if (photos.length === 0) return null
 
     const pick = photos[Math.floor(Math.random() * Math.min(photos.length, 3))]!
     return `${pick.urls.raw}&w=1200&h=600&fit=crop&q=80`
   } catch {
-    return getUnsplashSourceUrl(topic)
+    return null
   }
 }
 
 /**
- * Fallback: use Unsplash Source (no API key needed, less control).
+ * Fallback: return null so category fallback kicks in.
+ * Unsplash Source API is deprecated and no longer works.
  */
-function getUnsplashSourceUrl(topic: string): string {
-  const query = extractKeywords(topic)
-  return `https://images.unsplash.com/photo-random?w=1200&h=600&fit=crop&q=80&sig=${encodeURIComponent(query)}`
+function getUnsplashSourceUrl(_topic: string): null {
+  return null
 }

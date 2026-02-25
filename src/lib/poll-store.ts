@@ -230,13 +230,50 @@ export interface NewPollSource {
   published_at?: string
 }
 
+const SOURCE_DOMAIN_MAP: Record<string, string> = {
+  'cnn': 'cnn.com', 'bbc': 'bbc.com', 'axios': 'axios.com',
+  'reuters': 'reuters.com', 'ap': 'apnews.com', 'ap news': 'apnews.com',
+  'nbc': 'nbcnews.com', 'nbc news': 'nbcnews.com', 'abc': 'abcnews.go.com',
+  'abc news': 'abcnews.go.com', 'cbs': 'cbsnews.com', 'cbs news': 'cbsnews.com',
+  'fox': 'foxnews.com', 'fox news': 'foxnews.com', 'msnbc': 'msnbc.com',
+  'the hill': 'thehill.com', 'politico': 'politico.com',
+  'the washington post': 'washingtonpost.com', 'washington post': 'washingtonpost.com',
+  'the new york times': 'nytimes.com', 'new york times': 'nytimes.com', 'nyt': 'nytimes.com',
+  'the guardian': 'theguardian.com', 'guardian': 'theguardian.com',
+  'bloomberg': 'bloomberg.com', 'cnbc': 'cnbc.com', 'the verge': 'theverge.com',
+  'techcrunch': 'techcrunch.com', 'wired': 'wired.com', 'ars technica': 'arstechnica.com',
+  'espn': 'espn.com', 'yahoo': 'yahoo.com', 'yahoo news': 'news.yahoo.com',
+  'usa today': 'usatoday.com', 'dailymail': 'dailymail.co.uk', 'daily mail': 'dailymail.co.uk',
+  'sky news': 'news.sky.com', 'al jazeera': 'aljazeera.com',
+  'npr': 'npr.org', 'pbs': 'pbs.org', 'bbc news': 'bbc.com',
+  'the atlantic': 'theatlantic.com', 'the economist': 'economist.com',
+  'forbes': 'forbes.com', 'business insider': 'businessinsider.com',
+  'insider': 'businessinsider.com', 'vox': 'vox.com', 'vice': 'vice.com',
+  'time': 'time.com', 'newsweek': 'newsweek.com', 'the independent': 'independent.co.uk',
+}
+
+function resolveSourceDomain(url: string, sourceName: string): string {
+  let domain = 'source'
+  try { domain = new URL(url).hostname.replace('www.', '') } catch { /* ignore */ }
+
+  const isGoogleRedirect = domain.includes('google.com') || domain.includes('google.co.')
+  if (!isGoogleRedirect) return domain
+
+  const nameKey = sourceName.trim().toLowerCase()
+  if (SOURCE_DOMAIN_MAP[nameKey]) return SOURCE_DOMAIN_MAP[nameKey]!
+
+  const cleaned = nameKey.replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
+  if (cleaned.length > 2) return `${cleaned}.com`
+
+  return domain
+}
+
 export async function addPollSources(pollId: string, sources: NewPollSource[]): Promise<void> {
   if (sources.length === 0) return
   const supabase = createServiceClient()
 
   const rows = sources.map((s) => {
-    let domain = 'source'
-    try { domain = new URL(s.url).hostname.replace('www.', '') } catch { /* ignore */ }
+    const domain = resolveSourceDomain(s.url, s.source_name)
 
     return {
       poll_id: pollId,
