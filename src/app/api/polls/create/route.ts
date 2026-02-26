@@ -591,6 +591,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (fields.category && VALID_CATEGORIES.includes(fields.category as PollCategory)) {
       category = fields.category as PollCategory
+    } else if (fields.category_hint && VALID_CATEGORIES.includes(fields.category_hint as PollCategory)) {
+      category = fields.category_hint as PollCategory
     }
 
     if (parsedOptions.length > 4) parsedOptions = parsedOptions.slice(0, 4)
@@ -1115,12 +1117,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     const MIN_VOICES = 3
     const MIN_SOURCES = 2
-    if (voicesCount < MIN_VOICES && sourcesToSave.length < MIN_SOURCES) {
+    if (voicesCount < MIN_VOICES || sourcesToSave.length < MIN_SOURCES) {
       console.log(`[create] QUALITY GATE FAILED: ${voicesCount} voices, ${sourcesToSave.length} sources for "${finalQuestion.slice(0, 50)}" — DELETING POLL`)
       await deletePoll(pollId)
       return NextResponse.json({
         success: false,
-        error: `Quality gate: only ${voicesCount} voices and ${sourcesToSave.length} sources — insufficient data to publish`,
+        error: `Quality gate: ${voicesCount} voices and ${sourcesToSave.length} sources — need at least ${MIN_VOICES} voices AND ${MIN_SOURCES} sources`,
         quality: { voices: voicesCount, sources: sourcesToSave.length, min_voices: MIN_VOICES, min_sources: MIN_SOURCES },
       }, { status: 422 })
     }

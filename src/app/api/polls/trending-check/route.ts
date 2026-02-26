@@ -131,7 +131,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     console.log(`[trending-check] mode=${mode} launching ${selected.length} polls in parallel (concurrency=${CONCURRENCY})`)
 
     const results = await runWithConcurrency(
-      selected.map((item) => () => checkAndCreate(item.topic, existingTopics, req.url, item.region)),
+      selected.map((item) => () => checkAndCreate(item.topic, existingTopics, req.url, item.region, item.category)),
       CONCURRENCY,
     )
 
@@ -280,6 +280,7 @@ async function fetchTopHeadlines(
 interface TopicWithRegion {
   topic: string
   region: string
+  category?: string
 }
 
 async function discoverGlobalTopics(existingTopics: string[] = []): Promise<TopicWithRegion[]> {
@@ -325,34 +326,46 @@ ${existingBlock}
 Headlines (with region tags):
 ${headlineList}
 
-Extract exactly 12 specific, debate-worthy topics. For EACH topic, specify which region it belongs to.
+Extract exactly 12 specific, debate-worthy topics. For EACH topic, specify the region AND the category.
 
-MANDATORY REGIONAL QUOTAS (this is the most important rule):
+MANDATORY CATEGORY DIVERSITY (most important rule — enforce strictly):
+You MUST include topics from at least 4 different categories. Use these categories:
+- Politics (max 4 topics — do NOT make everything politics)
+- Economics (at least 1: trade, inflation, central banks, markets, GDP, tariffs, debt)
+- Tech (at least 1: AI regulation, social media bans, cybersecurity, data privacy, space)
+- Companies (at least 1: corporate scandals, CEOs, mergers, layoffs, antitrust)
+- Sports (at least 1: doping, hosting bids, athlete controversies, league rules, transfers)
+- Climate (at least 1: emissions targets, natural disasters, energy policy, EVs, COP)
+- Culture (at least 1: education policy, religion, social movements, media censorship, immigration culture clash)
+If a headline doesn't obviously fit a non-political category, REFRAME it. For example:
+- "US tariffs on China" → Economics (not Politics)
+- "EU regulates AI" → Tech (not Politics)
+- "FIFA World Cup host bid" → Sports
+- "Apple antitrust ruling" → Companies
+- "Student loan crisis" → Economics
+- "TikTok ban debate" → Tech
+
+MANDATORY REGIONAL QUOTAS:
 - North America: exactly 2 topics
 - Europe: exactly 2 topics
 - Middle East: exactly 2 topics
 - Asia: exactly 2 topics
 - Africa: exactly 2 topics
 - South America OR Global: exactly 2 topics
-If a region's headlines are weak, still pick the best available topic from that region. NEVER exceed 2 topics for any single region.
-
-IMPORTANCE FILTER — only select topics that matter:
-- Each topic must affect MILLIONS of people, not a small niche
-- Prioritize: geopolitical conflict, elections, economic crises, major policy changes, corporate scandals, climate events, public health
-- REJECT celebrity gossip, local crime, sports scores, entertainment awards, product launches (unless massive global impact)
-- REJECT retrospective/anniversary articles ("one year ago", "looking back")
-- REJECT concluded events — the topic must be an OPEN question people can still debate
+If a region's headlines are weak, still pick the best available. NEVER exceed 2 per region.
 
 TOPIC QUALITY:
-- EVERY TOPIC MUST BE ABOUT A DIFFERENT SUBJECT — no two about the same person, company, or event
+- EVERY topic must be about a DIFFERENT subject — no two about the same person, country, company, or event
+- BAD: "Iran nuclear deal" + "Iran missile program" (same country, same theme — pick ONE)
 - Each topic MUST name a SPECIFIC entity: person, country, company, policy, or event
-- BAD (vague): "economic reform" GOOD: "Egypt pound devaluation impact"
+- BAD (vague): "economic reform" or "investigate causes of emigration" GOOD: "Egypt pound devaluation impact"
 - BAD (leading): "Should Trump be investigated?" GOOD (neutral): "Will Trump's tariffs help the US economy?"
-- NEVER include news outlet names (CNN, BBC, etc.)
-- NEVER include dollar amounts or generic words like "News", "Update"
+- REJECT retrospective/anniversary articles ("one year ago", "looking back")
+- REJECT concluded events — must be an OPEN question people can still debate
+- NEVER include news outlet names, dollar amounts, or generic words like "News", "Update"
 
 Respond ONLY with a JSON array of objects, no markdown:
-[{"topic": "...", "region": "North America"}, {"topic": "...", "region": "Europe"}, ...]`
+[{"topic": "...", "region": "North America", "category": "Economics"}, {"topic": "...", "region": "Europe", "category": "Tech"}, ...]`
 
   try {
     const response = await openai.chat.completions.create({
@@ -369,7 +382,13 @@ Respond ONLY with a JSON array of objects, no markdown:
     const structured: TopicWithRegion[] = parsed
       .map((item) => {
         if (typeof item === 'string') return { topic: item, region: 'Global' }
-        if (typeof item === 'object' && item.topic) return { topic: item.topic, region: item.region || 'Global' }
+        if (typeof item === 'object' && item.topic) {
+          return {
+            topic: item.topic,
+            region: item.region || 'Global',
+            category: (item as unknown as Record<string, string>).category || undefined,
+          }
+        }
         return null
       })
       .filter((t): t is TopicWithRegion => t !== null && t.topic.length > 2)
@@ -433,6 +452,7 @@ async function checkAndCreate(
   existingTopics: string[],
   baseUrl: string,
   region?: string,
+  categoryHint?: string,
 ): Promise<ResultEntry> {
   const ad = await searchAllPlatforms(keyword, { twitter: 15, reddit: 15, forums: 5 })
   const allPosts = [
@@ -496,6 +516,7 @@ async function checkAndCreate(
         question: keyword,
         topic_anchor: keyword,
         region: region || undefined,
+        category_hint: categoryHint || undefined,
         articles: JSON.stringify(articles),
       }),
     })
