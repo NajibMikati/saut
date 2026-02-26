@@ -54,15 +54,36 @@ const REGION_MAP: Record<string, RegionConfig> = {
   },
 }
 
+const CONCURRENCY = 3
+
+async function runWithConcurrency<T>(
+  tasks: (() => Promise<T>)[],
+  limit: number,
+): Promise<T[]> {
+  const results: T[] = []
+  let idx = 0
+
+  async function worker() {
+    while (idx < tasks.length) {
+      const i = idx++
+      results[i] = await tasks[i]!()
+    }
+  }
+
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, () => worker()))
+  return results
+}
+
 /**
  * n8n workflow endpoint: discover trending topics, check social buzz, create polls.
  *
- * Supports three modes:
- *   - region: Pass { "region": "europe" } to create 1-2 polls from that continent
- *   - manual: Pass { "keywords": [...] } to create polls from specific keywords
- *   - auto:   No params — pulls from all regions and picks 6-8 diverse topics
+ * Recommended: call with NO body (auto mode) -- one call creates 6-8 diverse polls
+ * from all regions in parallel. Much faster than calling per-region.
  *
- * Supported regions: north-america, europe, middle-east, asia, africa, south-america
+ * Modes:
+ *   - auto (default): One call, all regions, 6-8 polls created in parallel
+ *   - region: { "region": "europe" } for 1-2 polls from one continent
+ *   - manual: { "keywords": [...] } for specific keywords
  */
 export async function POST(req: NextRequest): Promise<NextResponse> {
   const secret = req.headers.get('x-make-secret')
@@ -76,7 +97,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const mode = region ? 'region' : body.mode ?? (body.keywords ? 'manual' : 'auto')
 
     let keywords: string[] = []
-    let maxPolls = 6
+    let maxPolls = 8
 
     if (mode === 'manual' && body.keywords) {
       keywords = Array.isArray(body.keywords) ? body.keywords : [body.keywords]
@@ -102,12 +123,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     const existingTopics = await getAllQuestions()
-    const results: ResultEntry[] = []
+    const selected = keywords.slice(0, maxPolls)
 
-    for (const keyword of keywords.slice(0, maxPolls)) {
-      const result = await checkAndCreate(keyword, existingTopics, req.url)
-      results.push(result)
-      if (result.pollCreated) existingTopics.push(result.pollQuestion ?? keyword)
+    console.log(`[trending-check] mode=${mode} launching ${selected.length} polls in parallel (concurrency=${CONCURRENCY})`)
+
+    const results = await runWithConcurrency(
+      selected.map((keyword) => () => checkAndCreate(keyword, existingTopics, req.url)),
+      CONCURRENCY,
+    )
+
+    for (const r of results) {
+      if (r.pollCreated) existingTopics.push(r.pollQuestion ?? r.keyword)
     }
 
     const created = results.filter((r) => r.pollCreated).length
