@@ -110,7 +110,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         }, { status: 400 })
       }
       const keywords = await discoverRegionTopics(config)
-      topicsWithRegion = keywords.map((k) => ({ topic: k, region: config.label }))
+      topicsWithRegion = keywords.map((k) => ({ topic: k, search_keywords: k.replace(/^(should|will|is|are|does|do|can|has|have)\s+/i, '').slice(0, 40), region: config.label }))
       maxPolls = body.count ?? 2
     } else {
       const existing = await getAllQuestions()
@@ -404,7 +404,7 @@ Respond ONLY with a JSON array, no markdown:
     return structured
   } catch (err) {
     console.error('[trending-check] GPT extraction failed:', err)
-    return fallbackExtraction(regionHeadlines.map((h) => h.title)).map((t) => ({ topic: t, region: 'Global' }))
+    return fallbackExtraction(regionHeadlines.map((h) => h.title)).map((t) => ({ topic: t, search_keywords: t.slice(0, 40), region: 'Global' }))
   }
 }
 
