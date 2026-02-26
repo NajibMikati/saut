@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useRef, useEffect, useCallback } from 'react'
 import Link from 'next/link'
 import {
   SignInButton,
@@ -38,6 +39,9 @@ interface NavbarProps {
   onSearchChange: (value: string) => void
   liveCount?: number
   trendingPolls?: TrendingPoll[]
+  regions?: string[]
+  activeRegion?: string
+  onRegionChange?: (region: string) => void
 }
 
 export function Navbar({
@@ -47,10 +51,29 @@ export function Navbar({
   onSearchChange,
   liveCount,
   trendingPolls,
+  regions,
+  activeRegion,
+  onRegionChange,
 }: NavbarProps): React.ReactElement {
+  const [filterOpen, setFilterOpen] = useState(false)
+  const filterRef = useRef<HTMLDivElement>(null)
+
+  const handleClickOutside = useCallback((e: MouseEvent) => {
+    if (filterRef.current && !filterRef.current.contains(e.target as Node)) {
+      setFilterOpen(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (filterOpen) document.addEventListener('mousedown', handleClickOutside)
+    return () => document.removeEventListener('mousedown', handleClickOutside)
+  }, [filterOpen, handleClickOutside])
+
+  const hasFilters = regions && regions.length > 1
+
   return (
     <header className="sticky top-0 z-40 bg-bg/80 backdrop-blur-md">
-      {/* Top bar — 64px */}
+      {/* Top bar */}
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-6">
         <div className="flex items-center gap-3 sm:gap-6 min-w-0">
           <Link href="/" className="shrink-0">
@@ -80,7 +103,59 @@ export function Navbar({
           )}
         </div>
 
-        <SearchBar value={search} onChange={onSearchChange} trendingPolls={trendingPolls} />
+        <div className="flex items-center gap-2">
+          <SearchBar value={search} onChange={onSearchChange} trendingPolls={trendingPolls} />
+
+          {/* Filter button */}
+          {hasFilters && (
+            <div ref={filterRef} className="relative hidden sm:block">
+              <button
+                onClick={() => setFilterOpen(!filterOpen)}
+                className={cn(
+                  'flex items-center gap-1.5 h-10 px-3 rounded-full border text-sm font-medium transition-colors cursor-pointer',
+                  filterOpen || (activeRegion && activeRegion !== 'All')
+                    ? 'border-text bg-text/5 text-text'
+                    : 'border-border text-muted hover:text-text hover:border-text/30'
+                )}
+              >
+                <FilterIcon />
+                <span className="hidden lg:inline">Filters</span>
+                {activeRegion && activeRegion !== 'All' && (
+                  <span className="h-1.5 w-1.5 rounded-full bg-blue-500" />
+                )}
+              </button>
+
+              {filterOpen && (
+                <div
+                  className="absolute top-[calc(100%+8px)] right-0 w-[240px] rounded-xl border border-border bg-card overflow-hidden"
+                  style={{ boxShadow: '0 8px 24px rgba(0,0,0,0.12)' }}
+                >
+                  <div className="px-4 pt-3 pb-2 text-[11px] font-semibold uppercase tracking-wider text-text-tertiary">
+                    Region
+                  </div>
+                  <div className="px-2 pb-2 space-y-0.5">
+                    {regions!.map((r) => (
+                      <button
+                        key={r}
+                        onClick={() => { onRegionChange?.(r); setFilterOpen(false) }}
+                        className={cn(
+                          'flex items-center gap-2 w-full rounded-lg px-3 py-2 text-[13px] font-medium transition-colors cursor-pointer text-left',
+                          activeRegion === r
+                            ? 'bg-text/8 text-text'
+                            : 'text-text-secondary hover:bg-card-hover hover:text-text'
+                        )}
+                      >
+                        {activeRegion === r && <CheckIcon />}
+                        {activeRegion !== r && <span className="w-3.5" />}
+                        {r === 'All' ? 'All Regions' : r}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+        </div>
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <SignedOut>
@@ -146,6 +221,26 @@ export function Navbar({
       {/* Bottom border */}
       <div className="h-px w-full bg-border" />
     </header>
+  )
+}
+
+function FilterIcon() {
+  return (
+    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      <line x1="4" x2="4" y1="21" y2="14" /><line x1="4" x2="4" y1="10" y2="3" />
+      <line x1="12" x2="12" y1="21" y2="12" /><line x1="12" x2="12" y1="8" y2="3" />
+      <line x1="20" x2="20" y1="21" y2="16" /><line x1="20" x2="20" y1="12" y2="3" />
+      <line x1="1" x2="7" y1="14" y2="14" /><line x1="9" x2="15" y1="8" y2="8" />
+      <line x1="17" x2="23" y1="16" y2="16" />
+    </svg>
+  )
+}
+
+function CheckIcon() {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M20 6 9 17l-5-5" />
+    </svg>
   )
 }
 

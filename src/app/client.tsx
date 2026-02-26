@@ -5,18 +5,9 @@ import Link from 'next/link'
 import { motion } from 'framer-motion'
 import type { Poll, PollOption, PollCategory } from '@/types'
 import { Navbar } from '@/components/layout/Navbar'
+import { POLL_COLORS } from '@/lib/constants'
 import { formatNumber, formatDelta, deltaColor, cn, timeAgo } from '@/lib/utils'
-
-const REGION_LABELS: Record<string, string> = {
-  'North America': '🌎 Americas',
-  'South America': '🌎 S. America',
-  'Europe': '🌍 Europe',
-  'Middle East': '🌍 Middle East',
-  'Africa': '🌍 Africa',
-  'Asia': '🌏 Asia',
-  'Oceania': '🌏 Oceania',
-  'Global': '🌐 Global',
-}
+import { getPollImage, getPollThumbnail } from '@/lib/images'
 
 interface HomeClientProps {
   polls: Poll[]
@@ -47,8 +38,6 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
     return ['All', ...Array.from(regions).sort()]
   }, [polls])
 
-  const hasRegionData = availableRegions.length > 1
-
   const filtered = useMemo(() =>
     polls.filter((p) => {
       const matchesSearch = p.topic.toLowerCase().includes(search.toLowerCase())
@@ -61,13 +50,20 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
 
   const liveCount = polls.filter((p) => p.is_live).length
 
-  const pollsWithData = useMemo(() =>
-    filtered.map((p) => {
-      const opts = options[p.id] ?? []
-      const lead = opts[0]
-      const total = opts.reduce((s, o) => s + o.post_count, 0)
-      return { poll: p, opts, lead, total, delta: lead?.delta_24h ?? 0 }
-    }), [filtered, options])
+  // Group polls by category for sectioned view
+  const sections = useMemo(() => {
+    const cats: PollCategory[] = ['Politics', 'Economics', 'Companies', 'Tech', 'Sports', 'Culture', 'Climate', 'Trending']
+    const grouped: { category: string; polls: Poll[] }[] = []
+    for (const cat of cats) {
+      const catPolls = filtered.filter((p) => p.category === cat)
+      if (catPolls.length > 0) grouped.push({ category: cat, polls: catPolls })
+    }
+    return grouped
+  }, [filtered])
+
+  const featured = filtered[0]
+  const featuredOpts = featured ? (options[featured.id] ?? []) : []
+  const featuredTotal = featuredOpts.reduce((s, o) => s + o.post_count, 0)
 
   const trending = useMemo(() =>
     polls
@@ -77,7 +73,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
         return { poll: p, percentage: lead?.percentage ?? 0, delta: lead?.delta_24h ?? 0, total: opts.reduce((s, o) => s + o.post_count, 0) }
       })
       .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
-      .slice(0, 6), [polls, options])
+      .slice(0, 8), [polls, options])
 
   const searchTrending = useMemo(() =>
     trending.map((t) => ({
@@ -88,6 +84,8 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
       thumbnail: t.poll.image_url ?? undefined,
     })), [trending])
 
+  const showSections = category === 'Trending' && !search && regionFilter === 'All'
+
   return (
     <div className="bg-bg min-h-screen">
       <Navbar
@@ -97,128 +95,276 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
         onSearchChange={setSearch}
         liveCount={liveCount}
         trendingPolls={searchTrending}
+        regions={availableRegions}
+        activeRegion={regionFilter}
+        onRegionChange={setRegionFilter}
       />
 
-      <div className="mx-auto max-w-[1400px] px-4 sm:px-6 pt-4 pb-16">
+      <div className="mx-auto max-w-[1200px] px-4 sm:px-6 pt-5 pb-16 overflow-hidden">
+        <div className="flex gap-6">
+          {/* Main content */}
+          <div className="flex-1 min-w-0 overflow-hidden">
 
-        {/* Region filter bar */}
-        {hasRegionData && (
-          <div className="flex items-center gap-1 mb-4 overflow-x-auto scrollbar-none">
-            {availableRegions.map((r) => (
-              <button
-                key={r}
-                onClick={() => setRegionFilter(r)}
-                className={cn(
-                  'shrink-0 px-2.5 py-1 text-[12px] font-medium rounded-md transition-colors cursor-pointer',
-                  regionFilter === r
-                    ? 'bg-text/10 text-text'
-                    : 'text-text-tertiary hover:text-text hover:bg-text/5'
-                )}
-              >
-                {r === 'All' ? 'All Regions' : REGION_LABELS[r] ?? r}
-              </button>
-            ))}
-          </div>
-        )}
+            {/* Featured poll — compact hero */}
+            {featured && (
+              <Link href={`/poll/${featured.id}`}>
+                <motion.div
+                  className="relative mb-5 overflow-hidden rounded-xl h-[180px] sm:h-[220px]"
+                  whileHover={{ scale: 1.003 }}
+                  transition={{ duration: 0.2 }}
+                >
+                  <img
+                    src={getPollImage(featured.id, featured.category, featured.image_url)}
+                    alt=""
+                    className="absolute inset-0 h-full w-full object-cover"
+                  />
+                  <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-black/40 to-black/10" />
+                  <div className="relative z-10 flex h-full flex-col justify-end p-4 sm:p-6">
+                    <div className="flex items-center gap-2 mb-1.5">
+                      <span className="rounded bg-white/20 backdrop-blur-sm px-2 py-0.5 text-[10px] font-semibold text-white uppercase tracking-wide">
+                        {featured.category}
+                      </span>
+                      {featured.region && (
+                        <span className="text-[10px] text-white/60">{featured.region}</span>
+                      )}
+                      {featured.is_live && (
+                        <span className="flex items-center gap-1 text-[10px] font-medium text-blue-300">
+                          <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-blue-400" />
+                          DYNAMIC
+                        </span>
+                      )}
+                    </div>
+                    <h2 className="text-[18px] sm:text-[22px] font-bold text-white leading-tight max-w-[600px]">
+                      {featured.topic}
+                    </h2>
+                    <div className="mt-2 flex items-center gap-4 max-w-sm">
+                      {featuredOpts.slice(0, 2).map((opt, i) => (
+                        <div key={opt.name} className="flex items-center gap-2">
+                          <span className="text-[12px] text-white/70 truncate">{opt.name}</span>
+                          <span className="text-[14px] font-bold text-white tabular-nums">{opt.percentage}%</span>
+                          <div className="w-16 h-1 overflow-hidden rounded-full bg-white/20">
+                            <div
+                              className="h-full rounded-full"
+                              style={{ width: `${opt.percentage}%`, backgroundColor: i === 0 ? '#fff' : '#9CA3AF' }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                    <span className="mt-1.5 text-[10px] text-white/40 tabular-nums">
+                      {formatNumber(featuredTotal)} vol · {timeAgo(featured.updated_at)}
+                    </span>
+                  </div>
+                </motion.div>
+              </Link>
+            )}
 
-        {/* Main content */}
-        {pollsWithData.length === 0 ? (
-          <div className="flex flex-col items-center justify-center pt-24 pb-40">
-            <h2 className="text-xl font-bold text-text">No polls found</h2>
-            <p className="mt-2 text-sm text-text-tertiary">
-              {search ? `No results for "${search}".` : 'No polls in this category yet.'}
-            </p>
+            {/* Active filter indicator */}
+            {regionFilter !== 'All' && (
+              <div className="flex items-center gap-2 mb-4">
+                <span className="text-[12px] text-text-tertiary">Filtered by</span>
+                <span className="inline-flex items-center gap-1 rounded-md bg-text/8 px-2 py-0.5 text-[12px] font-medium text-text">
+                  {regionFilter}
+                  <button onClick={() => setRegionFilter('All')} className="ml-0.5 text-text-tertiary hover:text-text cursor-pointer">×</button>
+                </span>
+              </div>
+            )}
+
+            {/* Sectioned view (when on "Trending" with no search/filter) */}
+            {showSections ? (
+              <div className="space-y-6">
+                {sections.map((section) => (
+                  <div key={section.category}>
+                    <div className="flex items-center justify-between mb-3">
+                      <h3 className="text-[15px] font-bold text-text">{section.category}</h3>
+                      <button
+                        onClick={() => setCategory(section.category)}
+                        className="text-[12px] font-medium text-text-tertiary hover:text-text transition-colors cursor-pointer"
+                      >
+                        View all →
+                      </button>
+                    </div>
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                      {section.polls.slice(0, 3).map((poll, idx) => (
+                        <CompactCard key={poll.id} poll={poll} opts={options[poll.id] ?? []} idx={idx} />
+                      ))}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            ) : (
+              /* Flat grid view (when filtering by category/search/region) */
+              filtered.length <= 1 && !featured ? (
+                <div className="flex flex-col items-center justify-center pt-20 pb-32">
+                  <h2 className="text-lg font-bold text-text">No polls found</h2>
+                  <p className="mt-1.5 text-sm text-text-tertiary">
+                    {search ? `No results for "${search}".` : 'No polls in this category yet.'}
+                  </p>
+                </div>
+              ) : (
+                <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+                  {filtered.slice(1).map((poll, idx) => (
+                    <CompactCard key={poll.id} poll={poll} opts={options[poll.id] ?? []} idx={idx} />
+                  ))}
+                </div>
+              )
+            )}
           </div>
-        ) : (
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
-            {pollsWithData.map((item, idx) => (
-              <PollCard key={item.poll.id} item={item} idx={idx} />
-            ))}
-          </div>
-        )}
+
+          {/* Sidebar */}
+          <aside className="hidden lg:block w-[260px] shrink-0">
+            <div className="sticky top-[112px] space-y-4">
+              {/* Top movers */}
+              <div className="rounded-xl bg-card p-3.5 border border-border">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary mb-2">
+                  Top Movers
+                </h3>
+                <div className="space-y-0">
+                  {trending.slice(0, 5).map((item, i) => {
+                    const opts = options[item.poll.id] ?? []
+                    const lead = opts[0]
+                    return (
+                      <Link
+                        key={item.poll.id}
+                        href={`/poll/${item.poll.id}`}
+                        className="flex items-start gap-2.5 rounded-lg px-2 py-2 -mx-2 transition-colors hover:bg-card-hover"
+                      >
+                        <span className="shrink-0 text-[11px] font-semibold tabular-nums mt-0.5 text-text-tertiary w-3">
+                          {i + 1}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[12px] font-medium leading-snug line-clamp-2 text-text">
+                            {item.poll.topic}
+                          </p>
+                          <div className="flex items-center gap-1.5 mt-0.5">
+                            {lead && (
+                              <span className="text-[11px] font-semibold tabular-nums text-text">
+                                {lead.percentage}%
+                              </span>
+                            )}
+                            <span className={cn('text-[10px] font-medium tabular-nums', deltaColor(item.delta))}>
+                              {formatDelta(item.delta)}
+                            </span>
+                          </div>
+                        </div>
+                      </Link>
+                    )
+                  })}
+                </div>
+              </div>
+
+              {/* Highest volume */}
+              <div className="rounded-xl bg-card p-3.5 border border-border">
+                <h3 className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary mb-2">
+                  Highest Volume
+                </h3>
+                <div className="space-y-0">
+                  {[...polls]
+                    .map((p) => ({ poll: p, total: (options[p.id] ?? []).reduce((s, o) => s + o.post_count, 0) }))
+                    .sort((a, b) => b.total - a.total)
+                    .slice(0, 5)
+                    .map((item, i) => (
+                      <Link
+                        key={item.poll.id}
+                        href={`/poll/${item.poll.id}`}
+                        className="flex items-start gap-2.5 rounded-lg px-2 py-2 -mx-2 transition-colors hover:bg-card-hover"
+                      >
+                        <span className="shrink-0 text-[11px] font-semibold tabular-nums mt-0.5 text-text-tertiary w-3">
+                          {i + 1}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <p className="text-[12px] font-medium leading-snug line-clamp-2 text-text">
+                            {item.poll.topic}
+                          </p>
+                          <span className="text-[10px] tabular-nums text-text-tertiary">
+                            {formatNumber(item.total)} vol
+                          </span>
+                        </div>
+                      </Link>
+                    ))}
+                </div>
+              </div>
+            </div>
+          </aside>
+        </div>
       </div>
     </div>
   )
 }
 
-function PollCard({ item, idx }: {
-  item: { poll: Poll; opts: PollOption[]; lead: PollOption | undefined; total: number; delta: number }
-  idx: number
-}): React.ReactElement {
-  const { poll, opts, lead, total, delta } = item
-  const top2 = opts.slice(0, 2)
+function CompactCard({ poll, opts, idx }: { poll: Poll; opts: PollOption[]; idx: number }): React.ReactElement {
+  const total = opts.reduce((s, o) => s + o.post_count, 0)
+  const lead = opts[0]
 
   return (
     <Link href={`/poll/${poll.id}`}>
       <motion.div
-        className="group rounded-lg bg-card border border-border hover:border-text/15 transition-all p-4 h-full"
+        className="overflow-hidden rounded-lg bg-card border border-border hover:border-text/10 transition-colors h-full"
         initial={{ opacity: 0, y: 8 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, delay: idx * 0.03 }}
       >
-        {/* Top row: category + region + live badge */}
-        <div className="flex items-center gap-1.5 mb-2">
-          <span className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">
-            {poll.category}
-          </span>
-          {poll.region && (
-            <>
-              <span className="text-text-tertiary text-[10px]">/</span>
-              <span className="text-[10px] text-text-tertiary">
+        {/* Thumbnail — shorter */}
+        <div className="relative h-24 overflow-hidden">
+          <img
+            src={getPollThumbnail(poll.id, poll.category, poll.image_url)}
+            alt=""
+            className="h-full w-full object-cover"
+          />
+          <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+          <div className="absolute bottom-2 left-2 flex items-center gap-1">
+            {poll.region && (
+              <span className="rounded bg-black/40 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-medium text-white/80">
                 {poll.region}
               </span>
-            </>
-          )}
-          <div className="flex-1" />
-          {poll.is_live && (
-            <span className="flex items-center gap-1">
-              <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-blue-500" />
-              <span className="text-[10px] font-medium text-blue-500">DYNAMIC</span>
-            </span>
-          )}
+            )}
+            {poll.is_live && (
+              <span className="flex items-center gap-0.5 rounded bg-black/40 backdrop-blur-sm px-1.5 py-0.5 text-[9px] font-medium text-blue-300">
+                <span className="h-1 w-1 rounded-full bg-blue-400 animate-pulse" />
+                LIVE
+              </span>
+            )}
+          </div>
         </div>
 
-        {/* Question */}
-        <h3 className="text-[14px] font-semibold leading-snug text-text line-clamp-2 mb-3 group-hover:text-text/90 transition-colors">
-          {poll.topic}
-        </h3>
+        <div className="p-3 space-y-2">
+          <h3 className="text-[13px] font-semibold leading-snug line-clamp-2 text-text">
+            {poll.topic}
+          </h3>
 
-        {/* Options as compact percentage rows */}
-        <div className="space-y-1.5 mb-3">
-          {top2.map((opt, i) => {
-            const isLead = i === 0 && opt.percentage > 0
-            return (
-              <div key={opt.name} className="relative">
-                <div
-                  className="absolute inset-0 rounded-md opacity-[0.08]"
-                  style={{ width: `${Math.max(opt.percentage, 2)}%`, backgroundColor: isLead ? '#3B82F6' : '#6B7280' }}
-                />
-                <div className="relative flex items-center justify-between px-2.5 py-1.5">
-                  <span className="text-[12px] font-medium text-text truncate mr-2">
-                    {opt.name}
-                  </span>
-                  <span className={cn(
-                    'text-[13px] font-bold tabular-nums shrink-0',
-                    isLead ? 'text-blue-500' : 'text-text-secondary'
-                  )}>
-                    {opt.percentage}%
-                  </span>
+          {/* Top 2 options */}
+          <div className="space-y-1.5">
+            {opts.slice(0, 2).map((opt, i) => (
+              <div key={opt.name}>
+                <div className="flex items-center justify-between text-[11px] mb-0.5">
+                  <span className="text-text-secondary truncate mr-2">{opt.name}</span>
+                  <span className="font-bold tabular-nums text-text">{opt.percentage}%</span>
+                </div>
+                <div className="h-1 w-full overflow-hidden rounded-full bg-bar-track">
+                  <motion.div
+                    className="h-full rounded-full"
+                    style={{ backgroundColor: POLL_COLORS[i % POLL_COLORS.length] }}
+                    initial={{ width: 0 }}
+                    animate={{ width: `${opt.percentage}%` }}
+                    transition={{ duration: 0.5, ease: 'easeOut', delay: 0.1 + idx * 0.03 }}
+                  />
                 </div>
               </div>
-            )
-          })}
-        </div>
+            ))}
+          </div>
 
-        {/* Footer: volume + delta + time */}
-        <div className="flex items-center gap-2 text-[11px] text-text-tertiary">
-          <span className="tabular-nums">{formatNumber(total)} vol</span>
-          {lead && delta !== 0 && (
-            <span className={cn('font-medium tabular-nums', deltaColor(delta))}>
-              {formatDelta(delta)}
-            </span>
-          )}
-          <span className="flex-1" />
-          <span>{timeAgo(poll.created_at)}</span>
+          {/* Footer */}
+          <div className="flex items-center justify-between pt-0.5 text-[10px] text-text-tertiary">
+            <span className="tabular-nums">{formatNumber(total)} vol</span>
+            <div className="flex items-center gap-1.5">
+              {lead && lead.delta_24h !== 0 && (
+                <span className={cn('font-medium tabular-nums', deltaColor(lead.delta_24h))}>
+                  {formatDelta(lead.delta_24h)}
+                </span>
+              )}
+              <span>{timeAgo(poll.created_at)}</span>
+            </div>
+          </div>
         </div>
       </motion.div>
     </Link>
