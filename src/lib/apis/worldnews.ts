@@ -43,10 +43,10 @@ export async function searchWorldNews(query: string, maxResults = 10): Promise<W
   const key = process.env.WORLDNEWS_KEY!
   const text = encodeURIComponent(query.slice(0, 256))
 
-  const thirtyDaysAgo = new Date(Date.now() - 30 * 86400_000).toISOString().split('T')[0]
+  const sevenDaysAgo = new Date(Date.now() - 7 * 86400_000).toISOString().split('T')[0]
   const today = new Date().toISOString().split('T')[0]
 
-  const url = `https://api.worldnewsapi.com/search-news?api-key=${key}&text=${text}&language=en&earliest-publish-date=${thirtyDaysAgo}&latest-publish-date=${today}&sort=publish-time&sort-direction=DESC&number=${Math.min(maxResults, 50)}`
+  const url = `https://api.worldnewsapi.com/search-news?api-key=${key}&text=${text}&language=en&earliest-publish-date=${sevenDaysAgo}&latest-publish-date=${today}&sort=publish-time&sort-direction=DESC&number=${Math.min(maxResults * 3, 50)}`
 
   try {
     const res = await fetch(url, { signal: AbortSignal.timeout(10000) })
@@ -55,8 +55,17 @@ export async function searchWorldNews(query: string, maxResults = 10): Promise<W
     const data = await res.json() as { news?: RawArticle[] }
     if (!data.news) return []
 
+    const queryWords = new Set(
+      query.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter((w) => w.length > 2)
+    )
+
     return data.news
-      .filter((a) => a.title && a.url)
+      .filter((a) => {
+        if (!a.title || !a.url) return false
+        const titleLower = a.title.toLowerCase()
+        const matched = [...queryWords].filter((w) => titleLower.includes(w)).length
+        return matched >= Math.min(2, queryWords.size)
+      })
       .slice(0, maxResults)
       .map((a) => ({
         id: a.id,

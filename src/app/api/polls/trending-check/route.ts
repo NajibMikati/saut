@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { searchAllPlatforms } from '@/lib/apis/apidirect'
-import { searchGoogleNewsRss, GNEWS_REGIONS, type GNewsRegion } from '@/lib/rss-news'
+import { GNEWS_REGIONS, type GNewsRegion } from '@/lib/rss-news'
 import { searchNewsData } from '@/lib/apis/newsdata'
 import { getAllQuestions } from '@/lib/poll-store'
 import OpenAI from 'openai'
@@ -175,21 +175,18 @@ interface ResultEntry {
 async function discoverRegionTopics(config: RegionConfig): Promise<string[]> {
   const headlines: string[] = []
 
-  const rssPromises = config.gnews.flatMap((gnews) =>
-    config.searchQueries.map((q) =>
-      searchGoogleNewsRss(q, 15, gnews).catch(() => []),
-    ),
+  const headlinePromises = config.gnews.map((gnews) =>
+    fetchTopHeadlines(config.label, gnews).catch(() => []),
   )
-
   const newsdataPromise = searchNewsData('top', 15, config.newsdataCountries).catch(() => [])
 
-  const [rssResults, newsdataResults] = await Promise.all([
-    Promise.all(rssPromises),
+  const [headlineResults, newsdataResults] = await Promise.all([
+    Promise.all(headlinePromises),
     newsdataPromise,
   ])
 
-  for (const batch of rssResults) {
-    for (const a of batch) headlines.push(a.title)
+  for (const batch of headlineResults) {
+    for (const h of batch) headlines.push(h.title)
   }
   for (const a of newsdataResults) headlines.push(a.title)
 
@@ -248,28 +245,51 @@ Respond with ONLY a JSON array of strings, no markdown:
  * Global discovery: pull headlines from all regions and pick diverse topics.
  * Used when no specific region is provided.
  */
+async function fetchTopHeadlines(
+  region: string,
+  gnews: GNewsRegion,
+): Promise<{ region: string; title: string }[]> {
+  try {
+    const url = `https://news.google.com/rss?hl=${gnews.hl}&gl=${gnews.gl}&ceid=${gnews.ceid}`
+    const res = await fetch(url, {
+      headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Saut/1.0)' },
+      redirect: 'follow',
+      signal: AbortSignal.timeout(8000),
+    })
+    if (!res.ok) return []
+    const xml = await res.text()
+    const itemRegex = /<item>([\s\S]*?)<\/item>/g
+    const headlines: { region: string; title: string }[] = []
+    let match: RegExpExecArray | null
+    while ((match = itemRegex.exec(xml)) !== null) {
+      const block = match[1]!
+      const titleMatch = block.match(/<title>(?:<!\[CDATA\[)?(.*?)(?:\]\]>)?<\/title>/)
+      if (titleMatch?.[1]) {
+        headlines.push({ region, title: titleMatch[1].replace(/&amp;/g, '&').replace(/&lt;/g, '<').replace(/&gt;/g, '>') })
+      }
+    }
+    return headlines.slice(0, 15)
+  } catch {
+    return []
+  }
+}
+
 async function discoverGlobalTopics(): Promise<string[]> {
   const regionHeadlines: { region: string; title: string }[] = []
 
-  const regionCalls = [
-    { region: 'US', query: 'breaking news today', gnews: GNEWS_REGIONS.US! },
-    { region: 'UK/Europe', query: 'breaking news today', gnews: GNEWS_REGIONS.GB! },
-    { region: 'Middle East', query: 'breaking news today', gnews: GNEWS_REGIONS.AE! },
-    { region: 'Asia', query: 'breaking news today', gnews: GNEWS_REGIONS.IN! },
-    { region: 'Africa', query: 'breaking news today', gnews: GNEWS_REGIONS.NG! },
+  const headlinePromises = [
+    fetchTopHeadlines('US', GNEWS_REGIONS.US!),
+    fetchTopHeadlines('UK/Europe', GNEWS_REGIONS.GB!),
+    fetchTopHeadlines('Middle East', GNEWS_REGIONS.AE!),
+    fetchTopHeadlines('Asia', GNEWS_REGIONS.IN!),
+    fetchTopHeadlines('Africa', GNEWS_REGIONS.NG!),
   ]
-
-  const rssPromises = regionCalls.map((r) =>
-    searchGoogleNewsRss(r.query, 12, r.gnews)
-      .then((articles) => articles.map((a) => ({ region: r.region, title: a.title })))
-      .catch(() => [] as { region: string; title: string }[]),
-  )
 
   const newsdataPromise = searchNewsData('top', 20)
     .then((articles) => articles.map((a) => ({ region: 'Global', title: a.title })))
     .catch(() => [] as { region: string; title: string }[])
 
-  const results = await Promise.all([...rssPromises, newsdataPromise])
+  const results = await Promise.all([...headlinePromises, newsdataPromise])
   for (const batch of results) regionHeadlines.push(...batch)
 
   if (regionHeadlines.length === 0) return []

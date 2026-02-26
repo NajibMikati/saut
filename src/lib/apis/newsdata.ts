@@ -52,8 +52,17 @@ export async function searchNewsData(query: string, maxResults = 10, country?: s
     const data = await res.json() as { status: string; results?: RawArticle[] }
     if (data.status !== 'success' || !data.results) return []
 
+    const queryWords = new Set(
+      query.toLowerCase().replace(/[^a-z0-9\s]/g, '').split(/\s+/).filter((w) => w.length > 2)
+    )
+
     return data.results
-      .filter((a) => a.title && a.link && !a.duplicate)
+      .filter((a) => {
+        if (!a.title || !a.link || a.duplicate) return false
+        const titleLower = a.title.toLowerCase()
+        const matched = [...queryWords].filter((w) => titleLower.includes(w)).length
+        return matched >= Math.min(2, queryWords.size)
+      })
       .slice(0, maxResults)
       .map((a) => ({
         article_id: a.article_id,

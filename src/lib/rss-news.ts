@@ -31,14 +31,14 @@ export interface GNewsRegion {
 }
 
 export const GNEWS_REGIONS: Record<string, GNewsRegion> = {
-  US:     { gl: 'US', hl: 'en', ceid: 'US:en', label: 'United States' },
-  GB:     { gl: 'GB', hl: 'en', ceid: 'GB:en', label: 'United Kingdom' },
-  IN:     { gl: 'IN', hl: 'en', ceid: 'IN:en', label: 'India' },
-  AE:     { gl: 'AE', hl: 'en', ceid: 'AE:en', label: 'Middle East' },
-  AU:     { gl: 'AU', hl: 'en', ceid: 'AU:en', label: 'Australia' },
-  SG:     { gl: 'SG', hl: 'en', ceid: 'SG:en', label: 'Southeast Asia' },
-  NG:     { gl: 'NG', hl: 'en', ceid: 'NG:en', label: 'Africa' },
-  WORLD:  { gl: 'US', hl: 'en', ceid: 'US:en', label: 'World' },
+  US:     { gl: 'US', hl: 'en-US', ceid: 'US:en', label: 'United States' },
+  GB:     { gl: 'GB', hl: 'en-GB', ceid: 'GB:en', label: 'United Kingdom' },
+  IN:     { gl: 'IN', hl: 'en-IN', ceid: 'IN:en', label: 'India' },
+  AE:     { gl: 'AE', hl: 'en-AE', ceid: 'AE:en', label: 'Middle East' },
+  AU:     { gl: 'AU', hl: 'en-AU', ceid: 'AU:en', label: 'Australia' },
+  SG:     { gl: 'SG', hl: 'en-SG', ceid: 'SG:en', label: 'Southeast Asia' },
+  NG:     { gl: 'NG', hl: 'en-NG', ceid: 'NG:en', label: 'Africa' },
+  WORLD:  { gl: 'US', hl: 'en-US', ceid: 'US:en', label: 'World' },
 }
 
 /**
@@ -56,11 +56,12 @@ export async function searchGoogleNewsRss(
   if (!keywords) return []
 
   const r = region ?? GNEWS_REGIONS.US!
-  const q = encodeURIComponent(keywords + ' when:30d')
+  const q = encodeURIComponent(keywords)
   const url = `https://news.google.com/rss/search?q=${q}&hl=${r.hl}&gl=${r.gl}&ceid=${r.ceid}`
 
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'Saut/1.0 (news aggregator)' },
+    headers: { 'User-Agent': 'Mozilla/5.0 (compatible; Saut/1.0)' },
+    redirect: 'follow',
     signal: AbortSignal.timeout(8000),
   })
 
@@ -69,12 +70,12 @@ export async function searchGoogleNewsRss(
   const xml = await res.text()
   const articles = parseRssItems(xml)
 
-  const thirtyDaysAgo = Date.now() - 30 * 24 * 3600_000
-  const keywordSet = new Set(keywords.replace(/ when:30d/, '').split(' '))
+  const fourteenDaysAgo = Date.now() - 14 * 24 * 3600_000
+  const keywordSet = new Set(keywords.split(' '))
 
   return articles
     .filter((a) => {
-      if (new Date(a.published_at).getTime() < thirtyDaysAgo) return false
+      if (new Date(a.published_at).getTime() < fourteenDaysAgo) return false
       const titleWords = a.title.toLowerCase().split(/[\s\-–—/]+/)
       return titleWords.some((w) => keywordSet.has(w))
     })

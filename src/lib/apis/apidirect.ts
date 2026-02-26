@@ -104,13 +104,31 @@ function filterRecent(posts: ApiDirectPost[]): ApiDirectPost[] {
 }
 
 export async function searchTwitter(query: string, maxResults = 30): Promise<ApiDirectPost[]> {
-  const posts = await searchPlatform('twitter', query, 'most_recent')
-  return cleanPosts(filterRecent(posts)).slice(0, maxResults)
+  const [p1, p2] = await Promise.all([
+    searchPlatform('twitter', query, 'relevance', 1),
+    searchPlatform('twitter', query, 'most_recent', 1),
+  ])
+  const seen = new Set<string>()
+  const merged = [...p1, ...p2].filter((p) => {
+    if (seen.has(p.url)) return false
+    seen.add(p.url)
+    return true
+  })
+  return cleanPosts(filterRecent(merged)).slice(0, maxResults)
 }
 
 export async function searchRedditAD(query: string, maxResults = 30): Promise<ApiDirectPost[]> {
-  const posts = await searchPlatform('reddit', query, 'relevance')
-  return cleanPosts(filterRecent(posts)).slice(0, maxResults)
+  const [p1, p2] = await Promise.all([
+    searchPlatform('reddit', query, 'relevance', 1),
+    searchPlatform('reddit', query, 'most_recent', 1),
+  ])
+  const seen = new Set<string>()
+  const merged = [...p1, ...p2].filter((p) => {
+    if (seen.has(p.url)) return false
+    seen.add(p.url)
+    return true
+  })
+  return cleanPosts(filterRecent(merged)).slice(0, maxResults)
 }
 
 export async function searchLinkedIn(query: string, maxResults = 15): Promise<ApiDirectPost[]> {
@@ -158,6 +176,52 @@ export async function searchAllPlatforms(
   console.log(`[apidirect] query="${query}" twitter=${result.twitter.length} reddit=${result.reddit.length} forums=${result.forums.length}`)
 
   return result
+}
+
+export interface ApiDirectArticle {
+  title: string
+  url: string
+  snippet: string
+  domain: string
+  published_datetime_utc: string
+  photo_url?: string
+  authors?: string[]
+}
+
+interface ApiDirectNewsResponse {
+  articles: ApiDirectArticle[]
+}
+
+export async function searchNews(query: string, maxResults = 10): Promise<ApiDirectArticle[]> {
+  if (!API_KEY) return []
+
+  const params = new URLSearchParams({
+    query,
+    sort_by: 'most_recent',
+  })
+
+  try {
+    const res = await fetch(`${BASE}/news/articles?${params}`, {
+      headers: { 'X-API-Key': API_KEY },
+      signal: AbortSignal.timeout(12000),
+    })
+
+    if (!res.ok) return []
+
+    const data = (await res.json()) as ApiDirectNewsResponse
+    const articles = data.articles ?? []
+
+    const cutoff = Date.now() - MAX_AGE_MS
+    return articles
+      .filter((a) => {
+        if (!a.published_datetime_utc) return true
+        const ts = new Date(a.published_datetime_utc).getTime()
+        return !isNaN(ts) && ts >= cutoff
+      })
+      .slice(0, maxResults)
+  } catch {
+    return []
+  }
 }
 
 export function isEnabled(): boolean {

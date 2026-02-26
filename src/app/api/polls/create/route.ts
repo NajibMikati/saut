@@ -5,7 +5,7 @@ import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
 import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions, updatePollFields } from '@/lib/poll-store'
 
 import type { NewPollSource, NewVoice } from '@/lib/poll-store'
-import { searchAllPlatforms } from '@/lib/apis/apidirect'
+import { searchAllPlatforms, searchNews as searchApiDirectNews } from '@/lib/apis/apidirect'
 import { searchReddit } from '@/lib/reddit-api'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
 import { searchNewsData, searchWorldNews, searchUnsplashImage, searchPexelsImage, extractCountries, findRelatedMarkets } from '@/lib/apis'
@@ -87,8 +87,13 @@ function isGarbageVoice(text: string): boolean {
   if (text.startsWith('OCR:')) return true
   const htmlRatio = (text.match(/[<>&;]/g) || []).length / text.length
   if (htmlRatio > 0.05) return true
-  const urlRatio = (text.match(/https?:\/\/\S+/g) || []).join('').length / text.length
-  if (urlRatio > 0.5) return true
+  const urls = text.match(/https?:\/\/\S+/g) || []
+  const urlLen = urls.join('').length
+  if (urlLen / text.length > 0.4) return true
+  const textWithoutUrls = text.replace(/https?:\/\/\S+/g, '').trim()
+  if (textWithoutUrls.length < 30) return true
+  if (/^(check out|read more|click here|watch|see|look at|via @)/i.test(textWithoutUrls)) return true
+  if (/^@\w+\s+@\w+/.test(text) && textWithoutUrls.length < 60) return true
   return false
 }
 
@@ -730,10 +735,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       return true
     }
 
-    const [rssResult, newsdataResult, worldnewsResult] = await Promise.allSettled([
-      searchGoogleNewsRss(searchKeywords, 8),
+    const [rssResult, newsdataResult, worldnewsResult, adNewsResult] = await Promise.allSettled([
+      searchGoogleNewsRss(searchKeywords, 10),
       searchNewsData(searchKeywords, 8),
       searchWorldNews(searchKeywords, 8),
+      searchApiDirectNews(searchKeywords, 10),
     ])
 
     if (rssResult.status === 'fulfilled') {
@@ -778,6 +784,28 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         })
       }
     }
+
+    if (adNewsResult.status === 'fulfilled') {
+      for (const a of adNewsResult.value) {
+        if (!a.url || existingUrls.has(a.url) || !isValidNewsSource(a.url, a.domain, a.published_datetime_utc)) continue
+        existingUrls.add(a.url)
+        let sourceName = a.domain || 'News'
+        try {
+          sourceName = a.domain.replace('www.', '').split('.')[0]!
+          sourceName = sourceName.charAt(0).toUpperCase() + sourceName.slice(1)
+        } catch { /* use domain */ }
+        extraSources.push({
+          headline: a.title || a.snippet?.slice(0, 120) || '',
+          url: a.url,
+          source_name: sourceName,
+          image_url: a.photo_url,
+          published_at: a.published_datetime_utc,
+          description: a.snippet,
+        })
+      }
+    }
+
+    console.log(`[sources] enrichment found ${extraSources.length} extra sources from news APIs`)
 
     // Classify all extra sources through AI and filter out irrelevant ones
     if (extraSources.length > 0 && process.env.OPENAI_API_KEY) {
