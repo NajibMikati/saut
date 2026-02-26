@@ -354,7 +354,13 @@ Reframe political headlines into other categories when possible:
 - "US tariffs on China" → Economics | "EU regulates AI" → Tech | "Apple antitrust" → Companies
 
 MANDATORY REGIONAL QUOTAS (exactly 2 per region):
-North America: 2 | Europe: 2 | Middle East: 2 | Asia: 2 | Africa: 2 | South America or Global: 2
+North America (US, Canada, Mexico): 2
+Europe (UK, EU, Russia): 2
+Middle East (Iran, Iraq, Syria, Saudi Arabia, Israel, UAE, Lebanon, Turkey, Yemen, Jordan, Qatar, Kuwait, Bahrain, Oman, Palestine): 2
+Asia (China, Japan, India, South Korea, North Korea, Taiwan, Indonesia, Philippines, Thailand, Vietnam, Pakistan, Bangladesh): 2
+Africa (Nigeria, South Africa, Kenya, Egypt, Ethiopia, Ghana, Morocco, Congo): 2
+South America (Brazil, Argentina, Colombia, Chile, Venezuela, Peru) or Global: 2
+IMPORTANT: Assign regions based on the COUNTRY the topic is about, NOT where it was published. Taiwan = Asia, NOT Middle East. Venezuela = South America, NOT Middle East.
 
 TOPIC RULES:
 - Each topic MUST come from an actual headline above — do NOT invent generic debates

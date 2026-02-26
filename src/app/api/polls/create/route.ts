@@ -123,7 +123,7 @@ function isNewsHeadlineText(text: string): boolean {
 
 function isGarbageVoice(text: string, authorHandle?: string): boolean {
   if (authorHandle && isNewsAccount(authorHandle)) return true
-  if (text.length < 40) return true
+  if (text.length < 25) return true
   if (text.startsWith('OCR:')) return true
   const htmlRatio = (text.match(/[<>&;]/g) || []).length / text.length
   if (htmlRatio > 0.05) return true
@@ -131,7 +131,7 @@ function isGarbageVoice(text: string, authorHandle?: string): boolean {
   const urlLen = urls.join('').length
   if (urlLen / text.length > 0.4) return true
   const textWithoutUrls = text.replace(/https?:\/\/\S+/g, '').trim()
-  if (textWithoutUrls.length < 30) return true
+  if (textWithoutUrls.length < 15) return true
   if (/^(check out|read more|click here|watch|see|look at|via @)/i.test(textWithoutUrls)) return true
   if (/^@\w+\s+@\w+/.test(text) && textWithoutUrls.length < 60) return true
   if (isNewsHeadlineText(text)) return true
@@ -152,7 +152,7 @@ function voiceMatchesTopicKeywords(text: string, keywords: Set<string>): boolean
   for (const kw of keywords) {
     if (textLower.includes(kw)) matched++
   }
-  return matched >= Math.min(2, Math.ceil(keywords.size * 0.25))
+  return matched >= 1
 }
 
 const COUNTRY_TO_REGION: Record<string, string> = {
@@ -339,42 +339,24 @@ async function classifyVoiceStances(
     .map((v, i) => `${i + 1}. "${v.text.slice(0, 200)}"`)
     .join('\n')
 
-  const prompt = `You are a strict relevance and opinion filter for a polling platform. Your job is to find PERSONAL OPINIONS only.
+  const prompt = `Classify social media posts for a poll. Decide if each post is relevant to the topic.
 
 Poll question: "${pollQuestion}"
 
-The poll has these answer options:
+Options:
 ${numbered}
 
-Posts to classify:
+Posts:
 ${voiceList}
 
-For EACH post, decide "relevant" — mark true ONLY if ALL of these are true:
-1. The post is DIRECTLY about the SPECIFIC topic in the poll question (same subject, person, event, or policy)
-2. The post expresses a PERSONAL OPINION, reaction, or argument — not just reporting facts
-3. The post is NOT a news headline, article excerpt, or verbatim quote from a news outlet
+For EACH post:
+- "relevant": true if the post discusses this topic and takes ANY stance or expresses ANY reaction. Posts can be supportive, critical, sarcastic, concerned, angry, hopeful, questioning, or analytical. All count as relevant.
+- "relevant": false ONLY if the post is completely about a DIFFERENT topic, OR is a bare news headline with zero commentary (e.g., "[Politics] - Title | Source").
+- "option": which poll option the post's sentiment leans toward (use EXACT text from options list).
 
-REJECT (relevant=false) these types:
-- News headlines shared without commentary (e.g., "[Politics] - Biden signs new bill | NY Times")
-- Posts from news outlet accounts just broadcasting their articles
-- Verbatim article excerpts or summaries with no personal opinion added
-- Posts that are purely informational with no stance (e.g., "The court ruled X on Tuesday")
-- Generic commentary without mentioning the specific topic
-- Posts about a DIFFERENT topic that only shares keywords
+Be GENEROUS with relevance. A post discussing the topic counts even if the opinion is subtle. Expect 60-80% to be relevant.
 
-ACCEPT (relevant=true):
-- "I think the tariffs are insane, this will hurt everyone" — personal opinion
-- "Trump is wrong on this, sanctions never work" — clear stance
-- "As someone in the industry, this policy is devastating" — firsthand reaction
-- Replies and arguments between people debating the topic
-
-When in doubt, mark false. Better fewer high-quality opinions than many news reposts.
-Expect 40-70% to be irrelevant — that is normal.
-
-If relevant=true, "option" = which poll option (EXACT text) the opinion leans toward.
-If relevant=false, "option" = first option text.
-
-Respond ONLY with valid JSON array, no markdown:
+Respond ONLY with valid JSON array:
 [{"option": "exact option text", "relevant": true/false}, ...]`
 
   const response = await openai.chat.completions.create({
