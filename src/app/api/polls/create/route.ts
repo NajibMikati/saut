@@ -711,8 +711,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       fallbackImage,
     )
 
-    // Extract focused keywords once, reuse for images and voices
+    // Use search_keywords from request if provided (from trending-check GPT), otherwise extract from question
     const searchKeywords = (() => {
+      if (fields.search_keywords && typeof fields.search_keywords === 'string' && fields.search_keywords.trim().length > 2) {
+        return fields.search_keywords.trim()
+      }
       const raw = finalQuestion.replace(/["""''?!.,:;()\[\]]/g, '').split(/\s+/).filter((w) => w.length > 1)
       const stopwords = new Set(['should', 'would', 'could', 'think', 'about', 'their', 'there', 'these', 'those', 'have', 'been', 'more', 'most', 'some', 'than', 'them', 'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from', 'that', 'does', 'gone', 'move', 'over', 'ever', 'much', 'many', 'has', 'are', 'the', 'for', 'you', 'too', 'far', 'can', 'its', 'was', 'were', 'not', 'all', 'do', 'is', 'in', 'on', 'an', 'or', 'be', 'to', 'of', 'if', 'by', 'at', 'so', 'no', 'up', 'prioritize', 'focus', 'embrace', 'regulate'])
       const isAcronym = (w: string) => /^[A-Z]{2,}$/.test(w)

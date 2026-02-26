@@ -131,7 +131,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     console.log(`[trending-check] mode=${mode} launching ${selected.length} polls in parallel (concurrency=${CONCURRENCY})`)
 
     const results = await runWithConcurrency(
-      selected.map((item) => () => checkAndCreate(item.topic, existingTopics, req.url, item.region, item.category)),
+      selected.map((item) => () => checkAndCreate(item.topic, item.search_keywords, existingTopics, req.url, item.region, item.category)),
       CONCURRENCY,
     )
 
@@ -279,6 +279,7 @@ async function fetchTopHeadlines(
 
 interface TopicWithRegion {
   topic: string
+  search_keywords: string
   region: string
   category?: string
 }
@@ -319,57 +320,51 @@ async function discoverGlobalTopics(existingTopics: string[] = []): Promise<Topi
     ? `\nALREADY EXISTING POLLS (do NOT create topics that overlap with these):\n${existingTopics.slice(-20).map((t) => `- "${t}"`).join('\n')}\n`
     : ''
 
-  const prompt = `You are the topic editor for Saut, a global social polling platform. Extract trending debate topics from today's headlines across world regions.
+  const prompt = `You are the topic editor for Saut, a global social polling platform. Pick 12 trending, debate-worthy topics from today's headlines.
 
 Today's date: ${new Date().toISOString().slice(0, 10)}
 ${existingBlock}
 Headlines (with region tags):
 ${headlineList}
 
-Extract exactly 12 specific, debate-worthy topics. For EACH topic, specify the region AND the category.
+For EACH topic you pick, output:
+- "topic": A short, neutral debate question (10-15 words max)
+- "search_keywords": 2-4 word phrase people would actually search on Twitter/Reddit (THIS IS CRITICAL — if the search term is too long or too specific, we won't find social media posts)
+- "region": The region tag
+- "category": The category
 
-MANDATORY CATEGORY DIVERSITY (most important rule — enforce strictly):
-You MUST include topics from at least 4 different categories. Use these categories:
-- Politics (max 4 topics — do NOT make everything politics)
-- Economics (at least 1: trade, inflation, central banks, markets, GDP, tariffs, debt)
-- Tech (at least 1: AI regulation, social media bans, cybersecurity, data privacy, space)
-- Companies (at least 1: corporate scandals, CEOs, mergers, layoffs, antitrust)
-- Sports (at least 1: doping, hosting bids, athlete controversies, league rules, transfers)
-- Climate (at least 1: emissions targets, natural disasters, energy policy, EVs, COP)
-- Culture (at least 1: education policy, religion, social movements, media censorship, immigration culture clash)
-If a headline doesn't obviously fit a non-political category, REFRAME it. For example:
-- "US tariffs on China" → Economics (not Politics)
-- "EU regulates AI" → Tech (not Politics)
-- "FIFA World Cup host bid" → Sports
-- "Apple antitrust ruling" → Companies
-- "Student loan crisis" → Economics
-- "TikTok ban debate" → Tech
+SEARCH KEYWORDS EXAMPLES:
+- topic: "Should the EU fine Meta for data privacy violations?" → search_keywords: "Meta EU fine"
+- topic: "Will Trump's tariffs hurt the US economy?" → search_keywords: "Trump tariffs"
+- topic: "Is India's moon mission worth the investment?" → search_keywords: "India moon mission"
+- topic: "Should FIFA expand the World Cup format?" → search_keywords: "FIFA World Cup expansion"
+- BAD search_keywords: "Should the US government investigate fraud claims" (too long, nobody searches this)
+- BAD search_keywords: "recent AI developments impact regulations" (too generic)
+- GOOD search_keywords are what you'd type into Twitter search: short, punchy, specific
 
-MANDATORY REGIONAL QUOTAS:
-- North America: exactly 2 topics
-- Europe: exactly 2 topics
-- Middle East: exactly 2 topics
-- Asia: exactly 2 topics
-- Africa: exactly 2 topics
-- South America OR Global: exactly 2 topics
-If a region's headlines are weak, still pick the best available. NEVER exceed 2 per region.
+MANDATORY CATEGORY DIVERSITY:
+- Politics: max 4 topics
+- Economics: at least 1 (trade, tariffs, inflation, markets, GDP, debt)
+- Tech: at least 1 (AI, social media, cybersecurity, data privacy)
+- Companies: at least 1 (corporate scandals, CEOs, mergers, layoffs)
+- Sports: at least 1 (doping, leagues, athlete controversies, transfers)
+- Climate: at least 1 (emissions, energy policy, disasters, EVs)
+- Culture: at least 1 (education, religion, social movements, immigration)
+Reframe political headlines into other categories when possible:
+- "US tariffs on China" → Economics | "EU regulates AI" → Tech | "Apple antitrust" → Companies
 
-TOPIC QUALITY:
-- EVERY topic must be about a DIFFERENT subject — no two about the same person, country, company, or event
-- BAD: "Iran nuclear deal" + "Iran missile program" (same country, same theme — pick ONE)
-- Each topic MUST name a SPECIFIC entity: person, country, company, policy, or event
-- BAD (vague): "economic reform" or "investigate causes of emigration" GOOD: "Egypt pound devaluation impact"
-- BAD (vague): "Is AI creating ethical dilemmas?" GOOD: "Should the EU fine OpenAI for GPT training data?"
-- BAD (vague): "Should corporations face stricter layoff regulations?" GOOD: "Should Meta face penalties for its 2026 mass layoffs?"
-- BAD (vague): "Are emissions targets sufficient?" GOOD: "Should India reject the COP31 carbon targets?"
-- BAD (leading): "Should Trump be investigated?" GOOD (neutral): "Will Trump's tariffs help the US economy?"
-- REJECT retrospective/anniversary articles ("one year ago", "looking back")
-- REJECT concluded events — must be an OPEN question people can still debate
-- NEVER include news outlet names, dollar amounts, or generic words like "News", "Update"
-- Non-political topics MUST be just as specific as political ones — name the company, league, technology, or policy
+MANDATORY REGIONAL QUOTAS (exactly 2 per region):
+North America: 2 | Europe: 2 | Middle East: 2 | Asia: 2 | Africa: 2 | South America or Global: 2
 
-Respond ONLY with a JSON array of objects, no markdown:
-[{"topic": "...", "region": "North America", "category": "Economics"}, {"topic": "...", "region": "Europe", "category": "Tech"}, ...]`
+TOPIC RULES:
+- Each topic MUST come from an actual headline above — do NOT invent generic debates
+- Name specific entities: person, country, company, policy, or event
+- No two topics about the same entity or country
+- No retrospective/concluded events
+- No vague topics: "Should corporations face regulations?" is BAD. "Should Meta face EU antitrust fines?" is GOOD.
+
+Respond ONLY with a JSON array, no markdown:
+[{"topic": "...", "search_keywords": "...", "region": "North America", "category": "Economics"}, ...]`
 
   try {
     const response = await openai.chat.completions.create({
@@ -385,12 +380,15 @@ Respond ONLY with a JSON array of objects, no markdown:
 
     const structured: TopicWithRegion[] = parsed
       .map((item) => {
-        if (typeof item === 'string') return { topic: item, region: 'Global' }
+        if (typeof item === 'string') return { topic: item, search_keywords: item.slice(0, 40), region: 'Global' }
         if (typeof item === 'object' && item.topic) {
+          const raw = item as unknown as Record<string, string>
+          const searchKw = raw.search_keywords || item.topic.replace(/^(should|will|is|are|does|do|can|has|have)\s+/i, '').slice(0, 40)
           return {
             topic: item.topic,
+            search_keywords: searchKw,
             region: item.region || 'Global',
-            category: (item as unknown as Record<string, string>).category || undefined,
+            category: raw.category || undefined,
           }
         }
         return null
@@ -402,7 +400,7 @@ Respond ONLY with a JSON array of objects, no markdown:
       regionCounts[t.region] = (regionCounts[t.region] || 0) + 1
     }
     console.log(`[trending-check] global GPT extracted ${structured.length}: ${JSON.stringify(regionCounts)}`)
-    console.log(`[trending-check] topics: ${structured.map((t) => `[${t.region}/${t.category || '?'}] ${t.topic}`).join(' | ')}`)
+    console.log(`[trending-check] topics: ${structured.map((t) => `[${t.region}/${t.category || '?'}] "${t.search_keywords}" → ${t.topic}`).join(' | ')}`)
     return structured
   } catch (err) {
     console.error('[trending-check] GPT extraction failed:', err)
@@ -458,12 +456,13 @@ function fallbackExtraction(headlines: string[]): string[] {
 
 async function checkAndCreate(
   keyword: string,
+  searchQuery: string,
   existingTopics: string[],
   baseUrl: string,
   region?: string,
   categoryHint?: string,
 ): Promise<ResultEntry> {
-  const ad = await searchAllPlatforms(keyword, { twitter: 15, reddit: 15, forums: 5 })
+  const ad = await searchAllPlatforms(searchQuery, { twitter: 15, reddit: 15, forums: 5 })
   const allPosts = [
     ...ad.twitter.map((p) => ({ ...p, _platform: 'twitter' as const })),
     ...ad.reddit.map((p) => ({ ...p, _platform: 'reddit' as const })),
@@ -524,6 +523,7 @@ async function checkAndCreate(
       body: JSON.stringify({
         question: keyword,
         topic_anchor: keyword,
+        search_keywords: searchQuery,
         region: region || undefined,
         category_hint: categoryHint || undefined,
         articles: JSON.stringify(articles),
