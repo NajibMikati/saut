@@ -169,6 +169,10 @@ QUESTION RULES:
 - BAD (leading): "Should X be punished?" GOOD (neutral): "Is X's approach the right one?"
 - Frame questions so both sides feel their view is represented fairly
 - The topic must have BROAD APPEAL — avoid hyperlocal or niche stories that only matter to a small group
+- NEVER write a vague question. Every question must name WHO or WHAT specifically.
+- BAD (vague): "Should the investigation continue?" GOOD: "Should France reopen the Mazan rape case?"
+- BAD (vague): "Should the Supreme Court ruling be upheld?" GOOD: "Should Brazil uphold Bolsonaro's Jan 8 conviction?"
+- BAD (vague): "Should fraud initiatives be expanded?" GOOD: "Should Trump's DOGE fraud investigations expand?"
 - Keep under 80 characters. Start with "Should", "Is", "Has", "Do you think", "Are", "Was", "Will"
 
 OPTION RULES:

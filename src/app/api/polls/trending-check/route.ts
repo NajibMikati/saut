@@ -54,7 +54,7 @@ const REGION_MAP: Record<string, RegionConfig> = {
   },
 }
 
-const CONCURRENCY = 3
+const CONCURRENCY = 4
 
 async function runWithConcurrency<T>(
   tasks: (() => Promise<T>)[],
@@ -97,7 +97,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const mode = region ? 'region' : body.mode ?? (body.keywords ? 'manual' : 'auto')
 
     let keywords: string[] = []
-    let maxPolls = 8
+    let maxPolls = body.count ?? 10
 
     if (mode === 'manual' && body.keywords) {
       keywords = Array.isArray(body.keywords) ? body.keywords : [body.keywords]
@@ -111,7 +111,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       keywords = await discoverRegionTopics(config)
       maxPolls = body.count ?? 2
     } else {
-      keywords = await discoverGlobalTopics()
+      const existing = await getAllQuestions()
+      keywords = await discoverGlobalTopics(existing)
     }
 
     if (keywords.length === 0) {
@@ -274,7 +275,7 @@ async function fetchTopHeadlines(
   }
 }
 
-async function discoverGlobalTopics(): Promise<string[]> {
+async function discoverGlobalTopics(existingTopics: string[] = []): Promise<string[]> {
   const regionHeadlines: { region: string; title: string }[] = []
 
   const headlinePromises = [
@@ -305,32 +306,37 @@ async function discoverGlobalTopics(): Promise<string[]> {
     .map((h, i) => `${i + 1}. [${h.region}] ${h.title}`)
     .join('\n')
 
+  const existingBlock = existingTopics.length > 0
+    ? `\nALREADY EXISTING POLLS (do NOT create topics that overlap with these):\n${existingTopics.slice(-20).map((t) => `- "${t}"`).join('\n')}\n`
+    : ''
+
   const prompt = `You are the topic editor for Saut, a global social polling platform. Extract trending debate topics from today's headlines across world regions.
 
 Today's date: ${new Date().toISOString().slice(0, 10)}
-
+${existingBlock}
 Headlines (with region tags):
 ${headlineList}
 
-Extract exactly 8 specific, debatable topics that people would have strong opinions about.
+Extract exactly 10 specific, debatable topics that people would have strong opinions about.
 
 CRITICAL RULES:
-- GEOGRAPHIC DIVERSITY IS MANDATORY: at most 3 topics from the US. Include at least 2 topics from Europe, Middle East, Asia, or Africa.
+- EVERY TOPIC MUST BE ABOUT A DIFFERENT SUBJECT. No two topics about the same person, company, or event.
+- BAD: "Trump tariffs" + "Trump trade policy" (same subject). Pick ONE angle per subject.
+- GEOGRAPHIC DIVERSITY IS MANDATORY: at most 3 topics from the US. Include at least 3 topics from Europe, Middle East, Asia, or Africa.
 - ONLY include topics about events happening RIGHT NOW or decisions yet to be made
 - REJECT retrospective/anniversary articles ("one year ago", "looking back", "on this day")
 - REJECT topics about events that already concluded — the topic must be an OPEN question people can still debate
 - Each topic MUST include a SPECIFIC entity: a named person, country, company, policy, or event
 - BAD (vague): "gun safety regulations" GOOD (specific): "US assault weapons ban"
 - BAD (niche): "Kyle Seraphin FBI suspension" GOOD (broad appeal): "FBI whistleblower protections"
-- BAD (vague): "$1M reward for recovery" GOOD (specific): "Savannah Guthrie kidnapping reward"
+- BAD (vague): "investigation into rape complaint" GOOD (specific): "France Mazan rape trial"
+- BAD (vague): "Supreme Court ruling" GOOD (specific): "Brazil Bolsonaro Jan 8 ruling"
 - Focus on topics with BROAD APPEAL — millions of people should care, not just a small niche
 - NEVER include news outlet names (CNN, NBC, Reuters, BBC, Al Jazeera, etc.)
 - NEVER include generic words like "News", "Update", "Report"
 - NEVER include dollar amounts, rewards, or prices as topics
 - Prefer topics that are polarizing or opinion-worthy globally
 - Use the actual names of people, companies, policies, or events
-- Good: "Trump tariffs China", "EU AI regulation", "India cricket selection", "Gaza ceasefire talks", "Nigeria fuel subsidy"
-- Bad: "CNN", "Breaking News", "Athletic", "report says", "Doncic trade anniversary"
 
 Respond with ONLY a JSON array of strings, no markdown:
 ["topic 1", "topic 2", ...]`
@@ -339,15 +345,15 @@ Respond with ONLY a JSON array of strings, no markdown:
     const response = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
-      temperature: 0.6,
-      max_tokens: 400,
+      temperature: 0.7,
+      max_tokens: 600,
     })
 
     const text = response.choices[0]?.message?.content?.trim() ?? '[]'
     const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
     const topics = JSON.parse(cleaned) as string[]
 
-    console.log(`[trending-check] global GPT extracted: ${topics.join(', ')}`)
+    console.log(`[trending-check] global GPT extracted ${topics.length}: ${topics.join(', ')}`)
     return topics.filter((t) => typeof t === 'string' && t.length > 2)
   } catch (err) {
     console.error('[trending-check] GPT extraction failed:', err)

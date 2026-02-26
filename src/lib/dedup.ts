@@ -109,9 +109,18 @@ export function checkDuplicate(question: string, existingQuestions: string[]): D
     const jaccard = jaccardScore(incomingSet, existSet)
     const coreMatch = containsCore(incomingTokens, existTokens) || containsCore(existTokens, incomingTokens)
 
-    // Entity overlap: if 2+ shared named entities, very likely duplicate
     const entOverlap = entityOverlap(incomingEntities, existEntities)
-    const entityBoost = entOverlap >= 2 ? 0.5 : entOverlap >= 1 ? 0.15 : 0
+
+    // Shared content words (non-entity tokens that overlap)
+    let sharedTokens = 0
+    for (const t of incomingSet) { if (existSet.has(t)) sharedTokens++ }
+
+    // If they share a named entity + 2 content words, it's the same topic
+    // e.g. "Ambani assets attached" vs "Ambani business dealings" both share "ambani" + content
+    const entityBoost = entOverlap >= 2 ? 0.5
+      : (entOverlap >= 1 && sharedTokens >= 2) ? 0.4
+      : entOverlap >= 1 ? 0.2
+      : 0
 
     let score = jaccard + entityBoost
     if (coreMatch) score = Math.max(score, 0.5)
@@ -121,7 +130,7 @@ export function checkDuplicate(question: string, existingQuestions: string[]): D
       bestScore = score
       matchedQuestion = q
     }
-    if (score >= 0.3) {
+    if (score >= 0.28) {
       return { isDuplicate: true, score: Math.round(bestScore * 100) / 100, matchedQuestion: q }
     }
   }
