@@ -359,10 +359,14 @@ TOPIC QUALITY:
 - BAD: "Iran nuclear deal" + "Iran missile program" (same country, same theme — pick ONE)
 - Each topic MUST name a SPECIFIC entity: person, country, company, policy, or event
 - BAD (vague): "economic reform" or "investigate causes of emigration" GOOD: "Egypt pound devaluation impact"
+- BAD (vague): "Is AI creating ethical dilemmas?" GOOD: "Should the EU fine OpenAI for GPT training data?"
+- BAD (vague): "Should corporations face stricter layoff regulations?" GOOD: "Should Meta face penalties for its 2026 mass layoffs?"
+- BAD (vague): "Are emissions targets sufficient?" GOOD: "Should India reject the COP31 carbon targets?"
 - BAD (leading): "Should Trump be investigated?" GOOD (neutral): "Will Trump's tariffs help the US economy?"
 - REJECT retrospective/anniversary articles ("one year ago", "looking back")
 - REJECT concluded events — must be an OPEN question people can still debate
 - NEVER include news outlet names, dollar amounts, or generic words like "News", "Update"
+- Non-political topics MUST be just as specific as political ones — name the company, league, technology, or policy
 
 Respond ONLY with a JSON array of objects, no markdown:
 [{"topic": "...", "region": "North America", "category": "Economics"}, {"topic": "...", "region": "Europe", "category": "Tech"}, ...]`
@@ -393,7 +397,12 @@ Respond ONLY with a JSON array of objects, no markdown:
       })
       .filter((t): t is TopicWithRegion => t !== null && t.topic.length > 2)
 
-    console.log(`[trending-check] global GPT extracted ${structured.length}: ${structured.map((t) => `[${t.region}] ${t.topic}`).join(', ')}`)
+    const regionCounts: Record<string, number> = {}
+    for (const t of structured) {
+      regionCounts[t.region] = (regionCounts[t.region] || 0) + 1
+    }
+    console.log(`[trending-check] global GPT extracted ${structured.length}: ${JSON.stringify(regionCounts)}`)
+    console.log(`[trending-check] topics: ${structured.map((t) => `[${t.region}/${t.category || '?'}] ${t.topic}`).join(' | ')}`)
     return structured
   } catch (err) {
     console.error('[trending-check] GPT extraction failed:', err)

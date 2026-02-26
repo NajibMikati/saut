@@ -78,11 +78,55 @@ function stripHtml(raw: string): string {
     .replace(/&quot;/g, '"')
     .replace(/&#0?39;/g, "'")
     .replace(/&nbsp;/g, ' ')
+    .replace(/&#32;/g, ' ')
+    .replace(/&#x200[bB];/g, '')
+    .replace(/&#\d+;/g, ' ')
+    .replace(/&\w+;/g, ' ')
+    .replace(/submitted by\s+\/u\/\S+\s+to\s+<?\s*a\s*href[^>]*>?[^<]*<?\/?a>?\s*/gi, '')
+    .replace(/submitted by\s+\\?\/u\/\S+\s+to\b.*/gi, '')
     .replace(/\s+/g, ' ')
     .trim()
 }
 
-function isGarbageVoice(text: string): boolean {
+const NEWS_BOT_HANDLES = new Set([
+  'autonewsadmin', 'autonewspaperadmin', 'automoderator', 'newsbot',
+  'washingtonpost', 'nytimes', 'reuters', 'ap', 'afp', 'apnews',
+  'cnnbrk', 'cnbc', 'bloomberg', 'thehill', 'politico', 'axios',
+  'nbcnews', 'abcnews', 'cbsnews', 'foxnews', 'mabordes',
+  'aljazeera', 'france24', 'skynews', 'skynewsaust',
+  'bbcworld', 'bbcbreaking', 'bbcnews', 'guardianworld', 'guardian',
+  'ctvnationalnews', 'globalnews', 'cbcnews', 'nationalpost', 'globeandmail',
+  'nprnews', 'pbs', 'abc', 'sbs', 'dw_news', 'rt_com',
+  'independent', 'telegraph', 'financialtimes', 'economist',
+  'theatlantic', 'newyorker', 'time', 'newsweek', 'usatoday',
+  'latimes', 'chicagotribune', 'nypost', 'dailymail',
+  'hindustantimes', 'timesofindia', 'ndtv', 'indiatoday',
+  'scikitnews', 'tabordes', 'toabordes', 'newsabordes',
+])
+
+function isNewsAccount(handle: string): boolean {
+  const cleaned = handle.toLowerCase().replace(/^[@u\/]+/g, '').replace(/[^a-z0-9_]/g, '')
+  if (NEWS_BOT_HANDLES.has(cleaned)) return true
+  if (/^auto(news|newspaper|mod)/i.test(cleaned)) return true
+  if (/news(bot|feed|alert|wire|desk)$/i.test(cleaned)) return true
+  return false
+}
+
+function isNewsHeadlineText(text: string): boolean {
+  if (/^\[[\w\s]+\]\s*-\s*.+/i.test(text)) return true
+  if (/\|\s*\w[\w\s]*(times|post|news|herald|tribune|journal|reuters|bbc|cnn|ap)\s*$/i.test(text)) return true
+  if (/^(breaking|just in|developing|exclusive|update)\s*:/i.test(text)) return true
+  const noUrls = text.replace(/https?:\/\/\S+/g, '').trim()
+  const hasOpinionSignal = /\b(I |I'm|my |me |we |our |think|believe|agree|disagree|honestly|personally|imo|imho|tbh|lol|lmao|wtf|smh|damn|hell|fuck|shit|wrong|right|good|bad|crazy|stupid|amazing|terrible|ridiculous|insane|love|hate)\b/i.test(noUrls)
+  if (!hasOpinionSignal && noUrls.length < 200) {
+    const sentenceCount = noUrls.split(/[.!?]+/).filter((s) => s.trim().length > 10).length
+    if (sentenceCount <= 1) return true
+  }
+  return false
+}
+
+function isGarbageVoice(text: string, authorHandle?: string): boolean {
+  if (authorHandle && isNewsAccount(authorHandle)) return true
   if (text.length < 40) return true
   if (text.startsWith('OCR:')) return true
   const htmlRatio = (text.match(/[<>&;]/g) || []).length / text.length
@@ -94,6 +138,7 @@ function isGarbageVoice(text: string): boolean {
   if (textWithoutUrls.length < 30) return true
   if (/^(check out|read more|click here|watch|see|look at|via @)/i.test(textWithoutUrls)) return true
   if (/^@\w+\s+@\w+/.test(text) && textWithoutUrls.length < 60) return true
+  if (isNewsHeadlineText(text)) return true
   return false
 }
 
@@ -298,7 +343,7 @@ async function classifyVoiceStances(
     .map((v, i) => `${i + 1}. "${v.text.slice(0, 200)}"`)
     .join('\n')
 
-  const prompt = `You are a strict relevance filter for a polling platform. Your job is to REJECT off-topic posts and classify on-topic ones.
+  const prompt = `You are a strict relevance and opinion filter for a polling platform. Your job is to find PERSONAL OPINIONS only.
 
 Poll question: "${pollQuestion}"
 
@@ -308,20 +353,32 @@ ${numbered}
 Posts to classify:
 ${voiceList}
 
-For EACH post:
-1. "relevant": Is this post DIRECTLY about the SPECIFIC topic in the poll question?
-   - The post MUST reference the same subject, person, event, or policy.
-   - A post about a DIFFERENT topic from the same broad category (e.g., different country, different person, different event) is NOT relevant.
-   - A post that is just tangentially related or uses similar keywords but discusses something else is NOT relevant.
-   - Posts that are generic commentary without mentioning the specific topic are NOT relevant.
-   - When in doubt, mark false. It is better to have fewer high-quality voices than many irrelevant ones.
-   - Expect that 30-60% of posts will be irrelevant — that is normal.
-2. "option": If relevant=true, which poll option (EXACT text) does the post's opinion lean toward? Always pick a side.
-   If relevant=false, set option to the first option text (it won't be used).
+For EACH post, decide "relevant" — mark true ONLY if ALL of these are true:
+1. The post is DIRECTLY about the SPECIFIC topic in the poll question (same subject, person, event, or policy)
+2. The post expresses a PERSONAL OPINION, reaction, or argument — not just reporting facts
+3. The post is NOT a news headline, article excerpt, or verbatim quote from a news outlet
 
-IMPORTANT: Use EXACT option text from the list above.
+REJECT (relevant=false) these types:
+- News headlines shared without commentary (e.g., "[Politics] - Biden signs new bill | NY Times")
+- Posts from news outlet accounts just broadcasting their articles
+- Verbatim article excerpts or summaries with no personal opinion added
+- Posts that are purely informational with no stance (e.g., "The court ruled X on Tuesday")
+- Generic commentary without mentioning the specific topic
+- Posts about a DIFFERENT topic that only shares keywords
 
-Respond ONLY with a valid JSON array, no markdown:
+ACCEPT (relevant=true):
+- "I think the tariffs are insane, this will hurt everyone" — personal opinion
+- "Trump is wrong on this, sanctions never work" — clear stance
+- "As someone in the industry, this policy is devastating" — firsthand reaction
+- Replies and arguments between people debating the topic
+
+When in doubt, mark false. Better fewer high-quality opinions than many news reposts.
+Expect 40-70% to be irrelevant — that is normal.
+
+If relevant=true, "option" = which poll option (EXACT text) the opinion leans toward.
+If relevant=false, "option" = first option text.
+
+Respond ONLY with valid JSON array, no markdown:
 [{"option": "exact option text", "relevant": true/false}, ...]`
 
   const response = await openai.chat.completions.create({
@@ -924,18 +981,18 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       }
 
       function fixRedditHandle(author: string): string {
-        const cleaned = author.replace(/^(u\/)+/g, '').replace(/^\//g, '')
+        const cleaned = author.replace(/^(\/u\/|u\/)+/g, '').replace(/^\/+/g, '').trim()
         return `u/${cleaned}`
       }
 
       for (const p of ad.twitter) {
         if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
-        if (isGarbageVoice(text)) continue
+        const handle = p.author ? p.author.replace(/^@+/, '') : 'unknown'
+        if (isGarbageVoice(text, handle)) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
-        const handle = p.author ? p.author.replace(/^@+/, '') : 'unknown'
         allRawVoices.push({
           platform: 'x',
           text,
@@ -952,7 +1009,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       for (const p of ad.reddit) {
         if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
-        if (isGarbageVoice(text)) continue
+        if (isGarbageVoice(text, p.author)) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -972,7 +1029,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       for (const p of ad.forums) {
         if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
-        if (isGarbageVoice(text)) continue
+        if (isGarbageVoice(text, p.author)) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -993,7 +1050,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       for (const p of redditPosts) {
         const raw = p.selftext && p.selftext.length > 30 ? p.selftext : p.title
         const content = clip(raw)
-        if (isGarbageVoice(content)) continue
+        if (isGarbageVoice(content, p.author)) continue
         const key = content.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -1116,13 +1173,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     } catch { /* non-fatal */ }
 
     const MIN_VOICES = 3
-    const MIN_SOURCES = 2
+    const MIN_SOURCES = 1
     if (voicesCount < MIN_VOICES || sourcesToSave.length < MIN_SOURCES) {
       console.log(`[create] QUALITY GATE FAILED: ${voicesCount} voices, ${sourcesToSave.length} sources for "${finalQuestion.slice(0, 50)}" — DELETING POLL`)
       await deletePoll(pollId)
       return NextResponse.json({
         success: false,
-        error: `Quality gate: ${voicesCount} voices and ${sourcesToSave.length} sources — need at least ${MIN_VOICES} voices AND ${MIN_SOURCES} sources`,
+        error: `Quality gate: ${voicesCount} voices and ${sourcesToSave.length} sources — need at least ${MIN_VOICES} voices AND ${MIN_SOURCES} source`,
         quality: { voices: voicesCount, sources: sourcesToSave.length, min_voices: MIN_VOICES, min_sources: MIN_SOURCES },
       }, { status: 422 })
     }
