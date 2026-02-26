@@ -96,11 +96,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const region = body.region as string | undefined
     const mode = region ? 'region' : body.mode ?? (body.keywords ? 'manual' : 'auto')
 
-    let keywords: string[] = []
-    let maxPolls = body.count ?? 10
+    let topicsWithRegion: TopicWithRegion[] = []
+    let maxPolls = body.count ?? 12
 
     if (mode === 'manual' && body.keywords) {
-      keywords = Array.isArray(body.keywords) ? body.keywords : [body.keywords]
+      const kws = Array.isArray(body.keywords) ? body.keywords : [body.keywords]
+      topicsWithRegion = kws.map((k: string) => ({ topic: k, region: 'Global' }))
     } else if (mode === 'region' && region) {
       const config = REGION_MAP[region]
       if (!config) {
@@ -108,14 +109,15 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           error: `Unknown region "${region}". Valid: ${Object.keys(REGION_MAP).join(', ')}`,
         }, { status: 400 })
       }
-      keywords = await discoverRegionTopics(config)
+      const keywords = await discoverRegionTopics(config)
+      topicsWithRegion = keywords.map((k) => ({ topic: k, region: config.label }))
       maxPolls = body.count ?? 2
     } else {
       const existing = await getAllQuestions()
-      keywords = await discoverGlobalTopics(existing)
+      topicsWithRegion = await discoverGlobalTopics(existing)
     }
 
-    if (keywords.length === 0) {
+    if (topicsWithRegion.length === 0) {
       return NextResponse.json({
         success: true,
         summary: { mode, region: region ?? null, keywords: 0, created: 0, skipped: 0 },
@@ -124,12 +126,12 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     }
 
     const existingTopics = await getAllQuestions()
-    const selected = keywords.slice(0, maxPolls)
+    const selected = topicsWithRegion.slice(0, maxPolls)
 
     console.log(`[trending-check] mode=${mode} launching ${selected.length} polls in parallel (concurrency=${CONCURRENCY})`)
 
     const results = await runWithConcurrency(
-      selected.map((keyword) => () => checkAndCreate(keyword, existingTopics, req.url)),
+      selected.map((item) => () => checkAndCreate(item.topic, existingTopics, req.url, item.region)),
       CONCURRENCY,
     )
 
@@ -140,11 +142,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const created = results.filter((r) => r.pollCreated).length
     const skipped = results.filter((r) => !r.pollCreated).length
 
-    console.log(`[trending-check] mode=${mode} region=${region ?? 'all'} topics=${keywords.length} created=${created} skipped=${skipped}`)
+    console.log(`[trending-check] mode=${mode} region=${region ?? 'all'} topics=${topicsWithRegion.length} created=${created} skipped=${skipped}`)
 
     return NextResponse.json({
       success: true,
-      summary: { mode, region: region ?? null, keywords: keywords.length, created, skipped, minPosts: MIN_SOCIAL_POSTS },
+      summary: { mode, region: region ?? null, keywords: topicsWithRegion.length, created, skipped, minPosts: MIN_SOCIAL_POSTS },
       results,
     })
   } catch (err) {
@@ -158,6 +160,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
 interface ResultEntry {
   keyword: string
+  region?: string
   socialPostCount: number
   totalEngagement: number
   pollCreated: boolean
@@ -165,7 +168,6 @@ interface ResultEntry {
   pollQuestion?: string
   voicesCount?: number
   sourcesCount?: number
-  lowQuality?: boolean
   skippedReason?: string
 }
 
@@ -275,15 +277,21 @@ async function fetchTopHeadlines(
   }
 }
 
-async function discoverGlobalTopics(existingTopics: string[] = []): Promise<string[]> {
+interface TopicWithRegion {
+  topic: string
+  region: string
+}
+
+async function discoverGlobalTopics(existingTopics: string[] = []): Promise<TopicWithRegion[]> {
   const regionHeadlines: { region: string; title: string }[] = []
 
   const headlinePromises = [
-    fetchTopHeadlines('US', GNEWS_REGIONS.US!),
-    fetchTopHeadlines('UK/Europe', GNEWS_REGIONS.GB!),
+    fetchTopHeadlines('North America', GNEWS_REGIONS.US!),
+    fetchTopHeadlines('Europe', GNEWS_REGIONS.GB!),
     fetchTopHeadlines('Middle East', GNEWS_REGIONS.AE!),
     fetchTopHeadlines('Asia', GNEWS_REGIONS.IN!),
     fetchTopHeadlines('Africa', GNEWS_REGIONS.NG!),
+    fetchTopHeadlines('South America', GNEWS_REGIONS.US!),
   ]
 
   const newsdataPromise = searchNewsData('top', 20)
@@ -302,7 +310,7 @@ async function discoverGlobalTopics(existingTopics: string[] = []): Promise<stri
   console.log(`[trending-check] global: fetched ${regionHeadlines.length} headlines:`, regionCounts)
 
   const headlineList = regionHeadlines
-    .slice(0, 50)
+    .slice(0, 60)
     .map((h, i) => `${i + 1}. [${h.region}] ${h.title}`)
     .join('\n')
 
@@ -317,47 +325,60 @@ ${existingBlock}
 Headlines (with region tags):
 ${headlineList}
 
-Extract exactly 10 specific, debatable topics that people would have strong opinions about.
+Extract exactly 12 specific, debate-worthy topics. For EACH topic, specify which region it belongs to.
 
-CRITICAL RULES:
-- EVERY TOPIC MUST BE ABOUT A DIFFERENT SUBJECT. No two topics about the same person, company, or event.
-- BAD: "Trump tariffs" + "Trump trade policy" (same subject). Pick ONE angle per subject.
-- GEOGRAPHIC DIVERSITY IS MANDATORY: at most 3 topics from the US. Include at least 3 topics from Europe, Middle East, Asia, or Africa.
-- ONLY include topics about events happening RIGHT NOW or decisions yet to be made
-- REJECT retrospective/anniversary articles ("one year ago", "looking back", "on this day")
-- REJECT topics about events that already concluded — the topic must be an OPEN question people can still debate
-- Each topic MUST include a SPECIFIC entity: a named person, country, company, policy, or event
-- BAD (vague): "gun safety regulations" GOOD (specific): "US assault weapons ban"
-- BAD (niche): "Kyle Seraphin FBI suspension" GOOD (broad appeal): "FBI whistleblower protections"
-- BAD (vague): "investigation into rape complaint" GOOD (specific): "France Mazan rape trial"
-- BAD (vague): "Supreme Court ruling" GOOD (specific): "Brazil Bolsonaro Jan 8 ruling"
-- Focus on topics with BROAD APPEAL — millions of people should care, not just a small niche
-- NEVER include news outlet names (CNN, NBC, Reuters, BBC, Al Jazeera, etc.)
-- NEVER include generic words like "News", "Update", "Report"
-- NEVER include dollar amounts, rewards, or prices as topics
-- Prefer topics that are polarizing or opinion-worthy globally
-- Use the actual names of people, companies, policies, or events
+MANDATORY REGIONAL QUOTAS (this is the most important rule):
+- North America: exactly 2 topics
+- Europe: exactly 2 topics
+- Middle East: exactly 2 topics
+- Asia: exactly 2 topics
+- Africa: exactly 2 topics
+- South America OR Global: exactly 2 topics
+If a region's headlines are weak, still pick the best available topic from that region. NEVER exceed 2 topics for any single region.
 
-Respond with ONLY a JSON array of strings, no markdown:
-["topic 1", "topic 2", ...]`
+IMPORTANCE FILTER — only select topics that matter:
+- Each topic must affect MILLIONS of people, not a small niche
+- Prioritize: geopolitical conflict, elections, economic crises, major policy changes, corporate scandals, climate events, public health
+- REJECT celebrity gossip, local crime, sports scores, entertainment awards, product launches (unless massive global impact)
+- REJECT retrospective/anniversary articles ("one year ago", "looking back")
+- REJECT concluded events — the topic must be an OPEN question people can still debate
+
+TOPIC QUALITY:
+- EVERY TOPIC MUST BE ABOUT A DIFFERENT SUBJECT — no two about the same person, company, or event
+- Each topic MUST name a SPECIFIC entity: person, country, company, policy, or event
+- BAD (vague): "economic reform" GOOD: "Egypt pound devaluation impact"
+- BAD (leading): "Should Trump be investigated?" GOOD (neutral): "Will Trump's tariffs help the US economy?"
+- NEVER include news outlet names (CNN, BBC, etc.)
+- NEVER include dollar amounts or generic words like "News", "Update"
+
+Respond ONLY with a JSON array of objects, no markdown:
+[{"topic": "...", "region": "North America"}, {"topic": "...", "region": "Europe"}, ...]`
 
   try {
     const response = await openai.chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.7,
-      max_tokens: 600,
+      max_tokens: 1000,
     })
 
     const text = response.choices[0]?.message?.content?.trim() ?? '[]'
     const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-    const topics = JSON.parse(cleaned) as string[]
+    const parsed = JSON.parse(cleaned) as (TopicWithRegion | string)[]
 
-    console.log(`[trending-check] global GPT extracted ${topics.length}: ${topics.join(', ')}`)
-    return topics.filter((t) => typeof t === 'string' && t.length > 2)
+    const structured: TopicWithRegion[] = parsed
+      .map((item) => {
+        if (typeof item === 'string') return { topic: item, region: 'Global' }
+        if (typeof item === 'object' && item.topic) return { topic: item.topic, region: item.region || 'Global' }
+        return null
+      })
+      .filter((t): t is TopicWithRegion => t !== null && t.topic.length > 2)
+
+    console.log(`[trending-check] global GPT extracted ${structured.length}: ${structured.map((t) => `[${t.region}] ${t.topic}`).join(', ')}`)
+    return structured
   } catch (err) {
     console.error('[trending-check] GPT extraction failed:', err)
-    return fallbackExtraction(regionHeadlines.map((h) => h.title))
+    return fallbackExtraction(regionHeadlines.map((h) => h.title)).map((t) => ({ topic: t, region: 'Global' }))
   }
 }
 
@@ -411,6 +432,7 @@ async function checkAndCreate(
   keyword: string,
   existingTopics: string[],
   baseUrl: string,
+  region?: string,
 ): Promise<ResultEntry> {
   const ad = await searchAllPlatforms(keyword, { twitter: 15, reddit: 15, forums: 5 })
   const allPosts = [
@@ -432,6 +454,7 @@ async function checkAndCreate(
   if (recentPosts.length < MIN_SOCIAL_POSTS) {
     return {
       keyword,
+      region,
       socialPostCount: recentPosts.length,
       totalEngagement,
       pollCreated: false,
@@ -472,6 +495,7 @@ async function checkAndCreate(
       body: JSON.stringify({
         question: keyword,
         topic_anchor: keyword,
+        region: region || undefined,
         articles: JSON.stringify(articles),
       }),
     })
@@ -480,6 +504,7 @@ async function checkAndCreate(
 
     return {
       keyword,
+      region,
       socialPostCount: recentPosts.length,
       totalEngagement,
       pollCreated: createData.success === true,
@@ -487,12 +512,12 @@ async function checkAndCreate(
       pollQuestion: createData.poll?.question,
       voicesCount: createData.poll?.voices_count ?? 0,
       sourcesCount: createData.poll?.sources_count ?? 0,
-      lowQuality: createData.poll?.low_voice_warning ?? false,
       skippedReason: createData.success ? undefined : createData.error || createData.message,
     }
   } catch (err) {
     return {
       keyword,
+      region,
       socialPostCount: recentPosts.length,
       totalEngagement,
       pollCreated: false,

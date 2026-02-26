@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
 import OpenAI from 'openai'
 import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
-import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions, updatePollFields } from '@/lib/poll-store'
+import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions, updatePollFields, deletePoll } from '@/lib/poll-store'
 
 import type { NewPollSource, NewVoice } from '@/lib/poll-store'
 import { searchAllPlatforms, searchNews as searchApiDirectNews } from '@/lib/apis/apidirect'
@@ -112,6 +112,23 @@ function voiceMatchesTopicKeywords(text: string, keywords: Set<string>): boolean
     if (textLower.includes(kw)) matched++
   }
   return matched >= Math.min(2, Math.ceil(keywords.size * 0.25))
+}
+
+const COUNTRY_TO_REGION: Record<string, string> = {
+  US: 'North America', CA: 'North America', MX: 'North America',
+  GB: 'Europe', DE: 'Europe', FR: 'Europe', IT: 'Europe', ES: 'Europe', NL: 'Europe', BE: 'Europe', CH: 'Europe', AT: 'Europe', PL: 'Europe', SE: 'Europe', NO: 'Europe', DK: 'Europe', FI: 'Europe', IE: 'Europe', PT: 'Europe', GR: 'Europe', CZ: 'Europe', HU: 'Europe', RO: 'Europe', UA: 'Europe', RU: 'Europe',
+  AE: 'Middle East', SA: 'Middle East', IL: 'Middle East', LB: 'Middle East', EG: 'Middle East', IQ: 'Middle East', IR: 'Middle East', JO: 'Middle East', SY: 'Middle East', YE: 'Middle East', QA: 'Middle East', KW: 'Middle East', OM: 'Middle East', BH: 'Middle East', PS: 'Middle East', TR: 'Middle East',
+  IN: 'Asia', CN: 'Asia', JP: 'Asia', KR: 'Asia', SG: 'Asia', PK: 'Asia', BD: 'Asia', TH: 'Asia', VN: 'Asia', MY: 'Asia', ID: 'Asia', PH: 'Asia', TW: 'Asia', MM: 'Asia', NP: 'Asia', LK: 'Asia', KH: 'Asia',
+  AU: 'Oceania', NZ: 'Oceania',
+  NG: 'Africa', ZA: 'Africa', KE: 'Africa', ET: 'Africa', GH: 'Africa', TZ: 'Africa', UG: 'Africa', SD: 'Africa', DZ: 'Africa', MA: 'Africa', TN: 'Africa', LY: 'Africa', SN: 'Africa', CM: 'Africa', CI: 'Africa', AO: 'Africa', MZ: 'Africa', MG: 'Africa', RW: 'Africa', CD: 'Africa',
+  BR: 'South America', AR: 'South America', CO: 'South America', CL: 'South America', PE: 'South America', VE: 'South America', EC: 'South America', BO: 'South America', PY: 'South America', UY: 'South America',
+}
+
+function deriveRegionFromCountries(countries: { name: string; cca2: string }[]): string {
+  if (countries.length === 0) return 'Global'
+  const regions = new Set(countries.map((c) => COUNTRY_TO_REGION[c.cca2.toUpperCase()] ?? 'Global'))
+  if (regions.size === 1) return [...regions][0]!
+  return 'Global'
 }
 
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
@@ -1096,9 +1113,23 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       console.log(`[enrichment] countries=${countries.map((c) => c.flag).join('')} markets=${marketOdds.length}`)
     } catch { /* non-fatal */ }
 
-    const MIN_VOICES_FOR_QUALITY = 3
-    if (voicesCount < MIN_VOICES_FOR_QUALITY && sourcesToSave.length < 2) {
-      console.log(`[create] QUALITY GATE: only ${voicesCount} voices and ${sourcesToSave.length} sources for "${finalQuestion.slice(0, 50)}" -- poll is low quality`)
+    const MIN_VOICES = 3
+    const MIN_SOURCES = 2
+    if (voicesCount < MIN_VOICES && sourcesToSave.length < MIN_SOURCES) {
+      console.log(`[create] QUALITY GATE FAILED: ${voicesCount} voices, ${sourcesToSave.length} sources for "${finalQuestion.slice(0, 50)}" — DELETING POLL`)
+      await deletePoll(pollId)
+      return NextResponse.json({
+        success: false,
+        error: `Quality gate: only ${voicesCount} voices and ${sourcesToSave.length} sources — insufficient data to publish`,
+        quality: { voices: voicesCount, sources: sourcesToSave.length, min_voices: MIN_VOICES, min_sources: MIN_SOURCES },
+      }, { status: 422 })
+    }
+
+    // Store region if provided (graceful — silently ignored if column missing)
+    const requestRegion = fields.region as string | undefined
+    const derivedRegion = requestRegion || deriveRegionFromCountries(countries)
+    if (derivedRegion) {
+      await updatePollFields(pollId, { region: derivedRegion }).catch(() => {})
     }
 
     return NextResponse.json({
@@ -1107,13 +1138,13 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         id: pollId,
         question: finalQuestion,
         category,
+        region: derivedRegion || null,
         options: pollOptions.map((o) => ({ name: o.name, percentage: o.percentage, votes: o.post_count })),
         sources_count: sourcesToSave.length,
         voices_count: voicesCount,
         trend_points: sentimentTrends.length,
         summary,
         created_at: createdAt,
-        low_voice_warning: voicesCount < MIN_VOICES_FOR_QUALITY,
         countries,
         market_odds: marketOdds,
       },

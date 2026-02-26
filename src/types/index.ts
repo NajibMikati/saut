@@ -18,6 +18,7 @@ export interface Poll {
   category: PollCategory
   community_summary: string
   image_url?: string
+  region?: string
   created_at: string
   updated_at: string
 }

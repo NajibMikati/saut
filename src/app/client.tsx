@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { motion } from 'framer-motion'
 import type { Poll, PollOption, PollCategory } from '@/types'
@@ -8,6 +8,17 @@ import { Navbar } from '@/components/layout/Navbar'
 import { POLL_COLORS } from '@/lib/constants'
 import { formatNumber, formatDelta, deltaColor, cn, timeAgo } from '@/lib/utils'
 import { getPollImage, getPollThumbnail } from '@/lib/images'
+
+const REGION_FLAGS: Record<string, string> = {
+  'North America': '🌎',
+  'South America': '🌎',
+  'Europe': '🌍',
+  'Middle East': '🌍',
+  'Africa': '🌍',
+  'Asia': '🌏',
+  'Oceania': '🌏',
+  'Global': '🌐',
+}
 
 interface HomeClientProps {
   polls: Poll[]
@@ -18,6 +29,27 @@ interface HomeClientProps {
 export function HomeClient({ polls, options }: HomeClientProps): React.ReactElement {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<string>('Trending')
+  const [regionFilter, setRegionFilter] = useState<string>('All')
+  const [userRegion, setUserRegion] = useState<string | null>(null)
+
+  useEffect(() => {
+    fetch('/api/geo')
+      .then((r) => r.json())
+      .then((d: { saut_region?: string }) => {
+        if (d.saut_region) setUserRegion(d.saut_region)
+      })
+      .catch(() => {})
+  }, [])
+
+  const availableRegions = useMemo(() => {
+    const regions = new Set<string>()
+    for (const p of polls) {
+      if (p.region) regions.add(p.region)
+    }
+    return ['All', ...Array.from(regions).sort()]
+  }, [polls])
+
+  const hasRegionData = availableRegions.length > 1
 
   const filtered = useMemo(() =>
     polls.filter((p) => {
@@ -25,8 +57,9 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
       const matchesCategory = category === 'Trending' || category === 'Live'
         ? (category === 'Live' ? p.is_live : true)
         : p.category === (category as PollCategory)
-      return matchesSearch && matchesCategory
-    }), [polls, search, category])
+      const matchesRegion = regionFilter === 'All' || p.region === regionFilter
+      return matchesSearch && matchesCategory && matchesRegion
+    }), [polls, search, category, regionFilter])
 
   const liveCount = polls.filter((p) => p.is_live).length
   const featured = filtered[0]
@@ -86,6 +119,11 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                       <span className="rounded-full bg-white/20 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-white">
                         {featured.category}
                       </span>
+                      {featured.region && (
+                        <span className="rounded-full bg-white/15 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-white/80">
+                          {REGION_FLAGS[featured.region] ?? '🌐'} {featured.region}
+                        </span>
+                      )}
                       {featured.is_live && (
                         <span className="flex items-center gap-1 rounded-full bg-white/10 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-medium text-white">
                           <span className="h-1.5 w-1.5 rounded-full animate-pulse" style={{ backgroundColor: '#3B82F6' }} />
@@ -125,6 +163,34 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
               </Link>
             )}
 
+            {/* Region Filter */}
+            {hasRegionData && (
+              <div className="flex items-center gap-2 mb-4 overflow-x-auto scrollbar-none pb-1">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-text-tertiary shrink-0">Region</span>
+                {availableRegions.map((r) => (
+                  <button
+                    key={r}
+                    onClick={() => setRegionFilter(r)}
+                    className={cn(
+                      'shrink-0 flex items-center gap-1 rounded-full px-3 py-1 text-[12px] font-medium transition-colors border cursor-pointer',
+                      regionFilter === r
+                        ? 'bg-text text-bg border-text'
+                        : 'bg-card border-border text-text-secondary hover:border-text/30'
+                    )}
+                  >
+                    {r !== 'All' && <span className="text-[11px]">{REGION_FLAGS[r] ?? '🌐'}</span>}
+                    {r}
+                    {r !== 'All' && (
+                      <span className="text-[10px] tabular-nums opacity-60">
+                        {polls.filter((p) => p.region === r).length}
+                      </span>
+                    )}
+                    {r === 'All' && userRegion && <span className="text-[10px] opacity-40">({userRegion})</span>}
+                  </button>
+                ))}
+              </div>
+            )}
+
             {/* Poll Grid */}
             {gridPolls.length === 0 && !featured ? (
               <div className="flex flex-col items-center justify-center pt-24 pb-40">
@@ -159,6 +225,11 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                             <span className="rounded-full bg-white/20 backdrop-blur-sm px-2 py-0.5 text-[10px] font-medium text-white">
                               {poll.category}
                             </span>
+                            {poll.region && (
+                              <span className="rounded-full bg-white/15 backdrop-blur-sm px-2 py-0.5 text-[10px] font-medium text-white/80">
+                                {REGION_FLAGS[poll.region] ?? '🌐'} {poll.region}
+                              </span>
+                            )}
                             {poll.is_live && (
                               <span className="flex items-center gap-1 rounded-full bg-white/10 backdrop-blur-sm px-2 py-0.5 text-[10px] font-medium text-white">
                                 <span className="h-1 w-1 rounded-full animate-pulse" style={{ backgroundColor: '#3B82F6' }} />
