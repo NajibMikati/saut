@@ -116,12 +116,8 @@ function isNewsHeadlineText(text: string): boolean {
   if (/^\[[\w\s]+\]\s*-\s*.+/i.test(text)) return true
   if (/\|\s*\w[\w\s]*(times|post|news|herald|tribune|journal|reuters|bbc|cnn|ap)\s*$/i.test(text)) return true
   if (/^(breaking|just in|developing|exclusive|update)\s*:/i.test(text)) return true
-  const noUrls = text.replace(/https?:\/\/\S+/g, '').trim()
-  const hasOpinionSignal = /\b(I |I'm|my |me |we |our |think|believe|agree|disagree|honestly|personally|imo|imho|tbh|lol|lmao|wtf|smh|damn|hell|fuck|shit|wrong|right|good|bad|crazy|stupid|amazing|terrible|ridiculous|insane|love|hate)\b/i.test(noUrls)
-  if (!hasOpinionSignal && noUrls.length < 200) {
-    const sentenceCount = noUrls.split(/[.!?]+/).filter((s) => s.trim().length > 10).length
-    if (sentenceCount <= 1) return true
-  }
+  if (/^RT @\w+:/i.test(text)) return true
+  if (/^[A-Z][^.!?]{10,120}\.\s*https?:\/\//i.test(text) && !/\b(I |my |we |our |think|believe|agree|disagree|honestly|personally|imo)\b/i.test(text)) return true
   return false
 }
 
