@@ -136,6 +136,9 @@ interface ResultEntry {
   pollCreated: boolean
   pollId?: string
   pollQuestion?: string
+  voicesCount?: number
+  sourcesCount?: number
+  lowQuality?: boolean
   skippedReason?: string
 }
 
@@ -179,13 +182,16 @@ Extract 2-3 specific, debatable topics from ${config.label} that people would ha
 
 RULES:
 - Topics MUST be about ${config.label} specifically — not generic global news
-- Each topic should be a short phrase (2-5 words) describing the SUBJECT
+- Each topic MUST include a SPECIFIC named entity: a person, country, company, policy, or event
+- BAD (vague): "economic reform" GOOD (specific): "Egypt pound devaluation"
 - Focus on specific events, policies, people, or controversies in this region
+- Topics must have BROAD APPEAL within the region — avoid hyperlocal stories
 - ONLY include topics about events happening RIGHT NOW or decisions yet to be made
 - REJECT retrospective/anniversary articles ("one year ago", "looking back", "on this day")
 - REJECT topics about events that already concluded — the topic must be an OPEN question
 - NEVER include news outlet names (CNN, BBC, Al Jazeera, etc.)
 - NEVER include generic words like "News", "Update", "Report"
+- NEVER include dollar amounts, rewards, or prices as topics
 - Prefer topics that are polarizing or opinion-worthy
 - Use the actual names of people, companies, policies, or events
 
@@ -267,10 +273,14 @@ CRITICAL RULES:
 - ONLY include topics about events happening RIGHT NOW or decisions yet to be made
 - REJECT retrospective/anniversary articles ("one year ago", "looking back", "on this day")
 - REJECT topics about events that already concluded — the topic must be an OPEN question people can still debate
-- Each topic should be a short phrase (2-5 words) describing the SUBJECT
-- Focus on specific events, policies, people, or controversies
+- Each topic MUST include a SPECIFIC entity: a named person, country, company, policy, or event
+- BAD (vague): "gun safety regulations" GOOD (specific): "US assault weapons ban"
+- BAD (niche): "Kyle Seraphin FBI suspension" GOOD (broad appeal): "FBI whistleblower protections"
+- BAD (vague): "$1M reward for recovery" GOOD (specific): "Savannah Guthrie kidnapping reward"
+- Focus on topics with BROAD APPEAL — millions of people should care, not just a small niche
 - NEVER include news outlet names (CNN, NBC, Reuters, BBC, Al Jazeera, etc.)
 - NEVER include generic words like "News", "Update", "Report"
+- NEVER include dollar amounts, rewards, or prices as topics
 - Prefer topics that are polarizing or opinion-worthy globally
 - Use the actual names of people, companies, policies, or events
 - Good: "Trump tariffs China", "EU AI regulation", "India cricket selection", "Gaza ceasefire talks", "Nigeria fuel subsidy"
@@ -377,7 +387,14 @@ async function checkAndCreate(
     }
   }
 
+  const SOCIAL_HOSTS = new Set(['x.com', 'twitter.com', 'mobile.twitter.com', 'reddit.com', 'old.reddit.com'])
+  function isSocialUrl(url: string): boolean {
+    try { return SOCIAL_HOSTS.has(new URL(url).hostname.replace('www.', '')) }
+    catch { return false }
+  }
+
   const articles = recentPosts
+    .filter((p) => !isSocialUrl(p.url))
     .sort((a, b) => {
       const engA = (a.likes ?? 0) + (a.comments ?? 0) + (a.replies ?? 0)
       const engB = (b.likes ?? 0) + (b.comments ?? 0) + (b.replies ?? 0)
@@ -416,6 +433,9 @@ async function checkAndCreate(
       pollCreated: createData.success === true,
       pollId: createData.poll?.id,
       pollQuestion: createData.poll?.question,
+      voicesCount: createData.poll?.voices_count ?? 0,
+      sourcesCount: createData.poll?.sources_count ?? 0,
+      lowQuality: createData.poll?.low_voice_warning ?? false,
       skippedReason: createData.success ? undefined : createData.error || createData.message,
     }
   } catch (err) {

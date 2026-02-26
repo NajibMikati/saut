@@ -72,6 +72,27 @@ async function searchPlatform(
 
 const MAX_AGE_MS = 7 * 24 * 60 * 60 * 1000
 
+function stripHtml(raw: string): string {
+  return raw
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function cleanPosts(posts: ApiDirectPost[]): ApiDirectPost[] {
+  return posts.map((p) => ({
+    ...p,
+    title: p.title ? stripHtml(p.title) : p.title,
+    snippet: p.snippet ? stripHtml(p.snippet) : p.snippet,
+  }))
+}
+
 function filterRecent(posts: ApiDirectPost[]): ApiDirectPost[] {
   const cutoff = Date.now() - MAX_AGE_MS
   return posts.filter((p) => {
@@ -84,22 +105,22 @@ function filterRecent(posts: ApiDirectPost[]): ApiDirectPost[] {
 
 export async function searchTwitter(query: string, maxResults = 30): Promise<ApiDirectPost[]> {
   const posts = await searchPlatform('twitter', query, 'most_recent')
-  return filterRecent(posts).slice(0, maxResults)
+  return cleanPosts(filterRecent(posts)).slice(0, maxResults)
 }
 
 export async function searchRedditAD(query: string, maxResults = 30): Promise<ApiDirectPost[]> {
   const posts = await searchPlatform('reddit', query, 'relevance')
-  return filterRecent(posts).slice(0, maxResults)
+  return cleanPosts(filterRecent(posts)).slice(0, maxResults)
 }
 
 export async function searchLinkedIn(query: string, maxResults = 15): Promise<ApiDirectPost[]> {
   const posts = await searchPlatform('linkedin', query, 'most_recent')
-  return filterRecent(posts).slice(0, maxResults)
+  return cleanPosts(filterRecent(posts)).slice(0, maxResults)
 }
 
 export async function searchForums(query: string, maxResults = 15): Promise<ApiDirectPost[]> {
   const posts = await searchPlatform('forums', query, 'relevance')
-  return filterRecent(posts).slice(0, maxResults)
+  return cleanPosts(filterRecent(posts)).slice(0, maxResults)
 }
 
 export interface PlatformResults {

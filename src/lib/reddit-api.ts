@@ -10,6 +10,19 @@ export interface RedditPost {
   created_utc: number
 }
 
+function stripHtml(raw: string): string {
+  return raw
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
 const REDDIT_STOPWORDS = new Set([
   'should', 'would', 'could', 'think', 'about', 'their', 'there', 'these',
   'those', 'being', 'have', 'been', 'more', 'most', 'some', 'than', 'them',
@@ -128,8 +141,8 @@ export async function searchReddit(topic: string, maxResults = 25): Promise<Redd
 
   return posts.map((p) => ({
     id: p.id,
-    title: p.title,
-    selftext: (p.selftext || '').slice(0, 500),
+    title: stripHtml(p.title),
+    selftext: stripHtml((p.selftext || '').slice(0, 1000)).slice(0, 500),
     author: p.author,
     subreddit: p.subreddit_name_prefixed,
     score: p.score,

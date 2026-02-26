@@ -44,6 +44,71 @@ function isBlockedSource(url: string, sourceName?: string): boolean {
   }
 }
 
+const SOCIAL_DOMAINS = new Set([
+  'x.com', 'twitter.com', 'mobile.twitter.com',
+  'reddit.com', 'old.reddit.com',
+  'tripadvisor.com', 'tripadvisor.co.uk',
+  'ricksteves.com', 'lonelyplanet.com',
+  'researchgate.net',
+])
+
+const FORUM_SOURCE_NAMES = new Set([
+  'twitter (x)', 'x (twitter)', 'reddit', 'tripadvisor',
+  'rick steves', 'lonely planet', 'researchgate',
+])
+
+function isSocialOrForumSource(url: string, sourceName?: string): boolean {
+  if (sourceName) {
+    const lower = sourceName.trim().toLowerCase()
+    if (FORUM_SOURCE_NAMES.has(lower)) return true
+    if (lower.includes('on x') || lower.includes('forum')) return true
+  }
+  try {
+    const host = new URL(url).hostname.replace('www.', '')
+    return SOCIAL_DOMAINS.has(host) || [...SOCIAL_DOMAINS].some((d) => host.endsWith(`.${d}`))
+  } catch { return false }
+}
+
+function stripHtml(raw: string): string {
+  return raw
+    .replace(/<[^>]*>/g, '')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
+    .replace(/&#0?39;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/\s+/g, ' ')
+    .trim()
+}
+
+function isGarbageVoice(text: string): boolean {
+  if (text.length < 40) return true
+  if (text.startsWith('OCR:')) return true
+  const htmlRatio = (text.match(/[<>&;]/g) || []).length / text.length
+  if (htmlRatio > 0.05) return true
+  const urlRatio = (text.match(/https?:\/\/\S+/g) || []).join('').length / text.length
+  if (urlRatio > 0.5) return true
+  return false
+}
+
+function extractKeywordsFromQuestion(question: string): Set<string> {
+  const stop = new Set(['should', 'would', 'could', 'think', 'about', 'their', 'there', 'these', 'those', 'have', 'been', 'more', 'most', 'some', 'than', 'them', 'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from', 'that', 'does', 'much', 'many', 'has', 'are', 'the', 'for', 'you', 'too', 'far', 'can', 'its', 'was', 'were', 'not', 'all', 'do', 'is', 'in', 'on', 'an', 'or', 'be', 'to', 'of', 'if', 'by', 'at', 'so', 'no', 'up', 'how', 'why', 'did', 'only', 'help', 'hurt', 'enough', 'right', 'wrong', 'effective', 'increase', 'continue', 'accelerate', 'prioritize', 'reshape', 'disrupt'])
+  return new Set(
+    question.replace(/["""''?!.,:;()\[\]]/g, '').toLowerCase().split(/\s+/)
+      .filter((w) => w.length > 2 && !stop.has(w))
+  )
+}
+
+function voiceMatchesTopicKeywords(text: string, keywords: Set<string>): boolean {
+  const textLower = text.toLowerCase()
+  let matched = 0
+  for (const kw of keywords) {
+    if (textLower.includes(kw)) matched++
+  }
+  return matched >= Math.min(2, Math.ceil(keywords.size * 0.25))
+}
+
 const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 interface AiPollData {
@@ -90,12 +155,15 @@ QUESTION RULES:
 - If the articles describe something that already happened (a trade, election result, verdict), frame the question around the ONGOING CONSEQUENCES or CURRENT debate, not the past event itself
 - BAD: "Should the Mavericks trade Doncic?" (if the trade already happened) GOOD: "Has the Doncic trade hurt the Mavericks?"
 - Must be an opinion question people disagree on — NOT a yes/no fact check or prediction
-- Be SPECIFIC: reference the actual person, company, policy, or event
+- Be SPECIFIC: the question MUST name the actual person, company, country, or policy. Never write a vague question like "Is regulation needed?" — say "Is the EU AI Act too restrictive?"
+- BAD (vague): "Should gun laws change?" GOOD (specific): "Should the US reinstate the assault weapons ban?"
+- BAD (niche): "Should Kyle Seraphin's FBI suspension be overturned?" GOOD (broad appeal): "Is the FBI losing public trust?"
 - The question MUST be NEUTRAL and non-leading. Do NOT embed a bias or assume guilt/failure.
 - BAD (leading): "Should Trump be investigated for X?" or "Has Biden mishandled Y?"
 - GOOD (neutral): "Will Trump's tariffs help or hurt the US economy?" or "Is the government shutdown justified?"
 - BAD (leading): "Should X be punished?" GOOD (neutral): "Is X's approach the right one?"
 - Frame questions so both sides feel their view is represented fairly
+- The topic must have BROAD APPEAL — avoid hyperlocal or niche stories that only matter to a small group
 - Keep under 80 characters. Start with "Should", "Is", "Has", "Do you think", "Are", "Was", "Will"
 
 OPTION RULES:
@@ -204,7 +272,7 @@ async function classifyVoiceStances(
     .map((v, i) => `${i + 1}. "${v.text.slice(0, 200)}"`)
     .join('\n')
 
-  const prompt = `You are classifying social media posts for a polling platform.
+  const prompt = `You are a strict relevance filter for a polling platform. Your job is to REJECT off-topic posts and classify on-topic ones.
 
 Poll question: "${pollQuestion}"
 
@@ -215,13 +283,20 @@ Posts to classify:
 ${voiceList}
 
 For EACH post:
-1. "relevant": Does this post actually discuss the SPECIFIC topic in the poll question? The post must reference the same subject/event/person. A post about a different topic from the same broad category is NOT relevant. Be strict: only mark true if the post clearly relates to this specific debate.
-2. "option": If relevant, which poll option (EXACT text) does the post's opinion lean toward? Always pick a side — never return "Neutral".
+1. "relevant": Is this post DIRECTLY about the SPECIFIC topic in the poll question?
+   - The post MUST reference the same subject, person, event, or policy.
+   - A post about a DIFFERENT topic from the same broad category (e.g., different country, different person, different event) is NOT relevant.
+   - A post that is just tangentially related or uses similar keywords but discusses something else is NOT relevant.
+   - Posts that are generic commentary without mentioning the specific topic are NOT relevant.
+   - When in doubt, mark false. It is better to have fewer high-quality voices than many irrelevant ones.
+   - Expect that 30-60% of posts will be irrelevant — that is normal.
+2. "option": If relevant=true, which poll option (EXACT text) does the post's opinion lean toward? Always pick a side.
+   If relevant=false, set option to the first option text (it won't be used).
 
 IMPORTANT: Use EXACT option text from the list above.
 
 Respond ONLY with a valid JSON array, no markdown:
-[{"option": "exact option text", "relevant": true}, ...]`
+[{"option": "exact option text", "relevant": true/false}, ...]`
 
   const response = await openai.chat.completions.create({
     model: 'gpt-4o-mini',
@@ -416,7 +491,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     const question = fields.question
     const topicAnchor = fields.topic_anchor
-    const articles = parseArticles(fields.articles).filter((a) => !isBlockedSource(a.url))
+    const articles = parseArticles(fields.articles).filter((a) => !isBlockedSource(a.url) && !isSocialOrForumSource(a.url, a.source_name))
     const hasSingleSource = !!(fields.source_headline || fields.source_url)
 
     if (!question && articles.length === 0) {
@@ -497,23 +572,16 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const pollId = `poll-${randomUUID().slice(0, 8)}`
     const now = new Date().toISOString()
 
-    const rawVotes = parsedOptions.map(() => Math.floor(Math.random() * 401) + 100)
-    const totalVotes = rawVotes.reduce((s, v) => s + v, 0)
-
+    const evenPct = Math.floor(100 / parsedOptions.length)
     const pollOptions: PollOption[] = parsedOptions.map((name, i) => ({
       name,
-      percentage: Math.round((rawVotes[i]! / totalVotes) * 100),
-      post_count: rawVotes[i]!,
-      delta_24h: Math.round((Math.random() * 6 - 3) * 10) / 10,
+      percentage: i === 0 ? 100 - evenPct * (parsedOptions.length - 1) : evenPct,
+      post_count: 0,
+      delta_24h: 0,
       keywords: [],
       top_posts: [],
-      sentiment_score: Math.floor(Math.random() * 30) + 50,
+      sentiment_score: 50,
     }))
-
-    const pctSum = pollOptions.reduce((s, o) => s + o.percentage, 0)
-    if (pctSum !== 100 && pollOptions.length > 0) {
-      pollOptions[0]!.percentage += 100 - pctSum
-    }
 
     const CATEGORY_FALLBACKS: Record<string, string> = {
       Politics: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=1200&h=600&fit=crop&q=80',
@@ -647,6 +715,21 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const extraSources: ArticleInput[] = []
     const existingUrls = new Set(sourcesToSave.map((s) => s.url))
 
+    const FOURTEEN_DAYS_MS = 14 * 24 * 60 * 60 * 1000
+    function isSourceTooOld(dateStr: string | undefined): boolean {
+      if (!dateStr) return false
+      const ts = new Date(dateStr).getTime()
+      if (isNaN(ts)) return false
+      return (Date.now() - ts) > FOURTEEN_DAYS_MS
+    }
+
+    function isValidNewsSource(url: string, sourceName?: string, publishedAt?: string): boolean {
+      if (isBlockedSource(url, sourceName)) return false
+      if (isSocialOrForumSource(url, sourceName)) return false
+      if (isSourceTooOld(publishedAt)) return false
+      return true
+    }
+
     const [rssResult, newsdataResult, worldnewsResult] = await Promise.allSettled([
       searchGoogleNewsRss(searchKeywords, 8),
       searchNewsData(searchKeywords, 8),
@@ -655,7 +738,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (rssResult.status === 'fulfilled') {
       for (const a of rssResult.value) {
-        if (existingUrls.has(a.url) || isBlockedSource(a.url, a.source)) continue
+        if (existingUrls.has(a.url) || !isValidNewsSource(a.url, a.source, a.published_at)) continue
         existingUrls.add(a.url)
         extraSources.push({ headline: a.title, url: a.url, source_name: a.source, published_at: a.published_at })
       }
@@ -663,7 +746,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (newsdataResult.status === 'fulfilled') {
       for (const a of newsdataResult.value) {
-        if (existingUrls.has(a.link) || isBlockedSource(a.link, a.source_name)) continue
+        if (existingUrls.has(a.link) || !isValidNewsSource(a.link, a.source_name, a.published_at)) continue
         existingUrls.add(a.link)
         extraSources.push({
           headline: a.title,
@@ -678,7 +761,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     if (worldnewsResult.status === 'fulfilled') {
       for (const a of worldnewsResult.value) {
-        if (existingUrls.has(a.url) || isBlockedSource(a.url, undefined)) continue
+        if (existingUrls.has(a.url) || !isValidNewsSource(a.url, undefined, a.publish_date)) continue
         existingUrls.add(a.url)
         let sourceName = 'WorldNews'
         try {
@@ -736,6 +819,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     // Voice search: try focused keywords first, then broader fallback if results are sparse
     let voicesCount = 0
     const allSavedVoices: NewVoice[] = []
+    const topicKeywords = extractKeywordsFromQuestion(finalQuestion)
     try {
       const allRawVoices: RawVoice[] = []
       const seen = new Set<string>()
@@ -750,7 +834,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
       console.log(`[voices] search="${searchKeywords}" ad_twitter=${ad.twitter.length} ad_reddit=${ad.reddit.length} ad_forums=${ad.forums.length} reddit_fallback=${redditPosts.length}`)
 
-      // If initial search returned very few results, try broader keywords
       const initialTotal = ad.twitter.length + ad.reddit.length + ad.forums.length + redditPosts.length
       if (initialTotal < 8 && broadKeywords && broadKeywords !== searchKeywords) {
         console.log(`[voices] sparse results (${initialTotal}), trying broader: "${broadKeywords}"`)
@@ -770,7 +853,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       }
 
       function clip(text: string, max = 280): string {
-        return text.length > max ? text.slice(0, max) + '…' : text
+        const cleaned = stripHtml(text)
+        return cleaned.length > max ? cleaned.slice(0, max) + '…' : cleaned
       }
 
       const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000
@@ -781,32 +865,43 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         return (Date.now() - ts) > SEVEN_DAYS_MS
       }
 
-      // API Direct — Twitter posts
+      function realTimestamp(dateStr: string | undefined): string {
+        if (!dateStr) return ''
+        const ts = new Date(dateStr).getTime()
+        if (isNaN(ts) || ts < 0) return ''
+        return new Date(ts).toISOString()
+      }
+
+      function fixRedditHandle(author: string): string {
+        const cleaned = author.replace(/^(u\/)+/g, '').replace(/^\//g, '')
+        return `u/${cleaned}`
+      }
+
       for (const p of ad.twitter) {
         if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
-        if (text.length < 25) continue
+        if (isGarbageVoice(text)) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
+        const handle = p.author ? p.author.replace(/^@+/, '') : 'unknown'
         allRawVoices.push({
           platform: 'x',
           text,
           author_name: p.author || 'Unknown',
-          author_handle: p.author ? `@${p.author}` : '@unknown',
+          author_handle: `@${handle}`,
           author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author || 'U')}&background=111111&color=fff`,
           engagement: (p.likes ?? 0) + (p.retweets ?? 0) + (p.replies ?? 0),
           external_id: p.url,
           external_url: p.url,
-          posted_at: p.date ? new Date(p.date).toISOString() : new Date().toISOString(),
+          posted_at: realTimestamp(p.date),
         })
       }
 
-      // API Direct — Reddit posts
       for (const p of ad.reddit) {
         if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
-        if (text.length < 20) continue
+        if (isGarbageVoice(text)) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -814,20 +909,19 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           platform: 'reddit',
           text,
           author_name: p.author || 'unknown',
-          author_handle: `u/${p.author || 'unknown'}`,
+          author_handle: fixRedditHandle(p.author || 'unknown'),
           author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author || 'R')}&background=FF4500&color=fff`,
           engagement: (p.likes ?? 0) + (p.comments ?? 0),
           external_id: p.url,
           external_url: p.url,
-          posted_at: p.date ? new Date(p.date).toISOString() : new Date().toISOString(),
+          posted_at: realTimestamp(p.date),
         })
       }
 
-      // API Direct — Forum posts
       for (const p of ad.forums) {
         if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
-        if (text.length < 20) continue
+        if (isGarbageVoice(text)) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -841,14 +935,14 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           engagement: (p.likes ?? 0) + (p.comments ?? 0),
           external_id: p.url,
           external_url: p.url,
-          posted_at: p.date ? new Date(p.date).toISOString() : new Date().toISOString(),
+          posted_at: realTimestamp(p.date),
         })
       }
 
-      // Reddit public JSON fallback (supplements API Direct)
       for (const p of redditPosts) {
         const raw = p.selftext && p.selftext.length > 30 ? p.selftext : p.title
         const content = clip(raw)
+        if (isGarbageVoice(content)) continue
         const key = content.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -856,7 +950,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           platform: 'reddit',
           text: content,
           author_name: p.author,
-          author_handle: `u/${p.author}`,
+          author_handle: fixRedditHandle(p.author),
           author_avatar: `https://ui-avatars.com/api/?name=${encodeURIComponent(p.author)}&background=FF4500&color=fff`,
           engagement: p.score + p.num_comments,
           external_id: `reddit_${p.id}`,
@@ -865,11 +959,16 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         })
       }
 
-      if (allRawVoices.length > 0 && process.env.OPENAI_API_KEY) {
+      // Pre-filter: keyword overlap check removes obviously off-topic voices before AI
+      const preFiltered = allRawVoices.filter((v) => voiceMatchesTopicKeywords(v.text, topicKeywords))
+      const voicesForAI = preFiltered.length >= 5 ? preFiltered : allRawVoices
+      console.log(`[voices] pre-filter: ${allRawVoices.length} raw -> ${preFiltered.length} keyword-matched, sending ${voicesForAI.length} to AI`)
+
+      if (voicesForAI.length > 0 && process.env.OPENAI_API_KEY) {
         let classifications: VoiceClassification[] = []
         try {
           classifications = await classifyVoiceStances(
-            allRawVoices.map((v) => ({ text: v.text, author: v.author_handle })),
+            voicesForAI.map((v) => ({ text: v.text, author: v.author_handle })),
             finalQuestion,
             parsedOptions,
           )
@@ -877,17 +976,16 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
         const optionSet = new Set(parsedOptions.map((o) => o.toLowerCase()))
         const candidateVoices: (NewVoice & { _platform: string })[] = []
-        const relevantCount = classifications.filter((c) => c?.relevant).length
 
-        for (let i = 0; i < allRawVoices.length; i++) {
+        for (let i = 0; i < voicesForAI.length; i++) {
           const c = classifications[i]
           if (!c) continue
-          if (!c.relevant && relevantCount >= 5) continue
+          if (!c.relevant) continue
 
           const matchedOption = parsedOptions.find((o) => o.toLowerCase() === c.option.toLowerCase()) ?? c.option
           if (!optionSet.has(matchedOption.toLowerCase())) continue
 
-          const v = allRawVoices[i]!
+          const v = voicesForAI[i]!
           candidateVoices.push({
             _platform: v.platform,
             platform: v.platform,
@@ -899,11 +997,10 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
             engagement: v.engagement,
             external_id: v.external_id,
             external_url: v.external_url,
-            posted_at: v.posted_at,
+            posted_at: v.posted_at || undefined,
           })
         }
 
-        // Balance platforms: max 6 per platform, prioritize diversity
         const MAX_PER_PLATFORM = 6
         const MAX_TOTAL = 18
         const byPlatform: Record<string, typeof candidateVoices> = {}
@@ -917,7 +1014,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         const validVoices: NewVoice[] = []
         const platformKeys = Object.keys(byPlatform)
 
-        // Round-robin: take 1 from each platform per round until we hit limits
         let round = 0
         while (validVoices.length < MAX_TOTAL) {
           let added = false
@@ -941,7 +1037,9 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
           allSavedVoices.push(...validVoices)
         }
       }
-    } catch { /* voice fetching failure is non-fatal */ }
+    } catch (err) {
+      console.error('[voices] error:', err)
+    }
 
     // Generate unified trend timeline driven by real source + voice sentiment
     const sentimentTrends = generateSentimentTrends(pollId, pollOptions, sourcesToSave, allSavedVoices)
@@ -966,6 +1064,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       console.log(`[enrichment] countries=${countries.map((c) => c.flag).join('')} markets=${marketOdds.length}`)
     } catch { /* non-fatal */ }
 
+    const MIN_VOICES_FOR_QUALITY = 3
+    if (voicesCount < MIN_VOICES_FOR_QUALITY && sourcesToSave.length < 2) {
+      console.log(`[create] QUALITY GATE: only ${voicesCount} voices and ${sourcesToSave.length} sources for "${finalQuestion.slice(0, 50)}" -- poll is low quality`)
+    }
+
     return NextResponse.json({
       success: true,
       poll: {
@@ -978,7 +1081,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         trend_points: sentimentTrends.length,
         summary,
         created_at: createdAt,
-        low_voice_warning: voicesCount < 3,
+        low_voice_warning: voicesCount < MIN_VOICES_FOR_QUALITY,
         countries,
         market_odds: marketOdds,
       },
