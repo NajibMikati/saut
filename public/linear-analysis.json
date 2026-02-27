@@ -1,0 +1,5114 @@
+[
+  {
+    "screenshot": 1,
+    "scrollPosition": 0,
+    "viewportHeight": 1080,
+    "elementsInView": 41,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": 0,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Hero_container__inGFW utils_inset__Xhl3T",
+        "text": "The product development\nsystem for teams and agents\nThe product development system for teams and age",
+        "position": {
+          "top": 272,
+          "left": 288,
+          "width": 1344,
+          "height": 185
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 32px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h1",
+        "classes": "sc-d5151d0-0 ejGXoD utils_insetLarge__6UCke Hero_title__sHOGp",
+        "text": "The product development\nsystem for teams and agents\nThe product development system for teams and age",
+        "position": {
+          "top": 272,
+          "left": 318,
+          "width": 1282,
+          "height": 128
+        },
+        "styles": {
+          "fontSize": "64px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px 0px 0px -2px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "hide-mobile Hero_newFeatureLink__PHt6b Link_root__cNtak",
+        "text": "New\nLinear Reviews (Beta) →",
+        "position": {
+          "top": 432,
+          "left": 1388,
+          "width": 212,
+          "height": 25
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_switchWorkspaceButton__QuP7W",
+        "text": "Linear",
+        "position": {
+          "top": 543,
+          "left": 316,
+          "width": 97,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 4px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_searchButton__I0_9C",
+        "text": "",
+        "position": {
+          "top": 543,
+          "left": 464,
+          "width": 28,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(98, 102, 109)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "6px",
+          "display": "grid",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_newIssueButton__j96TX",
+        "text": "",
+        "position": {
+          "top": 543,
+          "left": 498,
+          "width": 28,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(226, 228, 231)",
+          "backgroundColor": "rgba(255, 255, 255, 0.02)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "6px",
+          "display": "grid",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_navItem__vdR_h",
+        "text": "Inbox",
+        "position": {
+          "top": 583,
+          "left": 316,
+          "width": 210,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(208, 214, 224)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 6px",
+          "margin": "0px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_navItem__vdR_h",
+        "text": "My issues",
+        "position": {
+          "top": 613,
+          "left": 316,
+          "width": 210,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(208, 214, 224)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 6px",
+          "margin": "0px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_navItem__vdR_h",
+        "text": "Reviews",
+        "position": {
+          "top": 643,
+          "left": 316,
+          "width": 210,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(208, 214, 224)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 6px",
+          "margin": "0px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 2,
+    "scrollPosition": 887,
+    "viewportHeight": 1080,
+    "elementsInView": 20,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -887,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_navItem__vdR_h",
+        "text": "Faster app launch",
+        "position": {
+          "top": -18,
+          "left": 316,
+          "width": 210,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(208, 214, 224)",
+          "backgroundColor": "rgba(255, 255, 255, 0.04)",
+          "padding": "0px 6px",
+          "margin": "0px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_navItem__vdR_h",
+        "text": "Agent tasks",
+        "position": {
+          "top": 12,
+          "left": 316,
+          "width": 210,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(208, 214, 224)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 6px",
+          "margin": "0px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_navItem__vdR_h",
+        "text": "UI Refresh",
+        "position": {
+          "top": 42,
+          "left": 316,
+          "width": 210,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(208, 214, 224)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 6px",
+          "margin": "0px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Sidebar_navItem__vdR_h",
+        "text": "Agents Insights",
+        "position": {
+          "top": 72,
+          "left": 316,
+          "width": 210,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(208, 214, 224)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 6px",
+          "margin": "0px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "IssueView_commentButton__vzh05",
+        "text": "",
+        "position": {
+          "top": 290,
+          "left": 1506,
+          "width": 24,
+          "height": 24
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "grid",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "IssueView_commentButton__vzh05 IssueView_sendButton__EXWG0",
+        "text": "",
+        "position": {
+          "top": 290,
+          "left": 1542,
+          "width": 24,
+          "height": 24
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(255, 255, 255, 0.03)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "50%",
+          "display": "grid",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "",
+        "text": "",
+        "position": {
+          "top": 352,
+          "left": 308,
+          "width": 232,
+          "height": 0
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Logos_logosLink__k61eG Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 584,
+          "left": 288,
+          "width": 1344,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "grid",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 hvpstR utils_inset__Xhl3T utils_insetLarge__6UCke",
+        "text": "A new species of product tool. Purpose-built for modern teams with AI workflows at its core, Linear ",
+        "position": {
+          "top": 708,
+          "left": 286,
+          "width": 1250,
+          "height": 144
+        },
+        "styles": {
+          "fontSize": "48px",
+          "fontWeight": "510",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 32px",
+          "margin": "0px 0px 0px -2px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 3,
+    "scrollPosition": 1774,
+    "viewportHeight": 1080,
+    "elementsInView": 14,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -1774,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Make product operations self-driving\n\nTurn conversations and customer feedback into actionable issue",
+        "position": {
+          "top": 771,
+          "left": 288,
+          "width": 1344,
+          "height": 1207
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 iuyEYe",
+        "text": "Make product operations self-driving",
+        "position": {
+          "top": 867,
+          "left": 318,
+          "width": 542,
+          "height": 96
+        },
+        "styles": {
+          "fontSize": "48px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Link_root__cNtak",
+        "text": "1.0Intake→",
+        "position": {
+          "top": 1011,
+          "left": 992,
+          "width": 97,
+          "height": 25
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "inline-block",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 4,
+    "scrollPosition": 2661,
+    "viewportHeight": 1080,
+    "elementsInView": 53,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -2661,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Make product operations self-driving\n\nTurn conversations and customer feedback into actionable issue",
+        "position": {
+          "top": -116,
+          "left": 288,
+          "width": 1344,
+          "height": 1207
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 iuyEYe",
+        "text": "Make product operations self-driving",
+        "position": {
+          "top": -20,
+          "left": 318,
+          "width": 542,
+          "height": 96
+        },
+        "styles": {
+          "fontSize": "48px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Link_root__cNtak",
+        "text": "1.0Intake→",
+        "position": {
+          "top": 124,
+          "left": 992,
+          "width": 97,
+          "height": 25
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "inline-block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "page_container__YSA5u SlackIssue_container__mAvbr",
+        "text": "Backlog\n8\nENG-2085\nReduce UI flicker during autonomy...\nENG-2094\nAdd buffering for autonomy event st",
+        "position": {
+          "top": 245,
+          "left": 168,
+          "width": 1478,
+          "height": 626
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "8px",
+          "margin": "0px",
+          "borderRadius": "22px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "SlackIssue_headerButton__7Xc7x",
+        "text": "",
+        "position": {
+          "top": 278,
+          "left": 814,
+          "width": 20,
+          "height": 20
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(98, 102, 109)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "2px",
+          "display": "grid",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "SlackIssue_headerButton__7Xc7x",
+        "text": "",
+        "position": {
+          "top": 278,
+          "left": 834,
+          "width": 20,
+          "height": 20
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(98, 102, 109)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "2px",
+          "display": "grid",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "SlackIssue_priorityButton__s3OgP",
+        "text": "",
+        "position": {
+          "top": 389,
+          "left": 571,
+          "width": 20,
+          "height": 20
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(98, 102, 109)",
+          "backgroundColor": "rgba(255, 255, 255, 0.05)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "2px",
+          "display": "grid",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "SlackIssue_priorityButton__s3OgP",
+        "text": "",
+        "position": {
+          "top": 493,
+          "left": 571,
+          "width": 20,
+          "height": 20
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(98, 102, 109)",
+          "backgroundColor": "rgba(255, 255, 255, 0.05)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "2px",
+          "display": "grid",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "SlackIssue_priorityButton__s3OgP",
+        "text": "",
+        "position": {
+          "top": 597,
+          "left": 571,
+          "width": 20,
+          "height": 20
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(98, 102, 109)",
+          "backgroundColor": "rgba(255, 255, 255, 0.05)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "2px",
+          "display": "grid",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 5,
+    "scrollPosition": 3548,
+    "viewportHeight": 1080,
+    "elementsInView": 22,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -3548,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Make product operations self-driving\n\nTurn conversations and customer feedback into actionable issue",
+        "position": {
+          "top": -1003,
+          "left": 288,
+          "width": 1344,
+          "height": 1207
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "1.1\nLinear Agent +",
+        "position": {
+          "top": 19,
+          "left": 992,
+          "width": 142,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "1.2\nTriage +",
+        "position": {
+          "top": 19,
+          "left": 1352,
+          "width": 98,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "1.3\nCustomer Requests +",
+        "position": {
+          "top": 47,
+          "left": 992,
+          "width": 190,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "1.4\nLinear Asks +",
+        "position": {
+          "top": 47,
+          "left": 1352,
+          "width": 135,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Define the product direction\n\nPlan and navigate from idea to launch. Align your team with product in",
+        "position": {
+          "top": 214,
+          "left": 288,
+          "width": 1344,
+          "height": 1199
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 iuyEYe",
+        "text": "Define the product direction",
+        "position": {
+          "top": 310,
+          "left": 318,
+          "width": 542,
+          "height": 96
+        },
+        "styles": {
+          "fontSize": "48px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Link_root__cNtak",
+        "text": "2.0Plan→",
+        "position": {
+          "top": 453,
+          "left": 992,
+          "width": 85,
+          "height": 25
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "inline-block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "page_container__YSA5u Plan_container__bCkp7",
+        "text": "FEB\nMAR\nAPR\nMAY\nJUN\nJUL\nAUG\nSEP\n2\n9\n16\n23\n2\n9\n16\n23\n30\n6\n13\n20\n27\n4\n11\n18\n25\n1\n8\n15\n22\n29\n6\n13\n20\n27",
+        "position": {
+          "top": 574,
+          "left": 288,
+          "width": 1344,
+          "height": 618
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "8px",
+          "margin": "0px",
+          "borderRadius": "22px",
+          "display": "block",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 6,
+    "scrollPosition": 4435,
+    "viewportHeight": 1080,
+    "elementsInView": 22,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -4435,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Define the product direction\n\nPlan and navigate from idea to launch. Align your team with product in",
+        "position": {
+          "top": -673,
+          "left": 288,
+          "width": 1344,
+          "height": 1199
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "page_container__YSA5u Plan_container__bCkp7",
+        "text": "FEB\nMAR\nAPR\nMAY\nJUN\nJUL\nAUG\nSEP\n2\n9\n16\n23\n2\n9\n16\n23\n30\n6\n13\n20\n27\n4\n11\n18\n25\n1\n8\n15\n22\n29\n6\n13\n20\n27",
+        "position": {
+          "top": -313,
+          "left": 288,
+          "width": 1344,
+          "height": 618
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "8px",
+          "margin": "0px",
+          "borderRadius": "22px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Plan_primaryItem__P1cX5",
+        "text": "APAC Expansion\n21",
+        "position": {
+          "top": 85,
+          "left": 318,
+          "width": 356,
+          "height": 24
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "2.1\nProjects +",
+        "position": {
+          "top": 341,
+          "left": 992,
+          "width": 111,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "2.2\nDocuments +",
+        "position": {
+          "top": 341,
+          "left": 1352,
+          "width": 134,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "2.3\nInitiatives +",
+        "position": {
+          "top": 369,
+          "left": 992,
+          "width": 119,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "2.4\nVisual planning +",
+        "position": {
+          "top": 369,
+          "left": 1352,
+          "width": 159,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Move work forward across teams and agents\n\nBuild and deploy AI agents that work alongside your team.",
+        "position": {
+          "top": 535,
+          "left": 288,
+          "width": 1344,
+          "height": 1155
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 iuyEYe",
+        "text": "Move work forward across teams and agents",
+        "position": {
+          "top": 631,
+          "left": 318,
+          "width": 542,
+          "height": 96
+        },
+        "styles": {
+          "fontSize": "48px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 7,
+    "scrollPosition": 5322,
+    "viewportHeight": 1080,
+    "elementsInView": 21,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -5322,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Move work forward across teams and agents\n\nBuild and deploy AI agents that work alongside your team.",
+        "position": {
+          "top": -352,
+          "left": 288,
+          "width": 1344,
+          "height": 1155
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "page_container__YSA5u Build_agentsContainer__U8YFA",
+        "text": "Codex\nOn it! I've received your request.\nKicked off a task in\nkinetic/kinetic-iOS environment.\nSearc",
+        "position": {
+          "top": 9,
+          "left": 288,
+          "width": 1344,
+          "height": 546
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "8px",
+          "margin": "0px",
+          "borderRadius": "22px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "3.1\nIssues +",
+        "position": {
+          "top": 591,
+          "left": 992,
+          "width": 99,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "3.2\nAgents +",
+        "position": {
+          "top": 591,
+          "left": 1352,
+          "width": 103,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "3.3\nLinear MCP +",
+        "position": {
+          "top": 619,
+          "left": 992,
+          "width": 135,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "3.4\nGit automations +",
+        "position": {
+          "top": 619,
+          "left": 1352,
+          "width": 163,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "3.5\nCycles +",
+        "position": {
+          "top": 647,
+          "left": 992,
+          "width": 101,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Review PRs and agent output\n\nUnderstand code changes at a glance with structural diffs for human and",
+        "position": {
+          "top": 813,
+          "left": 288,
+          "width": 1344,
+          "height": 1073
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 iuyEYe",
+        "text": "Review PRs and agent output",
+        "position": {
+          "top": 909,
+          "left": 318,
+          "width": 542,
+          "height": 96
+        },
+        "styles": {
+          "fontSize": "48px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 8,
+    "scrollPosition": 6209,
+    "viewportHeight": 1080,
+    "elementsInView": 16,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -6209,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Review PRs and agent output\n\nUnderstand code changes at a glance with structural diffs for human and",
+        "position": {
+          "top": -74,
+          "left": 288,
+          "width": 1344,
+          "height": 1073
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 iuyEYe",
+        "text": "Review PRs and agent output",
+        "position": {
+          "top": 22,
+          "left": 318,
+          "width": 542,
+          "height": 96
+        },
+        "styles": {
+          "fontSize": "48px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Link_root__cNtak",
+        "text": "4.0Reviews (Coming soon)→",
+        "position": {
+          "top": 166,
+          "left": 992,
+          "width": 218,
+          "height": 25
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "inline-block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "page_container__YSA5u ReviewsIllustration_reviewsContainer__haQ6_ hide-mobile",
+        "text": "kinetic-ios/src/screens/Home/HomeScreen.tsx\nimport React from 'react'\nimport { View, ActivityIndicat",
+        "position": {
+          "top": 287,
+          "left": 288,
+          "width": 1344,
+          "height": 584
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "8px",
+          "margin": "0px",
+          "borderRadius": "22px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Understand progress at scale\n\nTake the guesswork out of product development with project updates, an",
+        "position": {
+          "top": 1009,
+          "left": 288,
+          "width": 1344,
+          "height": 1179
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 9,
+    "scrollPosition": 7096,
+    "viewportHeight": 1080,
+    "elementsInView": 18,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -7096,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Review PRs and agent output\n\nUnderstand code changes at a glance with structural diffs for human and",
+        "position": {
+          "top": -961,
+          "left": 288,
+          "width": 1344,
+          "height": 1073
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Understand progress at scale\n\nTake the guesswork out of product development with project updates, an",
+        "position": {
+          "top": 122,
+          "left": 288,
+          "width": 1344,
+          "height": 1179
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 iuyEYe",
+        "text": "Understand progress at scale",
+        "position": {
+          "top": 218,
+          "left": 318,
+          "width": 542,
+          "height": 96
+        },
+        "styles": {
+          "fontSize": "48px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Link_root__cNtak",
+        "text": "5.0Monitor→",
+        "position": {
+          "top": 362,
+          "left": 992,
+          "width": 108,
+          "height": 25
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "inline-block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "page_container__YSA5u Monitor_container__N0_Qy",
+        "text": "Issue count by created date\n18\n16\n14\n12\n10\n8\n6\n4\n2\n0\nFeb 2025\nMay 2025\nAug 2025\nNov 2025\nCycle time ",
+        "position": {
+          "top": 483,
+          "left": 231,
+          "width": 1458,
+          "height": 598
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "8px",
+          "margin": "0px -57px",
+          "borderRadius": "22px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Monitor_playButton__0gfGA",
+        "text": "Listen",
+        "position": {
+          "top": 567,
+          "left": 676,
+          "width": 73,
+          "height": 30
+        },
+        "styles": {
+          "fontSize": "12px",
+          "fontWeight": "510",
+          "color": "rgb(208, 214, 224)",
+          "backgroundColor": "rgba(255, 255, 255, 0.03)",
+          "padding": "6px 8px 6px 6px",
+          "margin": "0px",
+          "borderRadius": "5px",
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Monitor_playbackSpeedSelector__DgukY",
+        "text": "1.0×",
+        "position": {
+          "top": 567,
+          "left": 756,
+          "width": 36,
+          "height": 30
+        },
+        "styles": {
+          "fontSize": "12px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "1px 6px",
+          "margin": "0px 0px 0px 8px",
+          "borderRadius": "5px",
+          "display": "block",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 10,
+    "scrollPosition": 7983,
+    "viewportHeight": 1080,
+    "elementsInView": 22,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -7983,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "PageSection_root__kFVv1 PageSection_rootHomepage__2x22W",
+        "text": "Understand progress at scale\n\nTake the guesswork out of product development with project updates, an",
+        "position": {
+          "top": -765,
+          "left": 288,
+          "width": 1344,
+          "height": 1179
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "96px 0px 128px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "page_container__YSA5u Monitor_container__N0_Qy",
+        "text": "Issue count by created date\n18\n16\n14\n12\n10\n8\n6\n4\n2\n0\nFeb 2025\nMay 2025\nAug 2025\nNov 2025\nCycle time ",
+        "position": {
+          "top": -404,
+          "left": 231,
+          "width": 1458,
+          "height": 598
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "8px",
+          "margin": "0px -57px",
+          "borderRadius": "22px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "5.1\nPulse +",
+        "position": {
+          "top": 229,
+          "left": 992,
+          "width": 92,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "5.2\nInsights +",
+        "position": {
+          "top": 229,
+          "left": 1352,
+          "width": 108,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "button",
+        "classes": "Pillar_ingredientButton__5T1Jt",
+        "text": "5.3\nDashboards +",
+        "position": {
+          "top": 257,
+          "left": 992,
+          "width": 138,
+          "height": 29
+        },
+        "styles": {
+          "fontSize": "13.3333px",
+          "fontWeight": "400",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 diKvhs",
+        "text": "Changelog",
+        "position": {
+          "top": 576,
+          "left": 318,
+          "width": 224,
+          "height": 48
+        },
+        "styles": {
+          "fontSize": "48px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Changelog_link__IM2Ji Link_root__cNtak",
+        "text": "Deeplink to AI coding tools\nStarting an issue used to mean manually creating a feature branch. Now i",
+        "position": {
+          "top": 776,
+          "left": 320,
+          "width": 272,
+          "height": 117
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Changelog_link__IM2Ji Link_root__cNtak",
+        "text": "Advanced filters and share issues in private teams\nRefine your searches, views, and dashboards with ",
+        "position": {
+          "top": 776,
+          "left": 656,
+          "width": 272,
+          "height": 117
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Changelog_link__IM2Ji Link_root__cNtak",
+        "text": "Linear MCP for product management\nWe've expanded Linear's MCP server with support for initiatives, p",
+        "position": {
+          "top": 776,
+          "left": 992,
+          "width": 272,
+          "height": 117
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "block",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 11,
+    "scrollPosition": 8870,
+    "viewportHeight": 1080,
+    "elementsInView": 22,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -8870,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Changelog_link__IM2Ji Link_root__cNtak",
+        "text": "Deeplink to AI coding tools\nStarting an issue used to mean manually creating a feature branch. Now i",
+        "position": {
+          "top": -111,
+          "left": 320,
+          "width": 272,
+          "height": 117
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Changelog_link__IM2Ji Link_root__cNtak",
+        "text": "Advanced filters and share issues in private teams\nRefine your searches, views, and dashboards with ",
+        "position": {
+          "top": -111,
+          "left": 656,
+          "width": 272,
+          "height": 117
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Changelog_link__IM2Ji Link_root__cNtak",
+        "text": "Linear MCP for product management\nWe've expanded Linear's MCP server with support for initiatives, p",
+        "position": {
+          "top": -111,
+          "left": 992,
+          "width": 272,
+          "height": 117
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Changelog_link__IM2Ji Link_root__cNtak",
+        "text": "Time in status\nTime spent in individual statuses is now tracked and available throughout Linear. Hov",
+        "position": {
+          "top": -111,
+          "left": 1328,
+          "width": 272,
+          "height": 117
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "page_homepageLinkAnchor__GZJlh Link_root__cNtak",
+        "text": "See all releases\n→",
+        "position": {
+          "top": 86,
+          "left": 318,
+          "width": 128,
+          "height": 24
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "inline-block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "CustomerQuotes_container__Grlfj hide-laptop",
+        "text": "You just have to use it and you will see, you will just feel it.\n\nGabriel Peal\nOpenAI\n\nOur speed is ",
+        "position": {
+          "top": 270,
+          "left": 288,
+          "width": 1344,
+          "height": 564
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "CustomerQuotes_customerCard__51MqY CustomerQuotes_primary__pnzzy Link_root__cNtak",
+        "text": "You just have to use it and you will see, you will just feel it.\n\nGabriel Peal\nOpenAI",
+        "position": {
+          "top": 282,
+          "left": 300,
+          "width": 880,
+          "height": 480
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "24px 32px",
+          "margin": "0px",
+          "borderRadius": "8px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "CustomerQuotes_customerCard__51MqY CustomerQuotes_secondary__25wvu Link_root__cNtak",
+        "text": "Our speed is intense and Linear helps us be action biased.\n\nNik Koblov\nHead of Engineering, Ramp",
+        "position": {
+          "top": 282,
+          "left": 1188,
+          "width": 432,
+          "height": 480
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgb(228, 242, 34)",
+          "padding": "24px 32px",
+          "margin": "0px",
+          "borderRadius": "8px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "page_homepageLinkAnchor__GZJlh Link_root__cNtak",
+        "text": "Customer stories\n→",
+        "position": {
+          "top": 810,
+          "left": 1462,
+          "width": 138,
+          "height": 24
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "block",
+          "gap": "normal"
+        }
+      }
+    ]
+  },
+  {
+    "screenshot": 12,
+    "scrollPosition": 9757,
+    "viewportHeight": 1080,
+    "elementsInView": 63,
+    "topElements": [
+      {
+        "tag": "a",
+        "classes": "SkipNav_root__DcHPR",
+        "text": "Skip to content →",
+        "position": {
+          "top": 72,
+          "left": 0,
+          "width": 1920,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "14px",
+          "fontWeight": "510",
+          "color": "rgb(255, 255, 255)",
+          "backgroundColor": "rgb(94, 106, 210)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Layout_container__BVtmP page_root__EA6JT",
+        "text": "Product\nResources\nCustomers\nPricing\nNow\nContact\nLog in\nSign up\nThe product development\nsystem for te",
+        "position": {
+          "top": -9757,
+          "left": 0,
+          "width": 1920,
+          "height": 10840
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_logoLink__Sgfy4 Link_root__cNtak",
+        "text": "",
+        "position": {
+          "top": 20,
+          "left": 311,
+          "width": 104,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 8px",
+          "margin": "0px 0px 0px -8px",
+          "borderRadius": "6px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover hide-tablet Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Product",
+        "position": {
+          "top": 20,
+          "left": 981,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "show-hover Header_anchor__CTwdv Header_trigger__xKGQe reset_reset-button__5vBZ4 Link_root__cNtak",
+        "text": "Resources",
+        "position": {
+          "top": 20,
+          "left": 1053,
+          "width": 89,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Customers",
+        "position": {
+          "top": 20,
+          "left": 1142,
+          "width": 91,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Pricing",
+        "position": {
+          "top": 20,
+          "left": 1232,
+          "width": 67,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Now",
+        "position": {
+          "top": 20,
+          "left": 1299,
+          "width": 52,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Contact",
+        "position": {
+          "top": 20,
+          "left": 1351,
+          "width": 72,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Header_anchor__CTwdv Link_root__cNtak",
+        "text": "Log in",
+        "position": {
+          "top": 20,
+          "left": 1458,
+          "width": 62,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-small__sjtMt Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Sign up",
+        "position": {
+          "top": 20,
+          "left": 1528,
+          "width": 73,
+          "height": 32
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 12px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "8px"
+        }
+      },
+      {
+        "tag": "section",
+        "classes": "CTA_homepagePrefooter__FWdih",
+        "text": "Built for the future. Available today.\nGet started\nContact sales",
+        "position": {
+          "top": 171,
+          "left": 288,
+          "width": 1344,
+          "height": 224
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "224px 0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "40px"
+        }
+      },
+      {
+        "tag": "h2",
+        "classes": "sc-d5151d0-0 dOTAPS CTA_heading__8iGL9",
+        "text": "Built for the future. Available today.",
+        "position": {
+          "top": 171,
+          "left": 599,
+          "width": 722,
+          "height": 144
+        },
+        "styles": {
+          "fontSize": "72px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-invert__ECHZN Button_size-default__6r2_r Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Get started",
+        "position": {
+          "top": 355,
+          "left": 831,
+          "width": 114,
+          "height": 40
+        },
+        "styles": {
+          "fontSize": "15px",
+          "fontWeight": "510",
+          "color": "rgb(8, 9, 10)",
+          "backgroundColor": "rgb(230, 230, 230)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Button_root__Stmhv Button_variant-secondary__Y2SNH Button_size-default__6r2_r Button_variant__1FJO9 Link_root__cNtak",
+        "text": "Contact sales",
+        "position": {
+          "top": 355,
+          "left": 957,
+          "width": 132,
+          "height": 40
+        },
+        "styles": {
+          "fontSize": "15px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgb(40, 40, 44)",
+          "padding": "0px 16px",
+          "margin": "0px",
+          "borderRadius": "4px",
+          "display": "flex",
+          "gap": "6px"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Footer_logoWrapper__9IJLI Link_root__cNtak Link_variant-fade__U2YWc",
+        "text": "",
+        "position": {
+          "top": 676,
+          "left": 320,
+          "width": 20,
+          "height": 20
+        },
+        "styles": {
+          "fontSize": "16px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "div",
+        "classes": "Footer_section__VUdD6",
+        "text": "Product\nIntake\nPlan\nBuild\nReviews\nMonitor\nPricing\nSecurity",
+        "position": {
+          "top": 676,
+          "left": 512,
+          "width": 224,
+          "height": 252
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px 32px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "h3",
+        "classes": "Footer_sectionTitle__PrfeJ",
+        "text": "Product",
+        "position": {
+          "top": 676,
+          "left": 544,
+          "width": 160,
+          "height": 20
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "510",
+          "color": "rgb(247, 248, 248)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px 0px 24px",
+          "borderRadius": "0px",
+          "display": "block",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Footer_sectionLink__yuXh6 Link_root__cNtak Link_variant-dimmed__kvcr0",
+        "text": "Intake",
+        "position": {
+          "top": 720,
+          "left": 544,
+          "width": 160,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      },
+      {
+        "tag": "a",
+        "classes": "Footer_sectionLink__yuXh6 Link_root__cNtak Link_variant-dimmed__kvcr0",
+        "text": "Plan",
+        "position": {
+          "top": 750,
+          "left": 544,
+          "width": 160,
+          "height": 28
+        },
+        "styles": {
+          "fontSize": "13px",
+          "fontWeight": "400",
+          "color": "rgb(138, 143, 152)",
+          "backgroundColor": "rgba(0, 0, 0, 0)",
+          "padding": "0px",
+          "margin": "0px",
+          "borderRadius": "0px",
+          "display": "flex",
+          "gap": "normal"
+        }
+      }
+    ]
+  }
+]
