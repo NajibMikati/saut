@@ -6,40 +6,25 @@ import Link from 'next/link'
 import { Logo } from '@/components/layout/Logo'
 
 const ease = [0.16, 1, 0.3, 1] as const
-const mono = 'font-[family-name:var(--font-geist-mono)]'
+const M = 'font-[family-name:var(--font-geist-mono)]'
 
-/* ────────────────────────────────────────────────────────────
-   HOOKS
-   ──────────────────────────────────────────────────────────── */
-
-function useCounter(target: number, duration = 2) {
+function Counter({ target, duration = 2, suffix = '', className = '' }: { target: number; duration?: number; suffix?: string; className?: string }) {
   const ref = useRef<HTMLSpanElement>(null)
   const inView = useInView(ref, { once: true })
   const [val, setVal] = useState(0)
-
   useEffect(() => {
     if (!inView) return
     let t = 0
     const step = target / (duration * 60)
-    const id = setInterval(() => {
-      t += step
-      if (t >= target) { setVal(target); clearInterval(id) }
-      else setVal(Math.floor(t))
-    }, 1000 / 60)
+    const id = setInterval(() => { t += step; if (t >= target) { setVal(target); clearInterval(id) } else setVal(Math.floor(t)) }, 1000 / 60)
     return () => clearInterval(id)
   }, [inView, target, duration])
-
-  return { ref, val }
-}
-
-function Counter({ target, duration, suffix = '', className = '' }: { target: number; duration?: number; suffix?: string; className?: string }) {
-  const { ref, val } = useCounter(target, duration)
   return <span ref={ref} className={className}>{val.toLocaleString()}{suffix}</span>
 }
 
-/* ────────────────────────────────────────────────────────────
-   NAV — sticky, blurs on scroll, matches B2C
-   ──────────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   NAV — 64px, sticky, blur
+   ═══════════════════════════════════════════════════════════════ */
 
 function Nav() {
   const [s, setS] = useState(false)
@@ -51,27 +36,27 @@ function Nav() {
 
   return (
     <header className="fixed top-0 inset-x-0 z-50 transition-all duration-300" style={{
-      backgroundColor: s ? 'rgba(255,255,255,0.8)' : 'transparent',
+      backgroundColor: s ? 'rgba(255,255,255,0.82)' : 'transparent',
       backdropFilter: s ? 'blur(20px) saturate(180%)' : 'none',
       WebkitBackdropFilter: s ? 'blur(20px) saturate(180%)' : 'none',
       borderBottom: s ? '1px solid var(--color-border)' : '1px solid transparent',
     }}>
-      <div className="mx-auto flex h-[56px] max-w-[1120px] items-center justify-between px-6">
+      <div className="mx-auto flex h-16 max-w-[1200px] items-center justify-between px-6">
         <Link href="/"><Logo variant="full" /></Link>
-        <nav className="hidden sm:flex items-center gap-7">
+        <nav className="hidden sm:flex items-center gap-8">
           {([['Product', '/'], ['Enterprise', '/enterprise'], ['About', '/about']] as const).map(([l, h]) => (
-            <Link key={l} href={h} className="text-[13px] text-muted hover:text-text transition-colors duration-200">{l}</Link>
+            <Link key={l} href={h} className="text-[14px] text-muted hover:text-text transition-colors duration-200">{l}</Link>
           ))}
         </nav>
-        <a href="#cta" className="rounded-full bg-text text-bg px-5 py-[7px] text-[13px] font-medium hover:opacity-90 transition-opacity">Request Access</a>
+        <a href="#cta" className="rounded-lg bg-text text-bg px-5 py-2 text-[13px] font-semibold hover:opacity-90 transition-opacity">Request Access</a>
       </div>
     </header>
   )
 }
 
-/* ────────────────────────────────────────────────────────────
-   HERO — the "holy shit" moment
-   ──────────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   HERO
+   ═══════════════════════════════════════════════════════════════ */
 
 const WORDS = ['newsrooms', 'enterprises', 'governments', 'institutions']
 
@@ -81,128 +66,122 @@ function Hero() {
 
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const dashY = useTransform(scrollYProgress, [0, 1], [0, 120])
+  const dashY = useTransform(scrollYProgress, [0, 1], [0, 140])
 
   return (
     <section ref={ref} className="relative min-h-screen flex items-center overflow-hidden">
-      <div className="mx-auto max-w-[1120px] w-full px-6 grid lg:grid-cols-[1fr,1fr] gap-16 lg:gap-20 items-center pt-28 pb-20 lg:pt-0 lg:pb-0">
-        {/* Text */}
-        <motion.div initial={{ opacity: 0, x: -50 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 0.9, ease }}>
-          <p className={`${mono} text-[11px] tracking-[0.2em] uppercase text-text-tertiary mb-6`}>Enterprise Intelligence</p>
-          <h1 className="text-[clamp(2.25rem,5.5vw,4.25rem)] font-bold tracking-[-0.035em] leading-[1.06] text-text">
-            The sentiment intelligence{' '}
-            <br className="hidden lg:block" />
-            platform for{' '}
-            <span className="relative inline-flex overflow-hidden align-bottom" style={{ height: '1.14em', verticalAlign: 'baseline' }}>
+      <div className="mx-auto max-w-[1200px] w-full px-6 grid lg:grid-cols-[1.1fr,1fr] gap-12 lg:gap-20 items-center pt-28 pb-20 lg:pt-0 lg:pb-0">
+        <motion.div initial={{ opacity: 0, x: -60 }} animate={{ opacity: 1, x: 0 }} transition={{ duration: 1, ease }}>
+          <p className={`${M} text-[12px] tracking-[0.2em] uppercase text-text-tertiary mb-7`}>Enterprise Intelligence</p>
+          <h1 className="text-[clamp(2.5rem,6vw,5rem)] font-[600] tracking-[-0.04em] leading-[1.05] text-text">
+            The sentiment{' '}
+            <br className="hidden md:block" />
+            intelligence platform{' '}
+            <br className="hidden md:block" />
+            for{' '}
+            <span className="relative inline-flex overflow-hidden align-bottom" style={{ height: '1.12em', verticalAlign: 'baseline' }}>
               <AnimatePresence mode="wait">
                 <motion.span
                   key={WORDS[wi]}
                   className="absolute left-0 whitespace-nowrap text-text-tertiary"
-                  initial={{ opacity: 0, y: 30, filter: 'blur(4px)' }}
+                  initial={{ opacity: 0, y: 36, filter: 'blur(6px)' }}
                   animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                  exit={{ opacity: 0, y: -30, filter: 'blur(4px)' }}
-                  transition={{ duration: 0.45, ease: 'easeInOut' }}
+                  exit={{ opacity: 0, y: -36, filter: 'blur(6px)' }}
+                  transition={{ duration: 0.5, ease: 'easeInOut' }}
                 >
                   {WORDS[wi]}
                 </motion.span>
               </AnimatePresence>
             </span>
           </h1>
-          <p className="mt-7 text-[17px] leading-[1.7] text-text-secondary max-w-[420px]">
+          <p className="mt-8 text-[18px] leading-[1.7] text-muted max-w-[440px]">
             Measure how fast the world is reacting — not just what it thinks.
           </p>
-          <div className="mt-10 flex flex-wrap gap-3.5">
-            <a href="#cta" className="rounded-full bg-text text-bg px-7 py-3 text-[14px] font-medium hover:opacity-90 transition-opacity">
+          <div className="mt-12 flex flex-wrap gap-4">
+            <a href="#cta" className="rounded-lg bg-text text-bg px-8 py-3.5 text-[15px] font-semibold hover:opacity-90 transition-opacity">
               Request Enterprise Access
             </a>
-            <Link href="/" className="rounded-full border border-border text-text-secondary px-7 py-3 text-[14px] font-medium hover:bg-card-hover hover:text-text transition-all">
+            <Link href="/" className="rounded-lg border border-border text-text-secondary px-8 py-3.5 text-[15px] font-medium hover:border-separator hover:text-text transition-all">
               Explore Live Polls →
             </Link>
           </div>
         </motion.div>
 
-        {/* Animated dashboard */}
-        <motion.div style={{ y: dashY }} className="perspective-[1200px]">
-          <Dashboard />
+        <motion.div style={{ y: dashY }} className="perspective-[1400px]">
+          <HeroDashboard />
         </motion.div>
       </div>
     </section>
   )
 }
 
-/* ── Dashboard component ────────────────────────────────── */
-
-function Dashboard() {
+function HeroDashboard() {
   return (
     <motion.div
-      className="rounded-2xl border border-border bg-card overflow-hidden select-none"
-      style={{ boxShadow: '0 0 0 1px rgba(0,0,0,0.02), 0 4px 32px rgba(0,0,0,0.08)' }}
-      initial={{ opacity: 0, x: 70, rotateY: -6 }}
+      className="rounded-3xl border border-border bg-card overflow-hidden select-none"
+      style={{ boxShadow: '0 0 0 1px rgba(0,0,0,0.03), 0 8px 40px rgba(0,0,0,0.08), 0 24px 80px rgba(0,0,0,0.06)' }}
+      initial={{ opacity: 0, x: 80, rotateY: -8 }}
       animate={{ opacity: 1, x: 0, rotateY: 0 }}
-      transition={{ duration: 1.1, ease, delay: 0.2 }}
+      transition={{ duration: 1.2, ease, delay: 0.3 }}
     >
-      {/* Chrome */}
-      <div className="flex items-center gap-2 px-5 py-3 border-b border-border">
-        <div className="flex gap-[6px]">
-          <i className="w-[10px] h-[10px] rounded-full bg-separator" />
-          <i className="w-[10px] h-[10px] rounded-full bg-separator" />
-          <i className="w-[10px] h-[10px] rounded-full bg-separator" />
+      <div className="flex items-center gap-2.5 px-6 py-4 border-b border-border">
+        <div className="flex gap-[7px]">
+          <i className="w-[11px] h-[11px] rounded-full bg-separator" />
+          <i className="w-[11px] h-[11px] rounded-full bg-separator" />
+          <i className="w-[11px] h-[11px] rounded-full bg-separator" />
         </div>
-        <span className={`${mono} text-[10px] text-text-tertiary ml-3`}>SAUT Enterprise</span>
-        <div className="ml-auto flex gap-5">
+        <span className={`${M} text-[11px] text-text-tertiary ml-4`}>SAUT Enterprise</span>
+        <div className="ml-auto flex gap-6">
           {['Overview', 'Velocity', 'Alerts'].map((t, i) => (
-            <span key={t} className={`text-[11px] font-medium ${i === 0 ? 'text-text' : 'text-separator'}`}>{t}</span>
+            <span key={t} className={`text-[12px] font-medium ${i === 0 ? 'text-text' : 'text-separator'}`}>{t}</span>
           ))}
         </div>
       </div>
 
-      <div className="p-5 space-y-5">
-        {/* SVG velocity curves */}
-        <div>
-          <svg viewBox="0 0 480 140" className="w-full" fill="none">
-            {[0, 35, 70, 105, 140].map(y => <line key={y} x1="0" y1={y} x2="480" y2={y} stroke="var(--color-border)" strokeWidth="0.5" />)}
-            <motion.path d="M0 110 C60 100,90 30,150 50 S240 10,310 35 S420 8,480 22" stroke="var(--color-text)" strokeWidth="2" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.2, ease: 'easeOut', delay: 0.6 }} />
-            <motion.path d="M0 70 C70 78,120 100,180 90 S270 115,340 105 S430 120,480 100" stroke="var(--color-text-tertiary)" strokeWidth="1.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.2, ease: 'easeOut', delay: 0.9 }} />
-            <motion.path d="M0 90 C50 86,110 94,170 88 S250 92,310 85 S400 90,480 80" stroke="var(--color-separator)" strokeWidth="1" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.2, ease: 'easeOut', delay: 1.2 }} />
-            <motion.circle cx="310" cy="35" r="3.5" fill="var(--color-text)" initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 2.2, duration: 0.4, ease }} />
-          </svg>
-          <div className="flex gap-5 mt-2">
-            {[['var(--color-text)', 'Support'], ['var(--color-text-tertiary)', 'Opposition'], ['var(--color-separator)', 'Uncertain']].map(([c, l]) => (
-              <span key={l} className="flex items-center gap-1.5 text-[9px] text-text-tertiary">
-                <span className="w-3 h-[2px] rounded-full inline-block" style={{ background: c }} />{l}
-              </span>
-            ))}
-          </div>
+      <div className="p-6 space-y-6">
+        <svg viewBox="0 0 480 150" className="w-full" fill="none">
+          {[0, 37, 75, 112, 150].map(y => <line key={y} x1="0" y1={y} x2="480" y2={y} stroke="var(--color-border)" strokeWidth="0.5" />)}
+          <motion.path d="M0 115 C60 105,90 32,150 55 S240 12,310 38 S420 10,480 25" stroke="var(--color-text)" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.5, ease: 'easeOut', delay: 0.7 }} />
+          <motion.path d="M0 72 C70 80,120 105,180 94 S270 118,340 108 S430 125,480 105" stroke="var(--color-text-tertiary)" strokeWidth="1.8" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.5, ease: 'easeOut', delay: 1 }} />
+          <motion.path d="M0 94 C50 90,110 98,170 92 S250 96,310 88 S400 94,480 84" stroke="var(--color-separator)" strokeWidth="1.2" strokeLinecap="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={{ duration: 2.5, ease: 'easeOut', delay: 1.3 }} />
+          <motion.circle cx="310" cy="38" r="4" fill="var(--color-text)" initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ delay: 2.5, duration: 0.4 }} />
+          <motion.line x1="310" y1="38" x2="310" y2="150" stroke="var(--color-border)" strokeWidth="1" strokeDasharray="3 3" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 2.6, duration: 0.3 }} />
+        </svg>
+
+        <div className="flex gap-6 mt-1">
+          {[['var(--color-text)', 'Supportive'], ['var(--color-text-tertiary)', 'Critical'], ['var(--color-separator)', 'Neutral']].map(([c, l]) => (
+            <span key={l} className="flex items-center gap-2 text-[10px] text-text-tertiary">
+              <span className="w-4 h-[2px] rounded-full inline-block" style={{ background: c }} />{l}
+            </span>
+          ))}
         </div>
 
-        {/* Stat row */}
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-3 gap-3">
           {[
             { label: 'Velocity', value: '4.2×', d: 0 },
-            { label: 'Signals', counter: 12847, d: 0.15 },
-            { label: 'Platforms', counter: 14, d: 0.3 },
-          ].map((s, i) => (
-            <motion.div key={s.label} className="rounded-xl bg-bg p-3 border border-border" initial={{ opacity: 0, y: 14 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 1.6 + s.d, ease }}>
-              <p className={`${mono} text-[9px] text-text-tertiary mb-0.5`}>{s.label}</p>
-              <p className="text-[14px] font-semibold text-text tabular-nums">
-                {s.counter !== undefined ? <Counter target={s.counter} duration={1.8} /> : s.value}
+            { label: 'Signals', ct: 12847, d: 0.15 },
+            { label: 'Platforms', ct: 14, d: 0.3 },
+          ].map(s => (
+            <motion.div key={s.label} className="rounded-xl bg-bg p-3.5 border border-border" initial={{ opacity: 0, y: 16 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 1.8 + s.d, ease }}>
+              <p className={`${M} text-[10px] text-text-tertiary mb-1`}>{s.label}</p>
+              <p className="text-[16px] font-semibold text-text tabular-nums">
+                {s.ct !== undefined ? <Counter target={s.ct} duration={1.8} /> : s.value}
               </p>
             </motion.div>
           ))}
         </div>
 
-        {/* Feed rows */}
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {[
-            { dot: 'bg-support', label: 'EU Trade Policy', tag: 'Accelerating' },
-            { dot: 'bg-oppose', label: 'Tech Earnings', tag: 'Decelerating' },
-            { dot: 'bg-support', label: 'Climate Accord', tag: 'Steady' },
-            { dot: 'bg-[#f59e0b]', label: 'Rate Decision', tag: 'Polarizing' },
+            { dot: 'bg-support', label: 'EU Trade Policy Reaction', tag: 'Accelerating' },
+            { dot: 'bg-oppose', label: 'Tech Earnings Sentiment', tag: 'Decelerating' },
+            { dot: 'bg-support', label: 'Climate Summit Response', tag: 'Steady' },
+            { dot: 'bg-[#f59e0b]', label: 'Central Bank Decision', tag: 'Polarizing' },
           ].map((r, i) => (
-            <motion.div key={r.label} className="flex items-center gap-3 rounded-lg bg-bg border border-border px-3 py-2" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.4, delay: 2.2 + i * 0.18, ease }}>
-              <span className={`w-[6px] h-[6px] rounded-full shrink-0 ${r.dot}`} />
-              <span className="text-[11px] font-medium text-text flex-1 truncate">{r.label}</span>
-              <span className={`${mono} text-[9px] text-text-tertiary`}>{r.tag}</span>
+            <motion.div key={r.label} className="flex items-center gap-3 rounded-xl bg-bg border border-border px-4 py-2.5" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.45, delay: 2.4 + i * 0.18, ease }}>
+              <span className={`w-[7px] h-[7px] rounded-full shrink-0 ${r.dot}`} />
+              <span className="text-[12px] font-medium text-text flex-1 truncate">{r.label}</span>
+              <span className={`${M} text-[10px] text-text-tertiary`}>{r.tag}</span>
             </motion.div>
           ))}
         </div>
@@ -211,46 +190,51 @@ function Dashboard() {
   )
 }
 
-/* ────────────────────────────────────────────────────────────
-   FIG CARDS
-   ──────────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   FIG CARDS — with geometric SVG illustrations
+   ═══════════════════════════════════════════════════════════════ */
 
 function FigCards() {
   const cards = [
-    { fig: 'FIG 0.2', title: 'Velocity over volume', body: 'We measure how fast things are changing, not how big the pile is.' },
-    { fig: 'FIG 0.3', title: 'Signal over noise', body: 'Every feature makes the signal clearer, not louder.' },
-    { fig: 'FIG 0.4', title: 'Neutral by design', body: 'Infrastructure, not editorial. Every position represented fairly.' },
+    { fig: 'FIG 0.2', title: 'Velocity over volume', body: 'We measure how fast things are changing, not how big the pile is.', svg: <VelocityIcon /> },
+    { fig: 'FIG 0.3', title: 'Signal over noise', body: 'Every feature makes the signal clearer, not louder.', svg: <SignalIcon /> },
+    { fig: 'FIG 0.4', title: 'Neutral by design', body: 'Infrastructure, not editorial. Every position represented fairly.', svg: <NeutralIcon /> },
   ]
 
   return (
-    <section className="py-32 md:py-44 bg-bg">
-      <div className="max-w-[1120px] mx-auto px-6">
+    <section className="py-36 md:py-52 bg-bg">
+      <div className="max-w-[1200px] mx-auto px-6">
         <motion.h2
-          className="text-[clamp(1.75rem,4vw,3rem)] font-bold tracking-[-0.03em] leading-[1.12]"
+          className="text-[clamp(2rem,4.5vw,3.5rem)] font-[600] tracking-[-0.03em] leading-[1.1] max-w-4xl"
           initial={{ opacity: 0, y: 50 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease }}
+          transition={{ duration: 0.9, ease }}
           viewport={{ once: true }}
         >
           <span className="text-text">A new category of intelligence infrastructure.</span>{' '}
           <span className="text-text-tertiary">Built for the speed at which the world now operates.</span>
         </motion.h2>
 
-        <div className="grid md:grid-cols-3 gap-4 mt-16">
+        <div className="grid md:grid-cols-3 gap-5 mt-20">
           {cards.map((c, i) => (
             <motion.div
               key={c.fig}
-              className="rounded-2xl border border-border bg-card p-7 hover:border-separator transition-all duration-300 cursor-pointer group"
-              style={{ boxShadow: '0 0 0 0 transparent' }}
-              initial={{ opacity: 0, y: 40 }}
+              className="rounded-3xl border border-border bg-card p-10 cursor-pointer group relative overflow-hidden"
+              style={{ minHeight: 380 }}
+              initial={{ opacity: 0, y: 44 }}
               whileInView={{ opacity: 1, y: 0 }}
-              whileHover={{ y: -6, boxShadow: '0 12px 40px rgba(0,0,0,0.06)' }}
-              transition={{ duration: 0.6, delay: i * 0.1, ease }}
+              whileHover={{ y: -8, boxShadow: '0 20px 60px rgba(0,0,0,0.07)', borderColor: 'var(--color-separator)' }}
+              transition={{ duration: 0.6, delay: i * 0.12, ease }}
               viewport={{ once: true }}
             >
-              <span className={`${mono} text-[10px] text-text-tertiary tracking-wider`}>{c.fig}</span>
-              <h3 className="text-[17px] font-semibold text-text mt-5 mb-2 group-hover:tracking-[-0.01em] transition-all duration-300">{c.title}</h3>
-              <p className="text-[14px] text-text-secondary leading-relaxed">{c.body}</p>
+              <span className={`${M} text-[11px] text-text-tertiary tracking-wider`}>{c.fig}</span>
+
+              <div className="mt-6 mb-8 h-[140px] flex items-center justify-center opacity-[0.12] group-hover:opacity-[0.2] transition-opacity duration-500">
+                {c.svg}
+              </div>
+
+              <h3 className="text-[20px] font-semibold text-text mb-3">{c.title}</h3>
+              <p className="text-[15px] text-text-secondary leading-[1.65]">{c.body}</p>
             </motion.div>
           ))}
         </div>
@@ -259,20 +243,57 @@ function FigCards() {
   )
 }
 
-/* ────────────────────────────────────────────────────────────
-   SECTION PRIMITIVES
-   ──────────────────────────────────────────────────────────── */
+function VelocityIcon() {
+  return (
+    <svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <path d="M10 90 C30 85,40 30,60 50 S80 15,110 25" strokeLinecap="round" />
+      <path d="M10 70 C35 75,55 90,80 80 S100 95,110 85" strokeLinecap="round" opacity="0.5" />
+      <circle cx="60" cy="50" r="3" fill="currentColor" stroke="none" />
+      <line x1="60" y1="50" x2="60" y2="100" strokeDasharray="2 4" opacity="0.3" />
+    </svg>
+  )
+}
+
+function SignalIcon() {
+  return (
+    <svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <rect x="15" y="70" width="12" height="40" rx="3" />
+      <rect x="35" y="50" width="12" height="60" rx="3" />
+      <rect x="55" y="25" width="12" height="85" rx="3" />
+      <rect x="75" y="40" width="12" height="70" rx="3" />
+      <rect x="95" y="55" width="12" height="55" rx="3" />
+      <path d="M10 35 L110 35" strokeDasharray="3 6" opacity="0.3" />
+    </svg>
+  )
+}
+
+function NeutralIcon() {
+  return (
+    <svg width="120" height="120" viewBox="0 0 120 120" fill="none" stroke="currentColor" strokeWidth="1.5">
+      <circle cx="60" cy="60" r="40" />
+      <circle cx="60" cy="60" r="25" opacity="0.5" />
+      <circle cx="60" cy="60" r="10" opacity="0.3" />
+      <line x1="60" y1="15" x2="60" y2="105" strokeDasharray="2 4" opacity="0.2" />
+      <line x1="15" y1="60" x2="105" y2="60" strokeDasharray="2 4" opacity="0.2" />
+    </svg>
+  )
+}
+
+/* ═══════════════════════════════════════════════════════════════
+   SECTION SYSTEM
+   ═══════════════════════════════════════════════════════════════ */
 
 function SectionPill({ number, label }: { number: string; label: string }) {
   return (
     <motion.div
-      className="inline-flex items-center gap-2.5 rounded-full border border-border bg-card px-5 py-[9px] cursor-pointer hover:border-separator hover:shadow-sm transition-all duration-200"
-      whileHover={{ scale: 1.04 }}
+      className="inline-flex items-center gap-3 rounded-full border border-border bg-card px-6 py-2.5 cursor-pointer hover:border-separator transition-all duration-200"
+      style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.02)' }}
+      whileHover={{ scale: 1.04, boxShadow: '0 4px 12px rgba(0,0,0,0.05)' }}
       whileTap={{ scale: 0.97 }}
     >
-      <span className={`${mono} text-[12px] font-semibold text-text`}>{number}</span>
-      <span className={`${mono} text-[12px] text-text-tertiary`}>{label}</span>
-      <span className="text-separator text-[12px]">→</span>
+      <span className={`${M} text-[13px] font-semibold text-text`}>{number}</span>
+      <span className={`${M} text-[13px] text-text-tertiary`}>{label}</span>
+      <span className="text-separator text-[13px]">→</span>
     </motion.div>
   )
 }
@@ -283,18 +304,12 @@ function Expandable({ label, children }: { label: string; children: ReactNode })
     <div className="border-b border-border">
       <motion.button
         onClick={() => setOpen(!open)}
-        className="flex w-full items-center justify-between py-[18px] text-left cursor-pointer group"
-        whileHover={{ x: 4 }}
+        className="flex w-full items-center justify-between py-5 text-left cursor-pointer group"
+        whileHover={{ x: 6 }}
         transition={{ duration: 0.15 }}
       >
-        <span className={`${mono} text-[14px] ${open ? 'text-text' : 'text-muted'} group-hover:text-text transition-colors duration-200`}>
-          {label}
-        </span>
-        <motion.span
-          animate={{ rotate: open ? 45 : 0 }}
-          transition={{ duration: 0.2 }}
-          className="text-text-tertiary text-lg font-light"
-        >+</motion.span>
+        <span className={`${M} text-[15px] ${open ? 'text-text' : 'text-muted'} group-hover:text-text transition-colors duration-200`}>{label}</span>
+        <motion.span animate={{ rotate: open ? 45 : 0 }} transition={{ duration: 0.2 }} className="text-text-tertiary text-xl font-light">+</motion.span>
       </motion.button>
       <AnimatePresence initial={false}>
         {open && (
@@ -305,7 +320,7 @@ function Expandable({ label, children }: { label: string; children: ReactNode })
             transition={{ height: { duration: 0.35, ease: [0.25, 0.1, 0.25, 1] }, opacity: { duration: 0.25 } }}
             className="overflow-hidden"
           >
-            <div className="pb-5 text-[14px] text-text-secondary leading-[1.7] max-w-xl">{children}</div>
+            <div className="pb-6 text-[15px] text-text-secondary leading-[1.7] max-w-2xl">{children}</div>
           </motion.div>
         )}
       </AnimatePresence>
@@ -314,44 +329,27 @@ function Expandable({ label, children }: { label: string; children: ReactNode })
 }
 
 function Section({ pill, headline, desc, visual, features, alt }: {
-  pill: [string, string]
-  headline: string
-  desc: string
-  visual?: ReactNode
-  features: { label: string; text: string }[]
-  alt?: boolean
+  pill: [string, string]; headline: string; desc: string; visual?: ReactNode; features: { label: string; text: string }[]; alt?: boolean
 }) {
   return (
-    <section className={`py-32 md:py-44 ${alt ? 'bg-bg' : 'bg-card'}`}>
-      <div className="max-w-[1120px] mx-auto px-6">
-        {/* Headline block */}
-        <motion.div initial={{ opacity: 0, y: 50 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.8, ease }} viewport={{ once: true }}>
-          <h2 className="text-[clamp(1.75rem,4.5vw,3.5rem)] font-bold tracking-[-0.035em] text-text leading-[1.06] max-w-3xl">
-            {headline}
-          </h2>
-          <p className="mt-6 text-[16px] sm:text-[17px] text-text-secondary leading-[1.75] max-w-xl">{desc}</p>
+    <section className={`py-36 md:py-52 ${alt ? 'bg-bg' : 'bg-card'}`}>
+      <div className="max-w-[1200px] mx-auto px-6">
+        <motion.div initial={{ opacity: 0, y: 60 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.9, ease }} viewport={{ once: true }}>
+          <h2 className="text-[clamp(2rem,5vw,3.75rem)] font-[600] tracking-[-0.035em] text-text leading-[1.06] max-w-3xl">{headline}</h2>
+          <p className="mt-7 text-[17px] text-muted leading-[1.75] max-w-xl">{desc}</p>
         </motion.div>
 
-        {/* Pill */}
-        <motion.div className="mt-8" initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.12 }} viewport={{ once: true }}>
+        <motion.div className="mt-10" initial={{ opacity: 0, y: 24 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.6, delay: 0.15 }} viewport={{ once: true }}>
           <SectionPill number={pill[0]} label={pill[1]} />
         </motion.div>
 
-        {/* Visual */}
         {visual && (
-          <motion.div
-            className="mt-14"
-            initial={{ opacity: 0, y: 60, scale: 0.97 }}
-            whileInView={{ opacity: 1, y: 0, scale: 1 }}
-            transition={{ duration: 1, delay: 0.2, ease }}
-            viewport={{ once: true }}
-          >
+          <motion.div className="mt-16" initial={{ opacity: 0, y: 70, scale: 0.96 }} whileInView={{ opacity: 1, y: 0, scale: 1 }} transition={{ duration: 1, delay: 0.2, ease }} viewport={{ once: true }}>
             {visual}
           </motion.div>
         )}
 
-        {/* Expandable features */}
-        <motion.div className="mt-14 border-t border-border" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }} viewport={{ once: true }}>
+        <motion.div className="mt-16 border-t border-border" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ duration: 0.6, delay: 0.3 }} viewport={{ once: true }}>
           {features.map(f => <Expandable key={f.label} label={f.label}>{f.text}</Expandable>)}
         </motion.div>
       </div>
@@ -359,50 +357,45 @@ function Section({ pill, headline, desc, visual, features, alt }: {
   )
 }
 
-/* ────────────────────────────────────────────────────────────
-   SECTION VISUALS
-   ──────────────────────────────────────────────────────────── */
+/* ═══════════════════════════════════════════════════════════════
+   SECTION VISUALS — bigger, richer, more dramatic
+   ═══════════════════════════════════════════════════════════════ */
 
 function IngestViz() {
   const platforms = [
     { name: 'Reddit', letter: 'R', delay: 0 },
-    { name: 'X', letter: 'X', delay: 0.12 },
-    { name: 'News', letter: 'N', delay: 0.24 },
-    { name: 'Forums', letter: 'F', delay: 0.36 },
+    { name: 'X (Twitter)', letter: 'X', delay: 0.14 },
+    { name: 'News Wires', letter: 'N', delay: 0.28 },
+    { name: 'Forums', letter: 'F', delay: 0.42 },
   ]
-
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 sm:p-8 overflow-hidden" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.03), 0 8px 32px rgba(0,0,0,0.05)' }}>
-      <div className="flex items-center justify-between mb-7">
-        <span className={`${mono} text-[10px] text-text-tertiary tracking-widest`}>LIVE INGESTION</span>
-        <motion.div className="w-[7px] h-[7px] rounded-full bg-support" animate={{ opacity: [1, 0.3, 1] }} transition={{ duration: 2, repeat: Infinity }} />
+    <div className="rounded-3xl border border-border bg-card p-8 sm:p-10 overflow-hidden" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.03), 0 12px 48px rgba(0,0,0,0.06)' }}>
+      <div className="flex items-center justify-between mb-8">
+        <span className={`${M} text-[11px] text-text-tertiary tracking-widest`}>LIVE INGESTION</span>
+        <motion.div className="flex items-center gap-2" animate={{ opacity: [1, 0.4, 1] }} transition={{ duration: 2, repeat: Infinity }}>
+          <span className="w-[8px] h-[8px] rounded-full bg-support" />
+          <span className={`${M} text-[10px] text-support`}>Active</span>
+        </motion.div>
       </div>
 
       <div className="space-y-3">
         {platforms.map(p => (
-          <motion.div
-            key={p.name}
-            className="flex items-center gap-4 p-4 rounded-xl bg-bg border border-border"
-            initial={{ opacity: 0, x: -40 }}
-            whileInView={{ opacity: 1, x: 0 }}
-            transition={{ duration: 0.55, delay: p.delay, ease }}
-            viewport={{ once: true }}
-          >
-            <div className="w-9 h-9 rounded-lg bg-text flex items-center justify-center text-bg text-[11px] font-bold shrink-0">{p.letter}</div>
+          <motion.div key={p.name} className="flex items-center gap-5 p-5 rounded-2xl bg-bg border border-border" initial={{ opacity: 0, x: -50 }} whileInView={{ opacity: 1, x: 0 }} transition={{ duration: 0.6, delay: p.delay, ease }} viewport={{ once: true }}>
+            <div className="w-11 h-11 rounded-xl bg-text flex items-center justify-center text-bg text-[12px] font-bold shrink-0">{p.letter}</div>
             <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-medium text-text">{p.name}</p>
-              <p className={`${mono} text-[10px] text-text-tertiary`}>Classifying signals...</p>
+              <p className="text-[14px] font-medium text-text">{p.name}</p>
+              <p className={`${M} text-[11px] text-text-tertiary mt-0.5`}>Classifying signals...</p>
             </div>
-            <div className="w-28 h-[5px] bg-border rounded-full overflow-hidden shrink-0">
-              <motion.div className="h-full bg-text rounded-full" initial={{ width: '0%' }} whileInView={{ width: '100%' }} transition={{ duration: 1.8, delay: p.delay + 0.4, ease: 'easeOut' }} viewport={{ once: true }} />
+            <div className="w-36 h-[6px] bg-border rounded-full overflow-hidden shrink-0">
+              <motion.div className="h-full bg-text rounded-full" initial={{ width: '0%' }} whileInView={{ width: '100%' }} transition={{ duration: 2, delay: p.delay + 0.5, ease: 'easeOut' }} viewport={{ once: true }} />
             </div>
           </motion.div>
         ))}
       </div>
 
-      <motion.div className="mt-7 pt-5 border-t border-border flex items-center justify-between" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ delay: 1.2 }} viewport={{ once: true }}>
-        <span className={`${mono} text-[10px] text-text-tertiary tracking-wider`}>SIGNALS CLASSIFIED</span>
-        <Counter target={12847} className={`${mono} text-[13px] font-semibold text-text`} />
+      <motion.div className="mt-8 pt-6 border-t border-border flex items-center justify-between" initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} transition={{ delay: 1.4 }} viewport={{ once: true }}>
+        <span className={`${M} text-[11px] text-text-tertiary tracking-wider`}>TOTAL SIGNALS CLASSIFIED</span>
+        <Counter target={12847} className={`${M} text-[15px] font-semibold text-text tabular-nums`} />
       </motion.div>
     </div>
   )
@@ -410,36 +403,52 @@ function IngestViz() {
 
 function VelocityViz() {
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 sm:p-8" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.03), 0 8px 32px rgba(0,0,0,0.05)' }}>
-      <div className="flex items-center justify-between mb-5">
-        <span className={`${mono} text-[10px] text-text-tertiary tracking-widest`}>SENTIMENT VELOCITY</span>
-        <div className="flex gap-5">
-          {[['var(--color-text)', 'Support'], ['var(--color-text-tertiary)', 'Opposition'], ['var(--color-separator)', 'Uncertain']].map(([c, l]) => (
-            <span key={l} className="flex items-center gap-1.5 text-[10px] text-text-tertiary">
-              <span className="w-3 h-[2px] rounded-full inline-block" style={{ background: c }} />{l}
+    <div className="rounded-3xl border border-border bg-card p-8 sm:p-10" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.03), 0 12px 48px rgba(0,0,0,0.06)' }}>
+      <div className="flex items-center justify-between mb-6 flex-wrap gap-4">
+        <span className={`${M} text-[11px] text-text-tertiary tracking-widest`}>SENTIMENT VELOCITY</span>
+        <div className="flex gap-6">
+          {[['var(--color-text)', 'Supportive'], ['var(--color-text-tertiary)', 'Critical'], ['var(--color-separator)', 'Neutral']].map(([c, l]) => (
+            <span key={l} className="flex items-center gap-2 text-[11px] text-text-tertiary">
+              <span className="w-4 h-[2px] rounded-full inline-block" style={{ background: c }} />{l}
             </span>
           ))}
         </div>
       </div>
 
-      <svg viewBox="0 0 480 180" className="w-full" fill="none">
-        {[0, 45, 90, 135, 180].map(y => <line key={y} x1="0" y1={y} x2="480" y2={y} stroke="var(--color-border)" strokeWidth="0.5" />)}
-        <motion.path d="M0 130 C60 120,100 40,160 60 S250 15,320 38 S420 10,480 28" stroke="var(--color-text)" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} transition={{ duration: 2.4, ease: 'easeOut' }} viewport={{ once: true }} />
-        <motion.path d="M0 80 C70 88,130 110,190 98 S280 130,350 118 S440 135,480 112" stroke="var(--color-text-tertiary)" strokeWidth="1.8" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} transition={{ duration: 2.4, ease: 'easeOut', delay: 0.3 }} viewport={{ once: true }} />
-        <motion.path d="M0 105 C50 100,120 112,180 106 S270 110,330 102 S420 108,480 96" stroke="var(--color-separator)" strokeWidth="1.2" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} transition={{ duration: 2.4, ease: 'easeOut', delay: 0.6 }} viewport={{ once: true }} />
-        <motion.circle cx="320" cy="38" r="4" fill="var(--color-text)" initial={{ scale: 0, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} transition={{ delay: 2, duration: 0.4 }} viewport={{ once: true }} />
-      </svg>
+      <div className="relative">
+        <svg viewBox="0 0 520 200" className="w-full" fill="none">
+          {[0, 50, 100, 150, 200].map(y => <line key={y} x1="0" y1={y} x2="520" y2={y} stroke="var(--color-border)" strokeWidth="0.5" />)}
+          {[0, 130, 260, 390, 520].map(x => <line key={x} x1={x} y1="0" x2={x} y2="200" stroke="var(--color-border)" strokeWidth="0.5" />)}
+          <motion.path d="M0 150 C60 140,110 50,170 70 S270 18,350 42 S460 12,520 30" stroke="var(--color-text)" strokeWidth="2.5" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} transition={{ duration: 2.5, ease: 'easeOut' }} viewport={{ once: true }} />
+          <motion.path d="M0 90 C80 98,140 120,210 108 S310 140,380 128 S480 148,520 122" stroke="var(--color-text-tertiary)" strokeWidth="2" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} transition={{ duration: 2.5, ease: 'easeOut', delay: 0.35 }} viewport={{ once: true }} />
+          <motion.path d="M0 118 C55 112,130 124,195 116 S295 120,360 112 S460 118,520 106" stroke="var(--color-separator)" strokeWidth="1.5" strokeLinecap="round" initial={{ pathLength: 0 }} whileInView={{ pathLength: 1 }} transition={{ duration: 2.5, ease: 'easeOut', delay: 0.7 }} viewport={{ once: true }} />
+          <motion.circle cx="350" cy="42" r="5" fill="var(--color-text)" initial={{ scale: 0, opacity: 0 }} whileInView={{ scale: 1, opacity: 1 }} transition={{ delay: 2.2, duration: 0.4 }} viewport={{ once: true }} />
+          <motion.line x1="350" y1="42" x2="350" y2="200" stroke="var(--color-border)" strokeWidth="1" strokeDasharray="3 4" initial={{ opacity: 0 }} whileInView={{ opacity: 0.6 }} transition={{ delay: 2.4 }} viewport={{ once: true }} />
+        </svg>
 
-      <div className="mt-6 pt-5 border-t border-border grid grid-cols-3 gap-4">
+        <motion.div
+          className="absolute top-[15%] right-[24%] rounded-xl bg-card border border-border px-4 py-3"
+          style={{ boxShadow: '0 4px 16px rgba(0,0,0,0.06)' }}
+          initial={{ opacity: 0, scale: 0.9 }}
+          whileInView={{ opacity: 1, scale: 1 }}
+          transition={{ delay: 2.6, duration: 0.4 }}
+          viewport={{ once: true }}
+        >
+          <p className={`${M} text-[9px] text-text-tertiary`}>SPIKE DETECTED</p>
+          <p className="text-[14px] font-semibold text-text mt-0.5">4.2× baseline</p>
+        </motion.div>
+      </div>
+
+      <div className="mt-8 pt-6 border-t border-border grid grid-cols-3 gap-6">
         {[
           { l: 'Velocity', v: '4.2×', s: 'above baseline', d: 0 },
-          { l: 'Direction', v: '↑ Accelerating', s: 'last 2 hours', d: 0.1 },
-          { l: 'Anomaly', v: 'High', s: 'vs historical', d: 0.2 },
+          { l: 'Direction', v: '↑ Accelerating', s: 'last 2 hours', d: 0.12 },
+          { l: 'Anomaly Score', v: 'High', s: 'vs historical pattern', d: 0.24 },
         ].map(x => (
-          <motion.div key={x.l} initial={{ opacity: 0, y: 16 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: x.d, ease }} viewport={{ once: true }}>
-            <p className={`${mono} text-[10px] text-text-tertiary mb-1`}>{x.l}</p>
-            <p className="text-[17px] font-semibold text-text">{x.v}</p>
-            <p className="text-[11px] text-text-tertiary mt-0.5">{x.s}</p>
+          <motion.div key={x.l} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: x.d, ease }} viewport={{ once: true }}>
+            <p className={`${M} text-[11px] text-text-tertiary mb-1.5`}>{x.l}</p>
+            <p className="text-[20px] font-semibold text-text">{x.v}</p>
+            <p className="text-[12px] text-text-tertiary mt-1">{x.s}</p>
           </motion.div>
         ))}
       </div>
@@ -450,32 +459,34 @@ function VelocityViz() {
 function AlertViz() {
   const alerts = [
     { topic: 'EU Trade Policy', type: 'Velocity Spike', sev: 'high', time: '2m ago' },
-    { topic: 'Tech Earnings', type: 'Polarization Shift', sev: 'med', time: '8m ago' },
+    { topic: 'Tech Earnings Outlook', type: 'Polarization Shift', sev: 'med', time: '8m ago' },
     { topic: 'Central Bank Statement', type: 'Pattern Match', sev: 'high', time: '14m ago' },
   ]
   return (
-    <div className="rounded-2xl border border-border bg-card p-6 sm:p-8" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.03), 0 8px 32px rgba(0,0,0,0.05)' }}>
-      <div className="flex items-center justify-between mb-6">
-        <span className={`${mono} text-[10px] text-text-tertiary tracking-widest`}>ANOMALY ALERTS</span>
-        <motion.span className={`${mono} text-[10px] font-medium text-oppose bg-oppose/10 px-2 py-0.5 rounded-full`} animate={{ opacity: [1, 0.5, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>3 active</motion.span>
+    <div className="rounded-3xl border border-border bg-card p-8 sm:p-10" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.03), 0 12px 48px rgba(0,0,0,0.06)' }}>
+      <div className="flex items-center justify-between mb-8">
+        <span className={`${M} text-[11px] text-text-tertiary tracking-widest`}>ANOMALY ALERTS</span>
+        <motion.span className={`${M} text-[11px] font-medium text-oppose bg-oppose/10 px-3 py-1 rounded-full`} animate={{ opacity: [1, 0.5, 1] }} transition={{ duration: 1.5, repeat: Infinity }}>3 active</motion.span>
       </div>
-      <div className="space-y-2.5">
+      <div className="space-y-3">
         {alerts.map((a, i) => (
           <motion.div
             key={a.topic}
-            className="flex items-center gap-4 p-4 rounded-xl border border-border hover:border-separator hover:shadow-sm transition-all duration-200 cursor-pointer group"
-            initial={{ opacity: 0, x: -24, scale: 0.98 }}
+            className="flex items-center gap-5 p-5 rounded-2xl border border-border hover:border-separator transition-all duration-200 cursor-pointer group"
+            style={{ boxShadow: '0 1px 2px rgba(0,0,0,0.02)' }}
+            initial={{ opacity: 0, x: -30, scale: 0.97 }}
             whileInView={{ opacity: 1, x: 0, scale: 1 }}
-            transition={{ duration: 0.5, delay: i * 0.12, ease }}
+            whileHover={{ boxShadow: '0 4px 16px rgba(0,0,0,0.05)', x: 4 }}
+            transition={{ duration: 0.5, delay: i * 0.14, ease }}
             viewport={{ once: true }}
           >
-            <motion.div className={`w-2 h-2 rounded-full shrink-0 ${a.sev === 'high' ? 'bg-oppose' : 'bg-[#f59e0b]'}`} animate={{ scale: [1, 1.4, 1] }} transition={{ duration: 2, repeat: Infinity, delay: i * 0.4 }} />
+            <motion.div className={`w-3 h-3 rounded-full shrink-0 ${a.sev === 'high' ? 'bg-oppose' : 'bg-[#f59e0b]'}`} animate={{ scale: [1, 1.4, 1] }} transition={{ duration: 2, repeat: Infinity, delay: i * 0.5 }} />
             <div className="flex-1 min-w-0">
-              <p className="text-[13px] font-medium text-text group-hover:tracking-[-0.01em] transition-all">{a.topic}</p>
-              <p className={`${mono} text-[10px] text-text-tertiary`}>{a.type}</p>
+              <p className="text-[14px] font-medium text-text">{a.topic}</p>
+              <p className={`${M} text-[11px] text-text-tertiary mt-0.5`}>{a.type}</p>
             </div>
-            <span className={`${mono} text-[10px] text-text-tertiary shrink-0`}>{a.time}</span>
-            <span className="text-separator group-hover:text-text-tertiary transition-colors">→</span>
+            <span className={`${M} text-[11px] text-text-tertiary shrink-0`}>{a.time}</span>
+            <span className="text-separator group-hover:text-text-tertiary transition-colors text-lg">→</span>
           </motion.div>
         ))}
       </div>
@@ -485,58 +496,88 @@ function AlertViz() {
 
 function ApiViz() {
   const lines: [string, string][] = [
-    ['{', 'text-muted'],
-    ['  "topic": "ECB Rate Decision",', 'text-support'],
-    ['  "velocity": 4.2,', 'text-accent'],
-    ['  "direction": "accelerating",', 'text-[#f59e0b]'],
-    ['  "anomaly": true,', 'text-oppose'],
-    ['  "signals": 12847,', 'text-enterprise'],
-    ['  "platforms": ["reddit","x","news"]', 'text-support'],
-    ['}', 'text-muted'],
+    ['{', 'text-[#636363]'],
+    ['  "topic": "ECB Rate Decision",', 'text-[#4ade80]'],
+    ['  "velocity": 4.2,', 'text-[#60a5fa]'],
+    ['  "direction": "accelerating",', 'text-[#fbbf24]'],
+    ['  "anomaly": true,', 'text-[#f87171]'],
+    ['  "signals_classified": 12847,', 'text-[#c084fc]'],
+    ['  "platforms": ["reddit", "x", "news"],', 'text-[#4ade80]'],
+    ['  "confidence": 0.94', 'text-[#60a5fa]'],
+    ['}', 'text-[#636363]'],
   ]
   return (
-    <div className="rounded-2xl bg-[#0a0a0a] border border-[#262626] p-5 sm:p-6 overflow-hidden" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.1), 0 8px 32px rgba(0,0,0,0.2)' }}>
-      <div className="flex items-center gap-2 mb-4">
-        <div className="flex gap-[6px]"><i className="w-[10px] h-[10px] rounded-full bg-[#333]" /><i className="w-[10px] h-[10px] rounded-full bg-[#333]" /><i className="w-[10px] h-[10px] rounded-full bg-[#333]" /></div>
-        <span className="ml-3 font-[family-name:var(--font-geist-mono)] text-[10px] text-[#555]">api.saut.app/v1/velocity</span>
+    <div className="rounded-3xl bg-[#0a0a0a] border border-[#1e1e1e] p-8 sm:p-10 overflow-hidden" style={{ boxShadow: '0 4px 24px rgba(0,0,0,0.15), 0 12px 48px rgba(0,0,0,0.1)' }}>
+      <div className="flex items-center gap-3 mb-6">
+        <div className="flex gap-[8px]">
+          <i className="w-3 h-3 rounded-full bg-[#333]" />
+          <i className="w-3 h-3 rounded-full bg-[#333]" />
+          <i className="w-3 h-3 rounded-full bg-[#333]" />
+        </div>
+        <span className="ml-3 font-[family-name:var(--font-geist-mono)] text-[11px] text-[#555]">GET api.saut.app/v1/velocity</span>
       </div>
-      <div className="font-[family-name:var(--font-geist-mono)] text-[13px] leading-7">
+      <div className="font-[family-name:var(--font-geist-mono)] text-[14px] leading-8">
         {lines.map(([text, color], i) => (
-          <motion.div key={i} className={color} initial={{ opacity: 0, x: -12 }} whileInView={{ opacity: 1, x: 0 }} transition={{ duration: 0.3, delay: i * 0.08 }} viewport={{ once: true }}>{text}</motion.div>
+          <motion.div key={i} className={color} initial={{ opacity: 0, x: -16 }} whileInView={{ opacity: 1, x: 0 }} transition={{ duration: 0.35, delay: i * 0.08 }} viewport={{ once: true }}>{text}</motion.div>
         ))}
       </div>
     </div>
   )
 }
 
-/* ────────────────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════
+   BLOCKQUOTE
+   ═══════════════════════════════════════════════════════════════ */
+
+function Quote() {
+  return (
+    <section className="py-36 md:py-52 bg-card">
+      <motion.div
+        className="max-w-[900px] mx-auto px-6 text-center"
+        initial={{ opacity: 0, y: 50 }}
+        whileInView={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.9, ease }}
+        viewport={{ once: true }}
+      >
+        <p className="text-[clamp(1.4rem,3vw,2.25rem)] font-[500] leading-[1.5] tracking-[-0.02em]">
+          <span className="text-text-tertiary">&ldquo;62% negative&rdquo; is a number. </span>
+          <span className="text-text">Negative sentiment accelerating at 4x the normal rate, concentrated in 3 geographies, matching a pattern that precedes sustained backlash within 48 hours</span>
+          <span className="text-text-tertiary"> — that&apos;s intelligence.</span>
+        </p>
+      </motion.div>
+    </section>
+  )
+}
+
+/* ═══════════════════════════════════════════════════════════════
    CTA
-   ──────────────────────────────────────────────────────────── */
+   ═══════════════════════════════════════════════════════════════ */
 
 function CTA() {
   return (
-    <section id="cta" className="py-36 md:py-52 bg-card text-center">
+    <section id="cta" className="py-40 md:py-56 bg-bg text-center">
       <div className="max-w-3xl mx-auto px-6">
         <motion.h2
-          className="text-[clamp(1.75rem,4.5vw,3.5rem)] font-bold tracking-[-0.035em] text-text leading-[1.08]"
+          className="text-[clamp(2rem,5vw,4.5rem)] font-[600] tracking-[-0.04em] text-text leading-[1.08]"
           initial={{ opacity: 0, y: 50 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease }}
+          transition={{ duration: 0.9, ease }}
           viewport={{ once: true }}
         >
-          Built for the speed at which the world now operates.
+          Built for the future.{' '}
+          <span className="text-text-tertiary">Available today.</span>
         </motion.h2>
         <motion.div
-          className="mt-10 flex flex-col sm:flex-row gap-3.5 justify-center"
-          initial={{ opacity: 0, y: 24 }}
+          className="mt-12 flex flex-col sm:flex-row gap-4 justify-center"
+          initial={{ opacity: 0, y: 28 }}
           whileInView={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, delay: 0.15 }}
+          transition={{ duration: 0.6, delay: 0.2 }}
           viewport={{ once: true }}
         >
-          <a href="mailto:enterprise@saut.app?subject=Enterprise Access" className="rounded-full bg-text text-bg px-8 py-3.5 text-[14px] font-medium hover:opacity-90 transition-opacity">
+          <a href="mailto:enterprise@saut.app?subject=Enterprise Access" className="rounded-lg bg-text text-bg px-8 py-4 text-[15px] font-semibold hover:opacity-90 transition-opacity">
             Request Enterprise Access
           </a>
-          <Link href="/" className="rounded-full border border-border text-text-secondary px-8 py-3.5 text-[14px] font-medium hover:bg-card-hover hover:text-text transition-all">
+          <Link href="/" className="rounded-lg border border-border text-text-secondary px-8 py-4 text-[15px] font-medium hover:bg-card-hover hover:border-separator hover:text-text transition-all">
             Explore Live Polls
           </Link>
         </motion.div>
@@ -545,9 +586,9 @@ function CTA() {
   )
 }
 
-/* ────────────────────────────────────────────────────────────
+/* ═══════════════════════════════════════════════════════════════
    PAGE
-   ──────────────────────────────────────────────────────────── */
+   ═══════════════════════════════════════════════════════════════ */
 
 export function EnterpriseClient() {
   return (
@@ -556,11 +597,7 @@ export function EnterpriseClient() {
       <Hero />
       <FigCards />
 
-      <Section
-        pill={['1.0', 'Ingest']}
-        headline="Capture signals across platforms in real time"
-        desc="Saut monitors Reddit, X, global news, and forums across regions and languages. It doesn't count mentions — it measures engagement acceleration."
-        visual={<IngestViz />}
+      <Section pill={['1.0', 'Ingest']} headline="Capture signals across platforms in real time" desc="Saut monitors Reddit, X, global news, and forums across regions and languages. It doesn't count mentions — it measures engagement acceleration." visual={<IngestViz />}
         features={[
           { label: '1.1 Multi-platform monitoring', text: 'Saut continuously monitors Reddit, X, global news wires, and forums. Posts are fetched in real time, not batched — you see what people are saying now, not what they said an hour ago.' },
           { label: '1.2 Stance classification', text: 'Every post is classified into support, opposition, or uncertainty relative to the specific topic. Not just sentiment polarity — directional stance on the actual question being debated.' },
@@ -568,12 +605,7 @@ export function EnterpriseClient() {
         ]}
       />
 
-      <Section
-        pill={['2.0', 'Measure']}
-        headline="Track the speed of public reaction"
-        desc="Sentiment velocity — not snapshots but trajectories. How fast opinion is changing, in what direction, and whether the pattern is historically unusual."
-        alt
-        visual={<VelocityViz />}
+      <Section pill={['2.0', 'Measure']} headline="Track the speed of public reaction" desc="Sentiment velocity — not snapshots but trajectories. How fast opinion is changing, in what direction, and whether the pattern is historically unusual." alt visual={<VelocityViz />}
         features={[
           { label: '2.1 Sentiment velocity curves', text: 'Time-series visualization showing how fast opinion is shifting — direction, acceleration, and deceleration rendered as a continuous signal, not periodic snapshots.' },
           { label: '2.2 Polarization indicators', text: 'Measures how divided opinion is, not just which side is winning. Increasing polarization on a topic is a fundamentally different signal than a consensus shift.' },
@@ -581,11 +613,9 @@ export function EnterpriseClient() {
         ]}
       />
 
-      <Section
-        pill={['3.0', 'Alert']}
-        headline="Know when something breaks from the pattern"
-        desc="Automatic anomaly detection when reaction patterns deviate from baselines. Early warning for reputational crises, policy backlash, and market-moving sentiment shifts."
-        visual={<AlertViz />}
+      <Quote />
+
+      <Section pill={['3.0', 'Alert']} headline="Know when something breaks from the pattern" desc="Automatic anomaly detection when reaction patterns deviate from baselines. Early warning for reputational crises, policy backlash, and market-moving sentiment shifts." visual={<AlertViz />}
         features={[
           { label: '3.1 Anomaly detection', text: 'Statistical deviation detection compares current velocity against historical baselines. Alerts fire when patterns are genuinely unusual, not just when numbers move.' },
           { label: '3.2 Velocity thresholds', text: 'Set custom thresholds per topic, geography, or portfolio. Get notified when a specific signal crosses a velocity or polarization threshold you define.' },
@@ -593,11 +623,7 @@ export function EnterpriseClient() {
         ]}
       />
 
-      <Section
-        pill={['4.0', 'Understand']}
-        headline="Intelligence for every decision-maker"
-        desc="Newsrooms, enterprises, governments, and financial institutions each face different versions of the same problem: opinion moves faster than their ability to measure it."
-        alt
+      <Section pill={['4.0', 'Understand']} headline="Intelligence for every decision-maker" desc="Newsrooms, enterprises, governments, and financial institutions each face different versions of the same problem: opinion moves faster than their ability to measure it." alt
         features={[
           { label: '4.1 Newsroom intelligence', text: 'Read the room before you publish. See whether backlash is forming, polarization is widening, or engagement is accelerating at an unusual rate.' },
           { label: '4.2 Enterprise early warning', text: 'Early-warning intelligence around earnings calls, product launches, executive communications, and crisis events. Know that sentiment is accelerating before it becomes a headline.' },
@@ -606,11 +632,7 @@ export function EnterpriseClient() {
         ]}
       />
 
-      <Section
-        pill={['5.0', 'Integrate']}
-        headline="Plug into your existing workflow"
-        desc="API access, data exports, and enterprise integrations. Sentiment velocity as infrastructure, not just a product."
-        visual={<ApiViz />}
+      <Section pill={['5.0', 'Integrate']} headline="Plug into your existing workflow" desc="API access, data exports, and enterprise integrations. Sentiment velocity as infrastructure, not just a product." visual={<ApiViz />}
         features={[
           { label: '5.1 REST API', text: 'Programmatic access to polls, voices, sentiment data, and velocity metrics. Rate-limited by tier, authenticated via API key.' },
           { label: '5.2 Webhook alerts', text: 'Push real-time events to your infrastructure. New poll, vote threshold crossed, anomaly detected — delivered as structured JSON to your endpoint.' },
