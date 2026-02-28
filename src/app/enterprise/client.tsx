@@ -63,8 +63,8 @@ function Nav() {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   HERO — Linear-exact spacing
-   pill → headline → subtitle → massive product frame
+   HERO — Linear-exact: headline → subtitle → product
+   64px headline, 15px subtitle, no CTA buttons
    ═══════════════════════════════════════════════════════════ */
 
 const WORDS = ['newsrooms', 'enterprises', 'governments', 'markets']
@@ -78,49 +78,33 @@ function Hero() {
 
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const imgY = useTransform(scrollYProgress, [0, 1], [0, -80])
-  const imgScale = useTransform(scrollYProgress, [0, 0.5], [1, 0.96])
+  const imgY = useTransform(scrollYProgress, [0, 1], [0, -60])
+  const imgScale = useTransform(scrollYProgress, [0, 0.5], [1, 0.97])
 
   return (
-    <section ref={ref} className="pt-32 sm:pt-40 lg:pt-48 pb-24 lg:pb-36 overflow-hidden">
-      <div className="max-w-[1060px] mx-auto px-5 sm:px-8">
+    <section ref={ref} className="overflow-hidden">
+      <div className="max-w-[1200px] mx-auto px-5 sm:px-10" style={{ paddingTop: '140px' }}>
 
-        {/* Pill badge — above headline, like Linear */}
-        <motion.div
-          className="mb-6 sm:mb-8"
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.5, ease, delay: 0 }}
-        >
-          <Link
-            href="/"
-            className={`${BODY} inline-flex items-center gap-2.5 rounded-full border border-border bg-card px-3.5 py-1.5 text-[13px] text-muted hover:text-text hover:border-text/20 transition-all`}
-          >
-            <span className="rounded-full bg-text text-bg px-2 py-[1px] text-[11px] font-semibold leading-tight">New</span>
-            Sentiment Velocity Engine v2
-            <span className="text-text-tertiary">→</span>
-          </Link>
-        </motion.div>
-
-        {/* Headline */}
+        {/* Headline — 64px, weight 510, tracking -0.022em, line-height 1:1 */}
         <motion.h1
-          className="text-[clamp(2.25rem,6.5vw,72px)] font-[500] tracking-[-0.04em] leading-[1.06] text-text"
-          initial={{ opacity: 0, y: 24 }}
+          className="text-[36px] sm:text-[48px] lg:text-[64px] font-[510] leading-[1] text-text"
+          style={{ letterSpacing: '-0.022em' }}
+          initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.8, ease }}
         >
-          The sentiment intelligence{' '}
-          <br className="hidden sm:block" />
-          system for{' '}
-          <span className="relative inline-flex overflow-hidden align-bottom" style={{ height: '1.12em', verticalAlign: 'baseline' }}>
+          Sentiment intelligence
+          <br />
+          for{' '}
+          <span className="relative inline-flex overflow-hidden align-bottom" style={{ height: '1.05em', verticalAlign: 'baseline' }}>
             <AnimatePresence mode="wait">
               <motion.span
                 key={WORDS[wi]}
-                className="absolute left-0 whitespace-nowrap text-text-tertiary"
-                initial={{ opacity: 0, y: 40, filter: 'blur(8px)' }}
+                className="absolute left-0 whitespace-nowrap text-muted"
+                initial={{ opacity: 0, y: 30, filter: 'blur(6px)' }}
                 animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -40, filter: 'blur(8px)' }}
-                transition={{ duration: 0.5, ease: [0.25, 0.1, 0.25, 1] }}
+                exit={{ opacity: 0, y: -30, filter: 'blur(6px)' }}
+                transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
               >
                 {WORDS[wi]}
               </motion.span>
@@ -128,46 +112,24 @@ function Hero() {
           </span>
         </motion.h1>
 
-        {/* Subtitle — Inter font, generous spacing */}
+        {/* Subtitle — 15px Inter, muted, 32px gap from headline */}
         <motion.p
-          className={`${BODY} mt-6 sm:mt-8 text-[17px] sm:text-[19px] leading-[1.7] text-muted max-w-[540px] font-normal`}
-          initial={{ opacity: 0, y: 20 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease, delay: 0.12 }}
-        >
-          Purpose-built for measuring how fast the world reacts.
-          <br className="hidden sm:block" />
-          Designed for the AI era.
-        </motion.p>
-
-        {/* CTA buttons */}
-        <motion.div
-          className="mt-8 sm:mt-10 flex items-center gap-4"
+          className={`${BODY} mt-8 text-[15px] leading-[1.6] font-normal max-w-[460px]`}
+          style={{ color: 'rgb(138, 143, 152)' }}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.6, ease, delay: 0.2 }}
+          transition={{ duration: 0.7, ease, delay: 0.1 }}
         >
-          <Link
-            href="/"
-            className={`${BODY} rounded-full bg-text text-bg px-6 py-2.5 text-[14px] font-medium hover:opacity-90 transition-opacity`}
-          >
-            Get started
-          </Link>
-          <Link
-            href="/"
-            className={`${BODY} rounded-full border border-border text-text px-6 py-2.5 text-[14px] font-medium hover:bg-card transition-colors`}
-          >
-            Contact sales
-          </Link>
-        </motion.div>
+          Purpose-built for measuring how fast the world reacts. Designed for the AI era.
+        </motion.p>
 
-        {/* MASSIVE product frame */}
+        {/* Product frame — ~230px gap from subtitle */}
         <motion.div
-          className="mt-20 sm:mt-28 lg:mt-32"
+          className="mt-[120px] sm:mt-[160px] lg:mt-[200px]"
           style={{ y: imgY, scale: imgScale }}
-          initial={{ opacity: 0, y: 80 }}
+          initial={{ opacity: 0, y: 60 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.1, ease: smooth, delay: 0.35 }}
+          transition={{ duration: 1.1, ease: smooth, delay: 0.3 }}
         >
           <HeroDashboard />
         </motion.div>

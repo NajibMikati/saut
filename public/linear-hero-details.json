@@ -1,0 +1,163 @@
+{
+  "nav": {
+    "height": 73,
+    "links": [
+      "Product",
+      "Product",
+      "Resources",
+      "Resources",
+      "Customers",
+      "Pricing",
+      "Now",
+      "Contact",
+      "Docs",
+      "Open app",
+      "Log in",
+      "Sign up"
+    ]
+  },
+  "hero": {
+    "headlineText": "The product development\nsystem for teams and agents\nThe product development system for teams and agents",
+    "subtitleText": "Purpose-built for planning and building products. Designed for the AI era.",
+    "ctaButtons": [
+      {
+        "text": "Product",
+        "top": 0,
+        "width": 0,
+        "height": 0
+      },
+      {
+        "text": "Product",
+        "top": 20,
+        "width": 72,
+        "height": 32
+      },
+      {
+        "text": "Resources",
+        "top": 0,
+        "width": 0,
+        "height": 0
+      },
+      {
+        "text": "Resources",
+        "top": 20,
+        "width": 89,
+        "height": 32
+      },
+      {
+        "text": "Linear",
+        "top": -57,
+        "width": 97,
+        "height": 28
+      },
+      {
+        "text": "Inbox",
+        "top": -17,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "My issues",
+        "top": 13,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Reviews",
+        "top": 43,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Pulse",
+        "top": 73,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Workspace",
+        "top": 113,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Initiatives",
+        "top": 141,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Projects",
+        "top": 171,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "More",
+        "top": 201,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Favorites",
+        "top": 241,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Faster app launch",
+        "top": 269,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Agent tasks",
+        "top": 299,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "UI Refresh",
+        "top": 329,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Agents Insights",
+        "top": 359,
+        "width": 210,
+        "height": 28
+      },
+      {
+        "text": "Performance",
+        "top": 193,
+        "width": 110,
+        "height": 26
+      },
+      {
+        "text": "iOS",
+        "top": 193,
+        "width": 55,
+        "height": 26
+      }
+    ]
+  },
+  "spacing": {
+    "headlineTop": -328,
+    "headlineHeight": 128,
+    "subtitleTop": -168,
+    "containerWidth": 1920,
+    "containerPaddingLeft": 0,
+    "productScreenshotTop": -73,
+    "productScreenshotHeight": 832
+  },
+  "fonts": {
+    "headlineFontSize": "64px",
+    "headlineLineHeight": "64px",
+    "headlineFontWeight": "510",
+    "headlineLetterSpacing": "-1.408px",
+    "subtitleFontSize": "15px",
+    "subtitleLineHeight": "24px",
+    "subtitleColor": "rgb(138, 143, 152)"
+  }
+}
