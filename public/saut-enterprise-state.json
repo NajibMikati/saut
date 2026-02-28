@@ -1,0 +1,28 @@
+{
+  "heroContent": {
+    "headlineText": "Sentiment intelligence\nfor \nenterprises",
+    "headlineHTML": "Sentiment intelligence<br>for<!-- --> <span class=\"relative inline-block overflow-hidden align-bottom\" style=\"height:1.05em\"><span class=\"absolute left-0 text-muted\" style=\"opacity: 1; transform: none;\">enterprises</span></span>",
+    "subtitleText": "Purpose-built for measuring how fast the world reacts. Designed for the AI era."
+  },
+  "spacing": {
+    "navHeight": 57,
+    "navBottom": 57,
+    "headlineTop": 217,
+    "headlineLeft": 440,
+    "headlineWidth": 1040,
+    "navToHeadlineGap": 160,
+    "subtitleTop": 376,
+    "headlineToSubtitleGap": 31,
+    "viewportWidth": 1920,
+    "viewportHeight": 1080
+  },
+  "elements": {
+    "pillBadge": false,
+    "ctaButtons": [],
+    "cyclingWord": {
+      "text": "enterprises",
+      "classes": "relative inline-block overflow-hidden align-bottom",
+      "visible": false
+    }
+  }
+}

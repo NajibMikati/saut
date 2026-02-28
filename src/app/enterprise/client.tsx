@@ -54,14 +54,40 @@ function Nav() {
 
 const WORDS = ['newsrooms', 'enterprises', 'governments', 'markets']
 
-function Hero() {
-  const [wi, setWi] = useState(0)
+function CyclingWord() {
+  const [index, setIndex] = useState(0)
 
   useEffect(() => {
-    const id = setInterval(() => setWi(i => (i + 1) % WORDS.length), 3000)
-    return () => clearInterval(id)
+    const t = setInterval(() => setIndex(i => (i + 1) % WORDS.length), 3000)
+    return () => clearInterval(t)
   }, [])
 
+  return (
+    <span
+      style={{
+        display: 'inline-block',
+        overflow: 'hidden',
+        height: '1.15em',
+        verticalAlign: 'bottom',
+      }}
+    >
+      <AnimatePresence mode="wait" initial={false}>
+        <motion.span
+          key={WORDS[index]}
+          style={{ display: 'block', color: 'var(--color-muted)' }}
+          initial={{ y: '110%' }}
+          animate={{ y: '0%' }}
+          exit={{ y: '-110%' }}
+          transition={{ duration: 0.3, ease }}
+        >
+          {WORDS[index]}
+        </motion.span>
+      </AnimatePresence>
+    </span>
+  )
+}
+
+function Hero() {
   const ref = useRef<HTMLDivElement>(null)
   const { scrollYProgress } = useScroll({
     target: ref,
@@ -74,39 +100,22 @@ function Hero() {
     <section ref={ref}>
       <div
         className="mx-auto max-w-[1200px] px-6 sm:px-10 lg:px-20"
-        style={{ paddingTop: 160, paddingBottom: 40 }}
+        style={{ paddingTop: 130 }}
       >
         <motion.h1
-          className="text-[40px] sm:text-[52px] lg:text-[64px] font-[510] leading-[1] text-text"
-          style={{ letterSpacing: '-0.022em' }}
+          className="text-[40px] sm:text-[52px] lg:text-[64px] leading-[1] text-text"
+          style={{ fontWeight: 510, letterSpacing: '-0.022em' }}
           initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.6, ease }}
         >
           Sentiment intelligence
           <br />
-          for{' '}
-          <span
-            className="relative inline-block overflow-hidden align-bottom"
-            style={{ height: '1.05em' }}
-          >
-            <AnimatePresence mode="wait" initial={false}>
-              <motion.span
-                key={WORDS[wi]}
-                className="absolute left-0 text-muted"
-                initial={{ y: '100%', opacity: 0 }}
-                animate={{ y: 0, opacity: 1 }}
-                exit={{ y: '-100%', opacity: 0 }}
-                transition={{ duration: 0.3, ease }}
-              >
-                {WORDS[wi]}
-              </motion.span>
-            </AnimatePresence>
-          </span>
+          for <CyclingWord />
         </motion.h1>
 
         <motion.p
-          className="mt-7 max-w-[420px] text-[15px] leading-[1.6]"
+          className="mt-7 max-w-[460px] text-[15px] leading-[1.6]"
           style={{
             fontFamily: 'var(--font-inter), system-ui, sans-serif',
             color: '#8a8f98',
@@ -120,7 +129,26 @@ function Hero() {
         </motion.p>
 
         <motion.div
-          style={{ marginTop: 160, y, scale }}
+          className="mt-7"
+          initial={{ opacity: 0, y: 10 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: 0.5, ease, delay: 0.14 }}
+        >
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 text-[14px] hover:opacity-70 transition-opacity"
+            style={{
+              fontFamily: 'var(--font-inter), system-ui, sans-serif',
+              color: '#8a8f98',
+            }}
+          >
+            <span className="text-[13px] font-semibold text-text">New</span>
+            Sentiment Velocity Engine v2 →
+          </Link>
+        </motion.div>
+
+        <motion.div
+          style={{ marginTop: 100, y, scale }}
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
@@ -145,14 +173,23 @@ function ProductFrame() {
       <div
         className="flex items-center h-10 px-4"
         style={{
-          backgroundColor: 'var(--color-bg)',
+          background: 'var(--color-bg)',
           borderBottom: '1px solid var(--color-border)',
         }}
       >
         <div className="flex gap-[6px]">
-          <span className="w-[10px] h-[10px] rounded-full" style={{ backgroundColor: 'var(--color-border)' }} />
-          <span className="w-[10px] h-[10px] rounded-full" style={{ backgroundColor: 'var(--color-border)' }} />
-          <span className="w-[10px] h-[10px] rounded-full" style={{ backgroundColor: 'var(--color-border)' }} />
+          <span
+            className="w-[10px] h-[10px] rounded-full"
+            style={{ background: 'var(--color-border)' }}
+          />
+          <span
+            className="w-[10px] h-[10px] rounded-full"
+            style={{ background: 'var(--color-border)' }}
+          />
+          <span
+            className="w-[10px] h-[10px] rounded-full"
+            style={{ background: 'var(--color-border)' }}
+          />
         </div>
         <div className="flex-1 flex justify-center">
           <span
@@ -170,7 +207,8 @@ function ProductFrame() {
       <div
         className="aspect-[16/10]"
         style={{
-          background: 'linear-gradient(to bottom, var(--color-card), var(--color-bg))',
+          background:
+            'linear-gradient(to bottom, var(--color-card), var(--color-bg))',
         }}
       />
     </div>
