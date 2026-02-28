@@ -100,7 +100,7 @@ function Hero() {
     <section ref={ref}>
       <div
         className="mx-auto max-w-[1200px] px-6 sm:px-10 lg:px-20"
-        style={{ paddingTop: 130 }}
+        style={{ paddingTop: 80 }}
       >
         <motion.h1
           className="text-[40px] sm:text-[52px] lg:text-[64px] leading-[1] text-text"
@@ -115,7 +115,7 @@ function Hero() {
         </motion.h1>
 
         <motion.p
-          className="mt-7 max-w-[460px] text-[15px] leading-[1.6]"
+          className="mt-5 max-w-[460px] text-[15px] leading-[1.6]"
           style={{
             fontFamily: 'var(--font-inter), system-ui, sans-serif',
             color: '#8a8f98',
@@ -129,7 +129,7 @@ function Hero() {
         </motion.p>
 
         <motion.div
-          className="mt-7"
+          className="mt-5"
           initial={{ opacity: 0, y: 10 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.5, ease, delay: 0.14 }}
@@ -148,7 +148,7 @@ function Hero() {
         </motion.div>
 
         <motion.div
-          style={{ marginTop: 100, y, scale }}
+          style={{ marginTop: 56, y, scale }}
           initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
