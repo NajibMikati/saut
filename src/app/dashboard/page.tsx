@@ -1,23 +1,21 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
 import { getUserId, getTier } from '@/lib/auth'
-import { hasAccess } from '@/lib/tiers'
 import { getDashboardStats, getWatchlistPolls, getAllPolls, getAllOptions, getTrends } from '@/lib/poll-store'
 import { DashboardClient } from './client'
+import { DashboardAuth } from './auth'
 
 export const metadata: Metadata = {
-  title: 'Dashboard — SAUT Enterprise',
-  description: 'Enterprise sentiment intelligence dashboard. Monitor, analyze, and export poll data in real time.',
+  title: 'Dashboard — SAUT',
+  description: 'Sentiment intelligence dashboard. Monitor, analyze, and export poll data in real time.',
 }
 
 export const dynamic = 'force-dynamic'
 
 export default async function DashboardPage() {
   const userId = await getUserId()
-  if (!userId) redirect('/sign-in')
+  if (!userId) return <DashboardAuth />
 
   const tier = await getTier()
-  if (!hasAccess(tier, 'pro')) redirect('/enterprise')
 
   const [stats, watchlistData, allPolls, allOptions] = await Promise.all([
     getDashboardStats(userId),
