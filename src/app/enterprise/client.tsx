@@ -293,9 +293,6 @@ function TechSpecsSidebar({ spec, onClose }: { spec: TechSpec | null; onClose: (
               overflow: 'hidden',
             }}
           >
-            {/* Top accent gradient */}
-            <div style={{ height: 3, background: 'linear-gradient(90deg, #3B82F6 0%, #8B5CF6 50%, #EC4899 100%)', flexShrink: 0 }} />
-
             {/* Header */}
             <div
               style={{
@@ -537,9 +534,9 @@ function FeatureCards() {
   return (
     <Reveal>
       <div style={{ display: 'flex', gap: 32, padding: '60px 76px 0' }}>
-        <FeatureCard label="FIG 0.2" title="Built for sentiment" description="SAUT is shaped by the needs of newsrooms, governments, and enterprises tracking public opinion." showBorder accentColor="#3B82F6" />
-        <FeatureCard label="FIG 0.3" title="Powered by AI agents" description="Designed for workflows shared by humans and agents. From sourcing voices to generating reports." showBorder accentColor="#8B5CF6" />
-        <FeatureCard label="FIG 0.4" title="Designed for speed" description="Reduces noise and surfaces what matters to help teams act on sentiment shifts in real time." showBorder={false} accentColor="#EC4899" />
+        <FeatureCard label="SIGNAL" title="Built for sentiment" description="SAUT is shaped by the needs of newsrooms, governments, and enterprises tracking public opinion." showBorder accentColor="#3B82F6" />
+        <FeatureCard label="AGENTS" title="Powered by AI agents" description="Designed for workflows shared by humans and agents. From sourcing voices to generating reports." showBorder accentColor="#8B5CF6" />
+        <FeatureCard label="VELOCITY" title="Designed for speed" description="Reduces noise and surfaces what matters to help teams act on sentiment shifts in real time." showBorder={false} accentColor="#EC4899" />
       </div>
     </Reveal>
   )
@@ -585,14 +582,16 @@ function SubFeature({ number, label, onClick }: { number: string; label: string;
 /* ─── Numbered Section (no page link, just heading + description + sub-features) ─── */
 
 function NumberedSection({
-  number,
+  phase,
+  phaseLabel,
   heading,
   description,
   subFeatures,
   productHeight = 620,
   onSpecOpen,
 }: {
-  number: string
+  phase: string
+  phaseLabel: string
   heading: React.ReactNode
   description: React.ReactNode
   subFeatures: { left: { n: string; l: string }[]; right: { n: string; l: string }[] }
@@ -607,14 +606,16 @@ function NumberedSection({
       <div style={{ padding: '90px 46px 0', position: 'relative' }}>
         <div style={{ display: 'flex', gap: 40 }}>
           <div style={{ width: 500, paddingLeft: 30, flexShrink: 0 }}>
-            <div style={{ display: 'flex', alignItems: 'baseline', gap: 16, marginBottom: 12 }}>
-              <span style={{ fontSize: 14, fontWeight: 500, color: '#9CA3AF', fontFamily: MONO, fontVariantNumeric: 'tabular-nums' }}>{number}</span>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 16 }}>
+              <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#9CA3AF', fontFamily: MONO }}>{phase}</span>
+              <span style={{ fontSize: 11, color: '#D1D5DB', fontFamily: MONO }}>—</span>
+              <span style={{ fontSize: 11, fontWeight: 600, letterSpacing: '0.1em', textTransform: 'uppercase', color: '#6B7280', fontFamily: MONO }}>{phaseLabel}</span>
             </div>
             <h2 style={{ fontSize: 48, fontWeight: 600, lineHeight: '48px', letterSpacing: '-1.06px', fontFamily: FONT, margin: 0 }}>
               {heading}
             </h2>
           </div>
-          <div style={{ flex: 1, paddingTop: 28 }}>
+          <div style={{ flex: 1, paddingTop: 36 }}>
             <p style={{ fontSize: 24, letterSpacing: '-0.29px', lineHeight: '31.92px', color: '#000', fontFamily: FONT, margin: 0 }}>
               {description}
             </p>
@@ -662,75 +663,115 @@ function NumberedSection({
   )
 }
 
-/* ─── Changelog ─── */
+/* ─── The Signal (Dispatch feed) ─── */
 
-function ChangelogEntry({ title, description, date, dotColor }: { title: string; description: string; date: string; dotColor: string }) {
+function SignalEntry({ tag, title, summary, date, isNew }: { tag: string; title: string; summary: string; date: string; isNew?: boolean }) {
   return (
-    <div style={{ flex: 1 }}>
-      <div style={{ width: 32, height: 32, borderRadius: 16, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 16, position: 'relative' }}>
-        <div style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: dotColor, opacity: dotColor === '#EB5757' ? 0.1 : 0.15, position: 'absolute' }} />
-        <div style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: dotColor, position: 'relative', zIndex: 1 }} />
+    <div style={{ flex: 1, display: 'flex', flexDirection: 'column', gap: 0 }}>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 12 }}>
+        <span style={{
+          fontSize: 10,
+          fontWeight: 600,
+          letterSpacing: '0.08em',
+          textTransform: 'uppercase',
+          fontFamily: MONO,
+          color: isNew ? '#fff' : '#6B7280',
+          backgroundColor: isNew ? '#111' : '#F5F5F7',
+          padding: '3px 8px',
+          borderRadius: 4,
+        }}>
+          {tag}
+        </span>
       </div>
       <h4 style={{ fontSize: 15, fontWeight: 600, letterSpacing: '-0.17px', lineHeight: '24px', color: '#000', fontFamily: FONT, margin: 0 }}>{title}</h4>
-      <p style={{ fontSize: 15, letterSpacing: '-0.17px', lineHeight: '24px', color: '#8a8f98', fontFamily: FONT, margin: '8px 0 0', maxWidth: 280 }}>{description}</p>
-      <p style={{ fontSize: 11.8, lineHeight: '16.8px', color: '#62666D', fontFamily: MONO, textTransform: 'uppercase', marginTop: 20 }}>{date}</p>
+      <p style={{ fontSize: 15, letterSpacing: '-0.17px', lineHeight: '24px', color: '#8a8f98', fontFamily: FONT, margin: '8px 0 0', maxWidth: 280 }}>{summary}</p>
+      <p style={{ fontSize: 11.8, lineHeight: '16.8px', color: '#9CA3AF', fontFamily: MONO, textTransform: 'uppercase', marginTop: 20 }}>{date}</p>
     </div>
   )
 }
 
-function ChangelogSection() {
+function SignalSection() {
   return (
     <Reveal>
       <div style={{ padding: '90px 76px 0' }}>
-        <h2 style={{ fontSize: 48, fontWeight: 600, lineHeight: '48px', letterSpacing: '-1.06px', fontFamily: FONT, margin: 0 }}>Changelog</h2>
+        <div style={{ display: 'flex', alignItems: 'baseline', gap: 12 }}>
+          <h2 style={{ fontSize: 48, fontWeight: 600, lineHeight: '48px', letterSpacing: '-1.06px', fontFamily: FONT, margin: 0 }}>The Signal</h2>
+          <span style={{ fontSize: 14, color: '#9CA3AF', fontFamily: FONT }}>Latest dispatches</span>
+        </div>
         <div style={{ marginTop: 60, borderTop: '1px solid #E5E7EB', paddingTop: 32 }}>
           <div style={{ display: 'flex', gap: 0 }}>
-            <ChangelogEntry title="AI-powered voice extraction" description="Automatically surface the most relevant voices from social conversations for every poll..." date="Feb 26, 2026" dotColor="#EB5757" />
-            <ChangelogEntry title="Regional sentiment breakdowns" description="View sentiment data sliced by geographic region with real-time map visualizations..." date="Feb 12, 2026" dotColor="#62666D" />
-            <ChangelogEntry title="SAUT MCP for integrations" description="Connect SAUT to your existing tools with the Model Context Protocol server..." date="Feb 4, 2026" dotColor="#62666D" />
-            <ChangelogEntry title="Response velocity tracking" description="Measure how fast public opinion shifts with real-time velocity metrics on every poll..." date="Jan 28, 2026" dotColor="#62666D" />
+            <SignalEntry tag="New" title="AI-powered voice extraction" summary="Automatically surface the most relevant voices from social conversations for every poll." date="Feb 26, 2026" isNew />
+            <SignalEntry tag="Analytics" title="Regional sentiment breakdowns" summary="View sentiment data sliced by geographic region with real-time map visualizations." date="Feb 12, 2026" />
+            <SignalEntry tag="Integrations" title="SAUT MCP for developer tools" summary="Connect SAUT to your existing tools with the Model Context Protocol server." date="Feb 4, 2026" />
+            <SignalEntry tag="Core" title="Response velocity tracking" summary="Measure how fast public opinion shifts with real-time velocity metrics on every poll." date="Jan 28, 2026" />
           </div>
         </div>
         <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, marginTop: 40, fontSize: 15, letterSpacing: '-0.17px', lineHeight: '24px', color: '#8a8f98', textDecoration: 'none', fontFamily: FONT }}>
-          See all releases <span style={{ color: '#62666D' }}>→</span>
+          All dispatches <span style={{ color: '#62666D' }}>→</span>
         </Link>
       </div>
     </Reveal>
   )
 }
 
-/* ─── Testimonials ─── */
+/* ─── Voices (Testimonials + Stats) ─── */
 
-function TestimonialCard({ quote, name, role, bgColor, textColor }: { quote: React.ReactNode; name: string; role: string; bgColor: string; textColor: string }) {
+function VoiceCard({ quote, name, role, sector }: { quote: string; name: string; role: string; sector: string }) {
   return (
-    <div style={{ flex: 1, borderRadius: 12, backgroundColor: bgColor, padding: '24px 32px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 480, boxShadow: '0 1px 4px rgba(0,0,0,0.04)' }}>
-      <p style={{ fontSize: 32, fontWeight: 400, letterSpacing: '-0.7px', lineHeight: '36px', color: textColor, fontFamily: FONT, margin: 0 }}>{quote}</p>
-      <div style={{ display: 'flex', alignItems: 'center', gap: 16, paddingTop: 32 }}>
-        <div style={{ width: 64, height: 64, borderRadius: 32, backgroundColor: 'rgba(0,0,0,0.06)' }} />
-        <div style={{ borderLeft: '1px solid rgba(8,8,10,0.05)', paddingLeft: 19 }}>
-          <p style={{ fontSize: 14, fontWeight: 600, letterSpacing: '-0.18px', lineHeight: '21px', color: textColor, fontFamily: FONT, margin: 0 }}>{name}</p>
-          <p style={{ fontSize: 14, letterSpacing: '-0.18px', lineHeight: '21px', color: textColor, fontFamily: FONT, margin: 0, opacity: 0.7 }}>{role}</p>
+    <div style={{ flex: 1, borderRadius: 12, backgroundColor: '#fff', padding: '28px 32px', display: 'flex', flexDirection: 'column', justifyContent: 'space-between', minHeight: 420, border: '1px solid #EBEBED' }}>
+      <div>
+        <span style={{ fontSize: 10, fontWeight: 600, letterSpacing: '0.08em', textTransform: 'uppercase', fontFamily: MONO, color: '#9CA3AF', backgroundColor: '#F5F5F7', padding: '3px 8px', borderRadius: 4 }}>{sector}</span>
+        <p style={{ fontSize: 24, fontWeight: 400, letterSpacing: '-0.5px', lineHeight: '32px', color: '#111', fontFamily: FONT, margin: '20px 0 0' }}>"{quote}"</p>
+      </div>
+      <div style={{ display: 'flex', alignItems: 'center', gap: 12, paddingTop: 24, borderTop: '1px solid #F0F0F0', marginTop: 24 }}>
+        <div style={{ width: 40, height: 40, borderRadius: 20, backgroundColor: '#F0F0F2' }} />
+        <div>
+          <p style={{ fontSize: 13, fontWeight: 600, color: '#111', fontFamily: FONT, margin: 0 }}>{name}</p>
+          <p style={{ fontSize: 13, color: '#9CA3AF', fontFamily: FONT, margin: 0 }}>{role}</p>
         </div>
       </div>
     </div>
   )
 }
 
-function TestimonialsSection() {
+function StatCard({ value, label }: { value: string; label: string }) {
+  return (
+    <div style={{ flex: 1, textAlign: 'center', padding: '32px 16px' }}>
+      <p style={{ fontSize: 48, fontWeight: 600, letterSpacing: '-1px', lineHeight: 1, color: '#111', fontFamily: FONT, margin: 0 }}>{value}</p>
+      <p style={{ fontSize: 13, color: '#9CA3AF', fontFamily: FONT, margin: '8px 0 0' }}>{label}</p>
+    </div>
+  )
+}
+
+function VoicesSection() {
   return (
     <Reveal>
-      <div style={{ padding: '60px 46px 0' }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'baseline', paddingLeft: 32, paddingRight: 32 }}>
+      <div style={{ padding: '90px 46px 0' }}>
+        <div style={{ paddingLeft: 32, paddingRight: 32 }}>
+          <div style={{ display: 'flex', alignItems: 'baseline', gap: 12, marginBottom: 8 }}>
+            <h2 style={{ fontSize: 48, fontWeight: 600, lineHeight: '48px', letterSpacing: '-1.06px', fontFamily: FONT, margin: 0 }}>Voices</h2>
+          </div>
           <p style={{ fontSize: 15, letterSpacing: '-0.17px', lineHeight: '24px', color: '#8a8f98', fontFamily: FONT, margin: 0 }}>
-            Trusted by organizations worldwide. From media to government.
+            From newsrooms to government agencies — organizations trust SAUT to understand what the world thinks.
           </p>
-          <Link href="/" style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 15, letterSpacing: '-0.17px', lineHeight: '24px', color: '#8a8f98', textDecoration: 'none', fontFamily: FONT, flexShrink: 0 }}>
-            Customer stories <span style={{ color: '#62666D' }}>→</span>
-          </Link>
         </div>
-        <div style={{ display: 'flex', gap: 12, marginTop: 32, borderRadius: 20, border: '1px solid #E5E7EB', padding: 12, boxShadow: '0 2px 16px -4px rgba(0,0,0,0.05)' }}>
-          <TestimonialCard quote="SAUT gives us a pulse on public opinion that used to take weeks of polling. Now it's real-time." name="[Name]" role="[Organization]" bgColor="#ffffff" textColor="#08090A" />
-          <TestimonialCard quote="The speed at which we can track sentiment shifts has completely changed how we cover breaking news." name="[Name]" role="[Organization]" bgColor="#E4F222" textColor="#08090A" />
+
+        {/* Stats row */}
+        <div style={{ display: 'flex', marginTop: 48, borderTop: '1px solid #E5E7EB', borderBottom: '1px solid #E5E7EB' }}>
+          <StatCard value="12M+" label="Sentiment signals processed" />
+          <div style={{ width: 1, backgroundColor: '#E5E7EB' }} />
+          <StatCard value="< 2s" label="Average poll generation time" />
+          <div style={{ width: 1, backgroundColor: '#E5E7EB' }} />
+          <StatCard value="140+" label="Countries with active coverage" />
+          <div style={{ width: 1, backgroundColor: '#E5E7EB' }} />
+          <StatCard value="99.9%" label="Platform uptime" />
+        </div>
+
+        {/* Voice cards */}
+        <div style={{ display: 'flex', gap: 12, marginTop: 40 }}>
+          <VoiceCard sector="Government" quote="SAUT gives us a pulse on public opinion that used to take weeks of polling. Now it's real-time." name="[Name]" role="[Government Agency]" />
+          <VoiceCard sector="Media" quote="The speed at which we can track sentiment shifts has completely changed how we cover breaking news." name="[Name]" role="[Media Organization]" />
+          <VoiceCard sector="Enterprise" quote="We replaced three different tools with SAUT. The AI agent handles what took our team an entire day." name="[Name]" role="[Enterprise Organization]" />
         </div>
       </div>
     </Reveal>
@@ -781,23 +822,23 @@ export function EnterpriseClient() {
         <FeatureCards />
 
         <Divider />
-        <NumberedSection number="1.0" heading={<>Make sentiment<br />operations self-driving</>} description="Turn social conversations and public discourse into actionable sentiment polls that are sourced, scored, and published for the right audience." subFeatures={{ left: [{ n: '1.1', l: 'SAUT Agent' }, { n: '1.3', l: 'Source Requests' }], right: [{ n: '1.2', l: 'Triage' }, { n: '1.4', l: 'SAUT Asks' }] }} onSpecOpen={openSpec} />
+        <NumberedSection phase="01" phaseLabel="Intake" heading={<>Make sentiment<br />operations self-driving</>} description="Turn social conversations and public discourse into actionable sentiment polls that are sourced, scored, and published for the right audience." subFeatures={{ left: [{ n: '1.1', l: 'SAUT Agent' }, { n: '1.3', l: 'Source Requests' }], right: [{ n: '1.2', l: 'Triage' }, { n: '1.4', l: 'SAUT Asks' }] }} onSpecOpen={openSpec} />
 
         <Divider />
-        <NumberedSection number="2.0" heading={<>Define the<br />coverage direction</>} description="Plan and coordinate sentiment campaigns from idea to launch. Align your team with initiatives, topic roadmaps, and clear editorial briefs." subFeatures={{ left: [{ n: '2.1', l: 'Projects' }, { n: '2.3', l: 'Initiatives' }], right: [{ n: '2.2', l: 'Documents' }, { n: '2.4', l: 'Visual Planning' }] }} onSpecOpen={openSpec} />
+        <NumberedSection phase="02" phaseLabel="Plan" heading={<>Define the<br />coverage direction</>} description="Plan and coordinate sentiment campaigns from idea to launch. Align your team with initiatives, topic roadmaps, and clear editorial briefs." subFeatures={{ left: [{ n: '2.1', l: 'Projects' }, { n: '2.3', l: 'Initiatives' }], right: [{ n: '2.2', l: 'Documents' }, { n: '2.4', l: 'Visual Planning' }] }} onSpecOpen={openSpec} />
 
         <Divider />
-        <NumberedSection number="3.0" heading={<>Move work forward<br />across teams and agents</>} description="Deploy AI agents that work alongside your team. Handle complex sentiment pipelines together or delegate entire poll operations end-to-end." subFeatures={{ left: [{ n: '3.1', l: 'Issues' }, { n: '3.3', l: 'SAUT MCP' }, { n: '3.5', l: 'Cycles' }], right: [{ n: '3.2', l: 'Agents' }, { n: '3.4', l: 'Pipeline Automations' }] }} onSpecOpen={openSpec} />
+        <NumberedSection phase="03" phaseLabel="Build" heading={<>Move work forward<br />across teams and agents</>} description="Deploy AI agents that work alongside your team. Handle complex sentiment pipelines together or delegate entire poll operations end-to-end." subFeatures={{ left: [{ n: '3.1', l: 'Issues' }, { n: '3.3', l: 'SAUT MCP' }, { n: '3.5', l: 'Cycles' }], right: [{ n: '3.2', l: 'Agents' }, { n: '3.4', l: 'Pipeline Automations' }] }} onSpecOpen={openSpec} />
 
         <Divider />
-        <NumberedSection number="4.0" heading={<>Review outputs<br />and agent work</>} description="Understand poll quality at a glance with structured diffs for human and agent output. Review, discuss, and approve — all within SAUT." subFeatures={{ left: [], right: [] }} productHeight={580} onSpecOpen={openSpec} />
+        <NumberedSection phase="04" phaseLabel="Review" heading={<>Review outputs<br />and agent work</>} description="Understand poll quality at a glance with structured diffs for human and agent output. Review, discuss, and approve — all within SAUT." subFeatures={{ left: [], right: [] }} productHeight={580} onSpecOpen={openSpec} />
 
         <Divider />
-        <NumberedSection number="5.0" heading={<>Understand<br />sentiment at scale</>} description="Take the guesswork out of public opinion tracking with live dashboards, sentiment analytics, and alerts that surface what needs your attention." subFeatures={{ left: [{ n: '5.1', l: 'Pulse' }, { n: '5.3', l: 'Dashboards' }], right: [{ n: '5.2', l: 'Insights' }] }} onSpecOpen={openSpec} />
+        <NumberedSection phase="05" phaseLabel="Monitor" heading={<>Understand<br />sentiment at scale</>} description="Take the guesswork out of public opinion tracking with live dashboards, sentiment analytics, and alerts that surface what needs your attention." subFeatures={{ left: [{ n: '5.1', l: 'Pulse' }, { n: '5.3', l: 'Dashboards' }], right: [{ n: '5.2', l: 'Insights' }] }} onSpecOpen={openSpec} />
 
         <Divider />
-        <ChangelogSection />
-        <TestimonialsSection />
+        <SignalSection />
+        <VoicesSection />
         <CTASection />
       </main>
     </div>
