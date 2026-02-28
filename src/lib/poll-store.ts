@@ -575,3 +575,130 @@ export async function getRelatedPolls(currentId: string, count = 3): Promise<Pol
   const others = all.filter((p) => p.id !== currentId && p.category !== current.category)
   return [...sameCategory, ...others].slice(0, count)
 }
+
+// ── Watchlist ──
+
+export async function getWatchlist(userId: string): Promise<string[]> {
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_watchlist')
+    .select('poll_id')
+    .eq('user_id', userId)
+    .order('created_at', { ascending: false })
+
+  if (error || !data) return []
+  return (data as { poll_id: string }[]).map((r) => r.poll_id)
+}
+
+export async function addToWatchlist(userId: string, pollId: string): Promise<void> {
+  const supabase = createServiceClient()
+  await supabase
+    .from('poll_watchlist')
+    .upsert({ user_id: userId, poll_id: pollId }, { onConflict: 'user_id,poll_id' })
+}
+
+export async function removeFromWatchlist(userId: string, pollId: string): Promise<void> {
+  const supabase = createServiceClient()
+  await supabase
+    .from('poll_watchlist')
+    .delete()
+    .eq('user_id', userId)
+    .eq('poll_id', pollId)
+}
+
+export async function isOnWatchlist(userId: string, pollId: string): Promise<boolean> {
+  const supabase = createServiceClient()
+  const { count } = await supabase
+    .from('poll_watchlist')
+    .select('*', { count: 'exact', head: true })
+    .eq('user_id', userId)
+    .eq('poll_id', pollId)
+  return (count ?? 0) > 0
+}
+
+// ── Dashboard aggregate stats ──
+
+export interface DashboardStats {
+  totalPolls: number
+  activePolls: number
+  totalVoices: number
+  totalSources: number
+  avgSentiment: number
+  watchlistCount: number
+  categoryCounts: Record<string, number>
+}
+
+export async function getDashboardStats(userId: string): Promise<DashboardStats> {
+  const supabase = createServiceClient()
+
+  const [pollsRes, voicesRes, sourcesRes, optionsRes, watchlistRes] = await Promise.all([
+    supabase.from('polls').select('id, status, category'),
+    supabase.from('poll_voices').select('id', { count: 'exact', head: true }),
+    supabase.from('poll_sources').select('id', { count: 'exact', head: true }),
+    supabase.from('poll_options').select('sentiment_score'),
+    supabase.from('poll_watchlist').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+  ])
+
+  const polls = (pollsRes.data ?? []) as { id: string; status: string; category: string }[]
+  const options = (optionsRes.data ?? []) as { sentiment_score: number }[]
+
+  const categoryCounts: Record<string, number> = {}
+  let activePolls = 0
+  for (const p of polls) {
+    categoryCounts[p.category] = (categoryCounts[p.category] ?? 0) + 1
+    if (p.status === 'active') activePolls++
+  }
+
+  const avgSentiment = options.length > 0
+    ? Math.round(options.reduce((s, o) => s + o.sentiment_score, 0) / options.length)
+    : 0
+
+  return {
+    totalPolls: polls.length,
+    activePolls,
+    totalVoices: voicesRes.count ?? 0,
+    totalSources: sourcesRes.count ?? 0,
+    avgSentiment,
+    watchlistCount: watchlistRes.count ?? 0,
+    categoryCounts,
+  }
+}
+
+export async function getWatchlistPolls(userId: string): Promise<{
+  polls: Poll[]
+  optionsMap: Record<string, PollOption[]>
+  trendsMap: Record<string, PollTrend[]>
+}> {
+  const pollIds = await getWatchlist(userId)
+  if (pollIds.length === 0) return { polls: [], optionsMap: {}, trendsMap: {} }
+
+  const supabase = createServiceClient()
+
+  const [pollsRes, optionsRes, trendsRes] = await Promise.all([
+    supabase.from('polls').select('*').in('id', pollIds),
+    supabase.from('poll_options').select('*').in('poll_id', pollIds),
+    supabase.from('poll_trends').select('*').in('poll_id', pollIds).order('snapshot_at', { ascending: true }),
+  ])
+
+  const polls = ((pollsRes.data ?? []) as DbPoll[]).map(dbPollToApp)
+  const orderedPolls = pollIds.map((id) => polls.find((p) => p.id === id)).filter(Boolean) as Poll[]
+
+  const optionsMap: Record<string, PollOption[]> = {}
+  for (const row of (optionsRes.data ?? []) as DbOption[]) {
+    if (!optionsMap[row.poll_id]) optionsMap[row.poll_id] = []
+    optionsMap[row.poll_id]!.push(dbOptionToApp(row))
+  }
+
+  const trendsMap: Record<string, PollTrend[]> = {}
+  for (const row of (trendsRes.data ?? []) as { poll_id: string; option_name: string; percentage: number; snapshot_at: string }[]) {
+    if (!trendsMap[row.poll_id]) trendsMap[row.poll_id] = []
+    trendsMap[row.poll_id]!.push({
+      poll_id: row.poll_id,
+      option_name: row.option_name,
+      percentage: row.percentage,
+      snapshot_at: row.snapshot_at,
+    })
+  }
+
+  return { polls: orderedPolls, optionsMap, trendsMap }
+}
