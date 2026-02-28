@@ -17,7 +17,11 @@ interface TrendChartProps {
   optionNames: string[]
 }
 
-export function TrendChart({ trends, optionNames }: TrendChartProps): React.ReactElement {
+interface TrendChartExtProps extends TrendChartProps {
+  light?: boolean
+}
+
+export function TrendChart({ trends, optionNames, light }: TrendChartExtProps): React.ReactElement {
   const grouped = trends.reduce<Record<string, Record<string, number>>>((acc, t) => {
     const dateKey = new Date(t.snapshot_at).toLocaleDateString('en-US', {
       month: 'short',
@@ -36,16 +40,16 @@ export function TrendChart({ trends, optionNames }: TrendChartProps): React.Reac
   return (
     <ResponsiveContainer width="100%" height={300}>
       <LineChart data={data}>
-        <CartesianGrid strokeDasharray="3 3" stroke="#2a2a2a" />
-        <XAxis dataKey="date" stroke="#6b7280" fontSize={12} />
-        <YAxis stroke="#6b7280" fontSize={12} domain={[0, 100]} />
+        <CartesianGrid strokeDasharray="3 3" stroke={light ? '#F3F4F6' : '#2a2a2a'} />
+        <XAxis dataKey="date" stroke={light ? '#9CA3AF' : '#6b7280'} fontSize={12} />
+        <YAxis stroke={light ? '#9CA3AF' : '#6b7280'} fontSize={12} domain={[0, 100]} />
         <Tooltip
           contentStyle={{
-            backgroundColor: '#1a1a1a',
-            border: '1px solid #2a2a2a',
+            backgroundColor: light ? '#FFFFFF' : '#1a1a1a',
+            border: `1px solid ${light ? '#E5E7EB' : '#2a2a2a'}`,
             borderRadius: '8px',
           }}
-          itemStyle={{ color: '#fafafa' }}
+          itemStyle={{ color: light ? '#111827' : '#fafafa' }}
           formatter={(value: number | undefined) => value !== undefined ? `${value.toFixed(1)}%` : ''}
         />
         {optionNames.map((name, i) => (
