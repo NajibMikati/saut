@@ -7,5 +7,9 @@ export const metadata: Metadata = {
 }
 
 export default function EnterprisePage() {
-  return <EnterpriseClient />
+  return (
+    <div style={{ overflowX: 'clip' }}>
+      <EnterpriseClient />
+    </div>
+  )
 }
