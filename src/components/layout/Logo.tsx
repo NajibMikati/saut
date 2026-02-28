@@ -1,5 +1,7 @@
 'use client'
 
+import Image from 'next/image'
+
 interface LogoProps {
   variant?: 'full' | 'icon'
   className?: string
@@ -7,32 +9,27 @@ interface LogoProps {
 
 export function Logo({ variant = 'full', className }: LogoProps): React.ReactElement {
   const w = variant === 'full' ? 110 : 40
-  const h = variant === 'full' ? 38 : 40
-  const aspect = w / h
+  const h = variant === 'full' ? 47 : 40
 
   return (
     <>
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         src={variant === 'full' ? '/logo-white.svg' : '/icon-white.svg'}
         alt="SAUT"
-        width={w * 3}
-        height={h * 3}
-        style={{ width: w, height: 'auto', aspectRatio: aspect }}
+        width={w}
+        height={h}
         className={`hidden dark:block ${className ?? ''}`}
-        fetchPriority="high"
-        decoding="async"
+        priority
+        unoptimized
       />
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img
+      <Image
         src={variant === 'full' ? '/logo-black.svg' : '/icon-black.svg'}
         alt="SAUT"
-        width={w * 3}
-        height={h * 3}
-        style={{ width: w, height: 'auto', aspectRatio: aspect }}
+        width={w}
+        height={h}
         className={`block dark:hidden ${className ?? ''}`}
-        fetchPriority="high"
-        decoding="async"
+        priority
+        unoptimized
       />
     </>
   )
