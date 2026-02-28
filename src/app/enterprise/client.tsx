@@ -12,26 +12,16 @@ import {
 } from '@clerk/nextjs'
 import { Logo } from '@/components/layout/Logo'
 
-const ease = [0.4, 0, 0.2, 1] as const
-const smooth = [0.16, 1, 0.3, 1] as const
-const MONO = 'font-[family-name:var(--font-geist-mono)]'
-const BODY = 'font-[family-name:var(--font-inter)]'
-
-/* ═══════════════════════════════════════════════════════════
-   NAV — exact same as the live polls top bar
-   ═══════════════════════════════════════════════════════════ */
+const ease = [0.25, 0.1, 0.25, 1] as const
 
 function Nav() {
   return (
     <header className="sticky top-0 z-40 bg-bg/80 backdrop-blur-md">
       <div className="mx-auto flex h-14 max-w-[1200px] items-center justify-between px-4 sm:px-6">
-        <div className="flex items-center gap-3 sm:gap-6 min-w-0">
-          <Link href="/" className="shrink-0">
-            <Logo variant="full" />
-          </Link>
-        </div>
-
-        <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+        <Link href="/" className="shrink-0">
+          <Logo variant="full" />
+        </Link>
+        <div className="flex items-center gap-2 sm:gap-3">
           <SignedOut>
             <SignInButton>
               <button className="text-xs sm:text-sm text-text/70 hover:text-text transition-colors cursor-pointer whitespace-nowrap">
@@ -62,49 +52,52 @@ function Nav() {
   )
 }
 
-/* ═══════════════════════════════════════════════════════════
-   HERO — Linear-exact: headline → subtitle → product
-   64px headline, 15px subtitle, no CTA buttons
-   ═══════════════════════════════════════════════════════════ */
-
 const WORDS = ['newsrooms', 'enterprises', 'governments', 'markets']
 
 function Hero() {
   const [wi, setWi] = useState(0)
+
   useEffect(() => {
-    const id = setInterval(() => setWi(i => (i + 1) % WORDS.length), 2800)
+    const id = setInterval(() => setWi(i => (i + 1) % WORDS.length), 3000)
     return () => clearInterval(id)
   }, [])
 
   const ref = useRef<HTMLDivElement>(null)
-  const { scrollYProgress } = useScroll({ target: ref, offset: ['start start', 'end start'] })
-  const imgY = useTransform(scrollYProgress, [0, 1], [0, -60])
-  const imgScale = useTransform(scrollYProgress, [0, 0.5], [1, 0.97])
+  const { scrollYProgress } = useScroll({
+    target: ref,
+    offset: ['start start', 'end start'],
+  })
+  const y = useTransform(scrollYProgress, [0, 1], [0, -50])
+  const scale = useTransform(scrollYProgress, [0, 0.5], [1, 0.97])
 
   return (
-    <section ref={ref} className="overflow-hidden">
-      <div className="max-w-[1200px] mx-auto px-5 sm:px-10" style={{ paddingTop: '140px' }}>
-
-        {/* Headline — 64px, weight 510, tracking -0.022em, line-height 1:1 */}
+    <section ref={ref}>
+      <div
+        className="mx-auto max-w-[1200px] px-6 sm:px-10 lg:px-20"
+        style={{ paddingTop: 160, paddingBottom: 40 }}
+      >
         <motion.h1
-          className="text-[36px] sm:text-[48px] lg:text-[64px] font-[510] leading-[1] text-text"
+          className="text-[40px] sm:text-[52px] lg:text-[64px] font-[510] leading-[1] text-text"
           style={{ letterSpacing: '-0.022em' }}
-          initial={{ opacity: 0, y: 20 }}
+          initial={{ opacity: 0, y: 16 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, ease }}
+          transition={{ duration: 0.6, ease }}
         >
           Sentiment intelligence
           <br />
           for{' '}
-          <span className="relative inline-flex overflow-hidden align-bottom" style={{ height: '1.05em', verticalAlign: 'baseline' }}>
-            <AnimatePresence mode="wait">
+          <span
+            className="relative inline-block overflow-hidden align-bottom"
+            style={{ height: '1.05em' }}
+          >
+            <AnimatePresence mode="wait" initial={false}>
               <motion.span
                 key={WORDS[wi]}
-                className="absolute left-0 whitespace-nowrap text-muted"
-                initial={{ opacity: 0, y: 30, filter: 'blur(6px)' }}
-                animate={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-                exit={{ opacity: 0, y: -30, filter: 'blur(6px)' }}
-                transition={{ duration: 0.45, ease: [0.25, 0.1, 0.25, 1] }}
+                className="absolute left-0 text-muted"
+                initial={{ y: '100%', opacity: 0 }}
+                animate={{ y: 0, opacity: 1 }}
+                exit={{ y: '-100%', opacity: 0 }}
+                transition={{ duration: 0.3, ease }}
               >
                 {WORDS[wi]}
               </motion.span>
@@ -112,75 +105,77 @@ function Hero() {
           </span>
         </motion.h1>
 
-        {/* Subtitle — 15px Inter, muted, 32px gap from headline */}
         <motion.p
-          className={`${BODY} mt-8 text-[15px] leading-[1.6] font-normal max-w-[460px]`}
-          style={{ color: 'rgb(138, 143, 152)' }}
-          initial={{ opacity: 0, y: 16 }}
+          className="mt-7 max-w-[420px] text-[15px] leading-[1.6]"
+          style={{
+            fontFamily: 'var(--font-inter), system-ui, sans-serif',
+            color: '#8a8f98',
+          }}
+          initial={{ opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.7, ease, delay: 0.1 }}
+          transition={{ duration: 0.6, ease, delay: 0.08 }}
         >
-          Purpose-built for measuring how fast the world reacts. Designed for the AI era.
+          Purpose-built for measuring how fast the world reacts.
+          Designed for the AI era.
         </motion.p>
 
-        {/* Product frame — ~230px gap from subtitle */}
         <motion.div
-          className="mt-[120px] sm:mt-[160px] lg:mt-[200px]"
-          style={{ y: imgY, scale: imgScale }}
-          initial={{ opacity: 0, y: 60 }}
+          style={{ marginTop: 160, y, scale }}
+          initial={{ opacity: 0, y: 40 }}
           animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 1.1, ease: smooth, delay: 0.3 }}
+          transition={{ duration: 0.9, ease: [0.16, 1, 0.3, 1], delay: 0.2 }}
         >
-          <HeroDashboard />
+          <ProductFrame />
         </motion.div>
-
       </div>
     </section>
   )
 }
 
-/* ═══════════════════════════════════════════════════════════
-   HERO SCREEN — empty product frame placeholder
-   Will be replaced with actual dashboard screenshot
-   ═══════════════════════════════════════════════════════════ */
-
-function HeroDashboard() {
+function ProductFrame() {
   return (
     <div
-      className="rounded-xl border border-border/80 overflow-hidden bg-card"
-      style={{ boxShadow: '0 20px 80px -12px rgba(0,0,0,0.10), 0 0 0 1px rgba(0,0,0,0.03)' }}
+      className="rounded-xl overflow-hidden"
+      style={{
+        border: '1px solid rgba(0,0,0,0.08)',
+        boxShadow:
+          '0 0 0 1px rgba(0,0,0,0.03), 0 24px 68px -12px rgba(0,0,0,0.10)',
+      }}
     >
-      {/* Window chrome */}
-      <div className="flex items-center gap-2 px-4 h-11 bg-bg border-b border-border">
+      <div
+        className="flex items-center h-10 px-4"
+        style={{
+          backgroundColor: 'var(--color-bg)',
+          borderBottom: '1px solid var(--color-border)',
+        }}
+      >
         <div className="flex gap-[6px]">
-          <span className="w-[10px] h-[10px] rounded-full bg-border" />
-          <span className="w-[10px] h-[10px] rounded-full bg-border" />
-          <span className="w-[10px] h-[10px] rounded-full bg-border" />
+          <span className="w-[10px] h-[10px] rounded-full" style={{ backgroundColor: 'var(--color-border)' }} />
+          <span className="w-[10px] h-[10px] rounded-full" style={{ backgroundColor: 'var(--color-border)' }} />
+          <span className="w-[10px] h-[10px] rounded-full" style={{ backgroundColor: 'var(--color-border)' }} />
         </div>
         <div className="flex-1 flex justify-center">
-          <div className={`${MONO} text-[11px] text-text-tertiary/70 bg-card border border-border rounded-md px-4 py-[3px]`}>
-            app.saut.ai/dashboard
-          </div>
+          <span
+            className="text-[11px]"
+            style={{
+              fontFamily: 'var(--font-geist-mono), monospace',
+              color: 'rgba(156,163,175,0.6)',
+            }}
+          >
+            app.saut.ai
+          </span>
         </div>
         <div className="w-[54px]" />
       </div>
-
-      {/* Empty screen */}
-      <div className="aspect-[16/10] flex items-center justify-center bg-gradient-to-b from-card to-bg/50">
-        <div className="text-center">
-          <div className="w-12 h-12 rounded-xl bg-text/[0.04] border border-border flex items-center justify-center mx-auto mb-4">
-            <span className="text-text/20 text-xl font-semibold">S</span>
-          </div>
-          <p className={`${MONO} text-[10px] text-text-tertiary/60 tracking-[0.15em] uppercase`}>Dashboard coming soon</p>
-        </div>
-      </div>
+      <div
+        className="aspect-[16/10]"
+        style={{
+          background: 'linear-gradient(to bottom, var(--color-card), var(--color-bg))',
+        }}
+      />
     </div>
   )
 }
-
-/* ═══════════════════════════════════════════════════════════
-   PAGE
-   ═══════════════════════════════════════════════════════════ */
 
 export function EnterpriseClient() {
   return (
