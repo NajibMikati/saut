@@ -22,6 +22,7 @@ interface TechSpec {
   title: string
   overview: string
   details?: { label: string; value: string }[]
+  visual?: 'chart' | 'feed' | 'board' | 'pipeline' | 'dashboard'
 }
 
 const TECH_SPECS: Record<string, TechSpec> = {
@@ -34,6 +35,7 @@ const TECH_SPECS: Record<string, TechSpec> = {
       { label: 'Auto-triage', value: 'Routes polls by region, topic, and urgency' },
       { label: 'Scheduling', value: 'Configurable cron intervals per workspace' },
     ],
+    visual: 'pipeline',
   },
   '1.2': {
     number: '1.2',
@@ -73,6 +75,7 @@ const TECH_SPECS: Record<string, TechSpec> = {
     number: '2.4',
     title: 'Visual Planning',
     overview: 'Timeline and board views for planning poll schedules, coordinating coverage windows, and visualizing sentiment campaigns across your workspace.',
+    visual: 'board',
   },
   '3.1': {
     number: '3.1',
@@ -108,6 +111,7 @@ const TECH_SPECS: Record<string, TechSpec> = {
       { label: 'Digest', value: 'Daily or weekly AI summary delivered to your inbox' },
       { label: 'Pulse Audio', value: 'Text-to-speech playback of summarized Pulse updates' },
     ],
+    visual: 'feed',
   },
   '5.2': {
     number: '5.2',
@@ -117,11 +121,13 @@ const TECH_SPECS: Record<string, TechSpec> = {
       { label: 'Measures', value: 'Poll count, response velocity, sentiment drift, engagement score' },
       { label: 'Dimensions', value: 'Region, topic, source, time range' },
     ],
+    visual: 'chart',
   },
   '5.3': {
     number: '5.3',
     title: 'Dashboards',
     overview: 'Customizable dashboards that aggregate sentiment metrics, poll performance, and campaign health into visual overviews for your team and stakeholders.',
+    visual: 'dashboard',
   },
 }
 
@@ -139,6 +145,181 @@ function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: nu
     >
       {children}
     </motion.div>
+  )
+}
+
+/* ─── Spec Visual Placeholders ─── */
+
+function SpecVisualChart() {
+  const dots = Array.from({ length: 40 }, (_, i) => ({
+    x: 8 + (i / 39) * 84,
+    y: 20 + Math.sin(i * 0.4) * 15 + Math.random() * 20,
+  }))
+  return (
+    <svg viewBox="0 0 100 60" style={{ width: '100%', height: 180 }}>
+      <line x1="8" y1="55" x2="92" y2="55" stroke="#2a2b2d" strokeWidth="0.5" />
+      <line x1="8" y1="5" x2="8" y2="55" stroke="#2a2b2d" strokeWidth="0.5" />
+      {[15, 25, 35, 45].map(y => (
+        <line key={y} x1="8" y1={y} x2="92" y2={y} stroke="#1a1b1d" strokeWidth="0.3" />
+      ))}
+      {dots.map((d, i) => (
+        <circle key={i} cx={d.x} cy={d.y} r={1.2} fill="#8a8f98" opacity={0.5 + Math.random() * 0.5} />
+      ))}
+      {['Nov 2025', 'Dec 2025', 'Jan 2026', 'Feb 2026'].map((label, i) => (
+        <text key={label} x={8 + i * 28} y={59} fontSize="2.5" fill="#62666D" fontFamily={MONO}>{label}</text>
+      ))}
+    </svg>
+  )
+}
+
+function SpecVisualFeed() {
+  const items = [
+    { dot: '#4ADE80', title: 'Campaign update published', time: '2m ago' },
+    { dot: '#60A5FA', title: 'New poll reached 100 votes', time: '14m ago' },
+    { dot: '#F59E0B', title: 'Sentiment spike detected', time: '1h ago' },
+    { dot: '#62666D', title: 'Weekly digest sent', time: '3h ago' },
+  ]
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 0 }}>
+      {items.map((item, i) => (
+        <div
+          key={i}
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            gap: 10,
+            padding: '10px 0',
+            borderBottom: i < items.length - 1 ? '1px solid #1a1b1d' : 'none',
+          }}
+        >
+          <div style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: item.dot, flexShrink: 0 }} />
+          <span style={{ fontSize: 12, color: '#D0D6E0', fontFamily: FONT, flex: 1 }}>{item.title}</span>
+          <span style={{ fontSize: 11, color: '#62666D', fontFamily: MONO, flexShrink: 0 }}>{item.time}</span>
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function SpecVisualBoard() {
+  const cols = [
+    { title: 'Backlog', count: 4, color: '#62666D' },
+    { title: 'In Progress', count: 2, color: '#60A5FA' },
+    { title: 'Live', count: 6, color: '#4ADE80' },
+    { title: 'Closed', count: 3, color: '#8a8f98' },
+  ]
+  return (
+    <div style={{ display: 'flex', gap: 8 }}>
+      {cols.map(col => (
+        <div key={col.title} style={{ flex: 1 }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
+            <div style={{ width: 6, height: 6, borderRadius: 3, backgroundColor: col.color }} />
+            <span style={{ fontSize: 10, fontWeight: 600, color: '#8a8f98', fontFamily: FONT, textTransform: 'uppercase', letterSpacing: '0.05em' }}>{col.title}</span>
+            <span style={{ fontSize: 10, color: '#62666D', fontFamily: MONO }}>{col.count}</span>
+          </div>
+          {Array.from({ length: Math.min(col.count, 3) }).map((_, i) => (
+            <div
+              key={i}
+              style={{
+                height: 28,
+                borderRadius: 4,
+                backgroundColor: '#1a1b1d',
+                marginBottom: 4,
+                border: '1px solid #2a2b2d',
+              }}
+            />
+          ))}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function SpecVisualPipeline() {
+  const steps = ['Ingest', 'Score', 'Triage', 'Publish']
+  return (
+    <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+      {steps.map((step, i) => (
+        <div key={step} style={{ display: 'flex', alignItems: 'center', gap: 4, flex: 1 }}>
+          <div
+            style={{
+              flex: 1,
+              height: 36,
+              borderRadius: 6,
+              backgroundColor: '#1a1b1d',
+              border: '1px solid #2a2b2d',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'center',
+            }}
+          >
+            <span style={{ fontSize: 10, fontWeight: 600, color: '#8a8f98', fontFamily: FONT }}>{step}</span>
+          </div>
+          {i < steps.length - 1 && (
+            <svg width="12" height="12" viewBox="0 0 12 12" fill="none">
+              <path d="M4 2l4 4-4 4" stroke="#62666D" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
+            </svg>
+          )}
+        </div>
+      ))}
+    </div>
+  )
+}
+
+function SpecVisualDashboard() {
+  return (
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <div style={{ display: 'flex', gap: 8 }}>
+        {['Polls Active', 'Avg Velocity', 'Sources'].map(label => (
+          <div
+            key={label}
+            style={{
+              flex: 1,
+              height: 52,
+              borderRadius: 6,
+              backgroundColor: '#1a1b1d',
+              border: '1px solid #2a2b2d',
+              padding: '8px 10px',
+              display: 'flex',
+              flexDirection: 'column',
+              justifyContent: 'space-between',
+            }}
+          >
+            <span style={{ fontSize: 9, color: '#62666D', fontFamily: MONO, textTransform: 'uppercase' }}>{label}</span>
+            <span style={{ fontSize: 16, fontWeight: 600, color: '#D0D6E0', fontFamily: FONT }}>—</span>
+          </div>
+        ))}
+      </div>
+      <div
+        style={{
+          height: 80,
+          borderRadius: 6,
+          backgroundColor: '#1a1b1d',
+          border: '1px solid #2a2b2d',
+        }}
+      />
+    </div>
+  )
+}
+
+function SpecVisual({ type }: { type?: TechSpec['visual'] }) {
+  if (!type) return null
+  return (
+    <div
+      style={{
+        marginTop: 24,
+        padding: 16,
+        borderRadius: 8,
+        backgroundColor: '#111214',
+        border: '1px solid #1a1b1d',
+      }}
+    >
+      {type === 'chart' && <SpecVisualChart />}
+      {type === 'feed' && <SpecVisualFeed />}
+      {type === 'board' && <SpecVisualBoard />}
+      {type === 'pipeline' && <SpecVisualPipeline />}
+      {type === 'dashboard' && <SpecVisualDashboard />}
+    </div>
   )
 }
 
@@ -165,8 +346,7 @@ function TechSpecsSidebar({
               position: 'fixed',
               inset: 0,
               zIndex: 50,
-              backgroundColor: 'rgba(0,0,0,0.3)',
-              backdropFilter: 'blur(2px)',
+              backgroundColor: 'rgba(0,0,0,0.5)',
             }}
           />
           <motion.aside
@@ -179,12 +359,12 @@ function TechSpecsSidebar({
               top: 0,
               right: 0,
               bottom: 0,
-              width: 420,
+              width: 440,
               maxWidth: '90vw',
               zIndex: 51,
-              backgroundColor: '#FAFAFA',
-              borderLeft: '1px solid #E5E7EB',
-              boxShadow: '-8px 0 30px rgba(0,0,0,0.08)',
+              backgroundColor: '#0A0A0B',
+              borderLeft: '1px solid #1a1b1d',
+              boxShadow: '-12px 0 40px rgba(0,0,0,0.3)',
               display: 'flex',
               flexDirection: 'column',
               overflowY: 'auto',
@@ -196,17 +376,21 @@ function TechSpecsSidebar({
                 display: 'flex',
                 alignItems: 'center',
                 justifyContent: 'space-between',
-                padding: '20px 24px 16px',
-                borderBottom: '1px solid #E5E7EB',
+                padding: '16px 20px',
+                borderBottom: '1px solid #1a1b1d',
+                position: 'sticky',
+                top: 0,
+                backgroundColor: '#0A0A0B',
+                zIndex: 1,
               }}
             >
               <span
                 style={{
                   fontSize: 10,
                   fontWeight: 600,
-                  letterSpacing: '0.1em',
+                  letterSpacing: '0.12em',
                   textTransform: 'uppercase',
-                  color: '#8a8f98',
+                  color: '#62666D',
                   fontFamily: MONO,
                 }}
               >
@@ -216,12 +400,16 @@ function TechSpecsSidebar({
                 onClick={onClose}
                 style={{
                   background: 'none',
-                  border: 'none',
+                  border: '1px solid #2a2b2d',
+                  borderRadius: 6,
                   cursor: 'pointer',
-                  padding: 4,
-                  color: '#8a8f98',
-                  fontSize: 18,
+                  padding: '4px 8px',
+                  color: '#62666D',
+                  fontSize: 13,
                   lineHeight: 1,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'center',
                 }}
                 aria-label="Close"
               >
@@ -230,11 +418,11 @@ function TechSpecsSidebar({
             </div>
 
             {/* Content */}
-            <div style={{ padding: '28px 24px' }}>
+            <div style={{ padding: '24px 20px 40px' }}>
               <span
                 style={{
                   fontSize: 13,
-                  color: '#8a8f98',
+                  color: '#62666D',
                   fontFamily: FONT,
                 }}
               >
@@ -242,11 +430,11 @@ function TechSpecsSidebar({
               </span>
               <h3
                 style={{
-                  fontSize: 32,
+                  fontSize: 28,
                   fontWeight: 600,
-                  letterSpacing: '-0.7px',
+                  letterSpacing: '-0.6px',
                   lineHeight: 1.15,
-                  color: '#000',
+                  color: '#F7F8F8',
                   fontFamily: FONT,
                   margin: '4px 0 0',
                 }}
@@ -256,20 +444,20 @@ function TechSpecsSidebar({
 
               <h4
                 style={{
-                  fontSize: 14,
+                  fontSize: 13,
                   fontWeight: 600,
-                  color: '#000',
+                  color: '#F7F8F8',
                   fontFamily: FONT,
-                  margin: '32px 0 8px',
+                  margin: '28px 0 8px',
                 }}
               >
                 Overview
               </h4>
               <p
                 style={{
-                  fontSize: 14,
-                  lineHeight: '22px',
-                  color: '#62666D',
+                  fontSize: 13,
+                  lineHeight: '21px',
+                  color: '#8a8f98',
                   fontFamily: FONT,
                   margin: 0,
                 }}
@@ -281,14 +469,14 @@ function TechSpecsSidebar({
                 <>
                   <h4
                     style={{
-                      fontSize: 14,
+                      fontSize: 13,
                       fontWeight: 600,
-                      color: '#000',
+                      color: '#F7F8F8',
                       fontFamily: FONT,
-                      margin: '32px 0 12px',
+                      margin: '28px 0 12px',
                     }}
                   >
-                    Specifications
+                    Formats
                   </h4>
                   <table
                     style={{
@@ -299,22 +487,22 @@ function TechSpecsSidebar({
                     }}
                   >
                     <thead>
-                      <tr style={{ borderBottom: '1px solid #E5E7EB' }}>
-                        <th style={{ textAlign: 'left', padding: '8px 0', fontWeight: 600, color: '#000' }}>
-                          Property
+                      <tr style={{ borderBottom: '1px solid #1a1b1d' }}>
+                        <th style={{ textAlign: 'left', padding: '8px 0', fontWeight: 600, color: '#8a8f98', fontSize: 12 }}>
+                          Format
                         </th>
-                        <th style={{ textAlign: 'left', padding: '8px 0', fontWeight: 600, color: '#000' }}>
+                        <th style={{ textAlign: 'left', padding: '8px 0', fontWeight: 600, color: '#8a8f98', fontSize: 12 }}>
                           Details
                         </th>
                       </tr>
                     </thead>
                     <tbody>
                       {spec.details.map(d => (
-                        <tr key={d.label} style={{ borderBottom: '1px solid #F0F0F0' }}>
-                          <td style={{ padding: '10px 12px 10px 0', color: '#000', fontWeight: 500 }}>
+                        <tr key={d.label} style={{ borderBottom: '1px solid #141516' }}>
+                          <td style={{ padding: '10px 16px 10px 0', color: '#F7F8F8', fontWeight: 500, whiteSpace: 'nowrap', verticalAlign: 'top' }}>
                             {d.label}
                           </td>
-                          <td style={{ padding: '10px 0', color: '#62666D' }}>
+                          <td style={{ padding: '10px 0', color: '#8a8f98', lineHeight: '20px' }}>
                             {d.value}
                           </td>
                         </tr>
@@ -323,6 +511,8 @@ function TechSpecsSidebar({
                   </table>
                 </>
               )}
+
+              <SpecVisual type={spec.visual} />
             </div>
           </motion.aside>
         </>
