@@ -31,9 +31,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     .toUpperCase()
 
   return (
-    <div className="flex h-screen overflow-hidden bg-[#f5f5f4]" style={{ fontFamily: "'Inter', sans-serif" }}>
+    <div className="flex h-screen overflow-hidden bg-[#f0eeeb] p-2 pl-0 gap-0" style={{ fontFamily: "'Inter', sans-serif" }}>
       <DashboardSidebar orgName={ws.org_name} orgInitial={orgInitial} />
-      <main className="flex-1 bg-white rounded-l-[20px] overflow-hidden flex flex-col shadow-[inset_1px_0_0_0_rgba(0,0,0,0.04)]">
+      <main className="flex-1 bg-white rounded-[16px] overflow-hidden flex flex-col shadow-[0_0_0_1px_rgba(0,0,0,0.03),0_2px_8px_rgba(0,0,0,0.04)]">
         {children}
       </main>
       <CommandMenu />

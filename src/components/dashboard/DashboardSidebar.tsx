@@ -50,7 +50,7 @@ export function DashboardSidebar({ orgName, orgInitial }: Props) {
   }
 
   return (
-    <aside className="w-[232px] flex-shrink-0 bg-[#f5f5f4] flex flex-col py-3 text-[13px]">
+    <aside className="w-[232px] flex-shrink-0 flex flex-col py-3 text-[13px]">
       {/* Workspace header */}
       <div className="flex items-center gap-2.5 px-4 mb-4">
         <div className="w-7 h-7 rounded-[10px] bg-emerald-700 flex items-center justify-center shadow-sm">
