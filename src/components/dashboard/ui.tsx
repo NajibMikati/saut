@@ -1,6 +1,23 @@
 'use client'
 
 import React from 'react'
+import { ExternalLink, Flag, FileText } from 'lucide-react'
+import {
+  Sheet,
+  SheetContent,
+  SheetHeader,
+  SheetTitle,
+} from '@/components/ui/sheet'
+
+/* ─── Helpers ─────────────────────────────────────────────────────── */
+
+export function getSentimentLabel(score: number): { label: string; color: string } {
+  if (score >= 70) return { label: 'Strong', color: 'text-emerald-600' }
+  if (score >= 55) return { label: 'Moderate', color: 'text-emerald-500' }
+  if (score >= 45) return { label: 'Mixed', color: 'text-amber-500' }
+  if (score >= 30) return { label: 'Weak', color: 'text-orange-500' }
+  return { label: 'Critical', color: 'text-red-500' }
+}
 
 /* ─── SentimentBar ─────────────────────────────────────────────────── */
 
@@ -128,7 +145,6 @@ export function AreaChartSVG({
   return (
     <div>
       <svg viewBox={`0 0 ${width} ${height}`} className="w-full" preserveAspectRatio="none">
-        {/* Grid lines */}
         {yTicks.map((v, i) => {
           const y = pad.top + h - ((v - min) / range) * h
           return (
@@ -140,7 +156,6 @@ export function AreaChartSVG({
             </g>
           )
         })}
-        {/* Area fills + lines */}
         {lines.map((line, li) => {
           const { d, pts } = buildPath(line.data)
           const gradId = `area-${li}`
@@ -160,7 +175,6 @@ export function AreaChartSVG({
             </g>
           )
         })}
-        {/* X labels */}
         {labels.map((l, i) =>
           i % labelStep === 0 ? (
             <text
@@ -175,7 +189,6 @@ export function AreaChartSVG({
           ) : null,
         )}
       </svg>
-      {/* Legend */}
       <div className="flex items-center gap-4 mt-2 ml-8">
         {lines.map((l) => (
           <div key={l.label} className="flex items-center gap-1.5">
@@ -191,8 +204,8 @@ export function AreaChartSVG({
 /* ─── VelocityBadge ────────────────────────────────────────────────── */
 
 export function VelocityBadge({ value }: { value: number }) {
-  const isSpike = value >= 2.5
-  const isElevated = value >= 1.8
+  const isSpike = value >= 3
+  const isElevated = value >= 2
   return (
     <span
       className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-mono font-medium border ${
@@ -203,7 +216,7 @@ export function VelocityBadge({ value }: { value: number }) {
             : 'bg-gray-50 text-gray-500 border-gray-100'
       }`}
     >
-      {isElevated && <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />}
+      {isElevated && <span className={`w-1.5 h-1.5 rounded-full animate-pulse ${isSpike ? 'bg-red-500' : 'bg-amber-500'}`} />}
       {value.toFixed(1)}×
     </span>
   )
@@ -297,9 +310,12 @@ export interface Voice {
   topic: string
 }
 
-export function VoiceCard({ voice }: { voice: Voice }) {
+export function VoiceCard({ voice, onClick }: { voice: Voice; onClick?: () => void }) {
   return (
-    <div className="py-3 border-b border-gray-100 last:border-0">
+    <div
+      className={`py-3 border-b border-gray-100 last:border-0 ${onClick ? 'cursor-pointer hover:bg-gray-50/50 -mx-2 px-2 rounded-lg transition-colors' : ''}`}
+      onClick={onClick}
+    >
       <div className="flex items-center gap-1.5 mb-1">
         <span className="text-[11px] font-semibold text-gray-800">{voice.platform}</span>
         <span className="text-[11px] text-gray-300">·</span>
@@ -315,6 +331,257 @@ export function VoiceCard({ voice }: { voice: Voice }) {
         </span>
         <span className="text-[10px] text-gray-300">{voice.topic}</span>
       </div>
+    </div>
+  )
+}
+
+/* ─── VoiceDetailSheet ─────────────────────────────────────────────── */
+
+export interface VoiceDetail {
+  id: string
+  platform: string
+  source: string
+  author: string
+  time: string
+  fullText: string
+  stance: string
+  sentiment: number
+  topic: string
+  keywords: string[]
+  threadTitle?: string
+  replies?: number
+  upvotes?: number
+  engagementRank?: string
+  linkedPolls?: { id: string; question: string }[]
+  originalUrl?: string
+}
+
+export function VoiceDetailSheet({
+  voice,
+  open,
+  onOpenChange,
+}: {
+  voice: VoiceDetail | null
+  open: boolean
+  onOpenChange: (open: boolean) => void
+}) {
+  if (!voice) return null
+  const sentLabel = getSentimentLabel(voice.sentiment)
+
+  return (
+    <Sheet open={open} onOpenChange={onOpenChange}>
+      <SheetContent
+        side="right"
+        className="w-[440px] sm:max-w-[440px] bg-white p-0 overflow-y-auto border-l border-gray-200"
+      >
+        <SheetHeader className="px-5 pt-5 pb-3 border-b border-gray-100">
+          <SheetTitle className="text-[14px] font-semibold text-gray-900">
+            Voice Detail
+          </SheetTitle>
+        </SheetHeader>
+
+        <div className="px-5 py-4 space-y-5">
+          <div className="flex items-center gap-1.5 text-[12px]">
+            <span className="font-semibold text-gray-800">{voice.platform}</span>
+            <span className="text-gray-300">·</span>
+            <span className="text-gray-400">{voice.source}</span>
+            <span className="text-gray-300">·</span>
+            <span className="text-gray-400">{voice.author}</span>
+            <span className="ml-auto text-[10px] font-mono text-gray-300">{voice.time}</span>
+          </div>
+
+          <p className="text-[13px] text-gray-700 leading-[1.65] bg-gray-50 rounded-xl p-4 border border-gray-100">
+            &ldquo;{voice.fullText}&rdquo;
+          </p>
+
+          <section>
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2.5">
+              Classification
+            </div>
+            <div className="rounded-xl border border-gray-100 p-3.5 space-y-2.5">
+              <Row label="Stance">
+                <span
+                  className={`px-2 py-[2px] rounded-full text-[10px] font-medium border ${stanceStyles[voice.stance] ?? stanceStyles.Neutral}`}
+                >
+                  {voice.stance}
+                </span>
+              </Row>
+              <Row label="Sentiment">
+                <span className="flex items-center gap-2">
+                  <span className={`text-[11px] font-medium ${sentLabel.color}`}>
+                    {sentLabel.label}
+                  </span>
+                  <span className="font-mono font-semibold text-gray-700">{voice.sentiment}</span>
+                </span>
+              </Row>
+              <Row label="Topic">
+                <span className="text-gray-700 font-medium">{voice.topic}</span>
+              </Row>
+              <Row label="Keywords">
+                <div className="flex gap-1 flex-wrap justify-end">
+                  {voice.keywords.map((kw) => (
+                    <span
+                      key={kw}
+                      className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500"
+                    >
+                      {kw}
+                    </span>
+                  ))}
+                </div>
+              </Row>
+            </div>
+          </section>
+
+          {(voice.threadTitle || voice.replies != null || voice.upvotes != null) && (
+            <section>
+              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2.5">
+                Context
+              </div>
+              <div className="rounded-xl border border-gray-100 p-3.5 space-y-2">
+                {voice.threadTitle && (
+                  <Row label="Thread">
+                    <span className="text-gray-700 font-medium truncate max-w-[200px]">
+                      {voice.threadTitle}
+                    </span>
+                  </Row>
+                )}
+                <div className="flex items-center gap-3 text-[12px] text-gray-500">
+                  {voice.replies != null && (
+                    <span>
+                      Replies:{' '}
+                      <span className="font-medium text-gray-700">{voice.replies}</span>
+                    </span>
+                  )}
+                  {voice.upvotes != null && (
+                    <span>
+                      Upvotes:{' '}
+                      <span className="font-medium text-gray-700">
+                        {voice.upvotes.toLocaleString()}
+                      </span>
+                    </span>
+                  )}
+                </div>
+                {voice.engagementRank && (
+                  <div className="text-[11px] text-emerald-600 font-medium">
+                    {voice.engagementRank}
+                  </div>
+                )}
+              </div>
+            </section>
+          )}
+
+          {voice.linkedPolls && voice.linkedPolls.length > 0 && (
+            <section>
+              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2.5">
+                Linked Polls
+              </div>
+              <div className="rounded-xl border border-gray-100 overflow-hidden">
+                {voice.linkedPolls.map((poll, i) => (
+                  <div
+                    key={poll.id}
+                    className={`px-3.5 py-2.5 text-[12px] text-gray-700 ${i > 0 ? 'border-t border-gray-100' : ''} hover:bg-gray-50 transition-colors cursor-pointer`}
+                  >
+                    <span className="text-amber-500 mr-1.5">★</span>
+                    {poll.question}
+                  </div>
+                ))}
+              </div>
+            </section>
+          )}
+
+          <div className="flex items-center gap-2 pt-1">
+            {voice.originalUrl && (
+              <a
+                href={voice.originalUrl}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+              >
+                <ExternalLink size={13} /> Open Original
+              </a>
+            )}
+            <button className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+              <Flag size={13} /> Flag
+            </button>
+            <button className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors">
+              <FileText size={13} /> Add to Report
+            </button>
+          </div>
+        </div>
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function Row({ label, children }: { label: string; children: React.ReactNode }) {
+  return (
+    <div className="flex items-center justify-between text-[12px]">
+      <span className="text-gray-400">{label}</span>
+      {children}
+    </div>
+  )
+}
+
+/* ─── TimePills ────────────────────────────────────────────────────── */
+
+export function TimePills({
+  value,
+  onChange,
+  options = ['24h', '7d', '30d', '90d'],
+}: {
+  value: string
+  onChange: (v: string) => void
+  options?: string[]
+}) {
+  return (
+    <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white">
+      {options.map((r) => (
+        <button
+          key={r}
+          className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors ${
+            value === r ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-100'
+          }`}
+          onClick={() => onChange(r)}
+        >
+          {r}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+/* ─── EmptyState ───────────────────────────────────────────────────── */
+
+export function EmptyState({
+  title,
+  description,
+  actionLabel,
+  actionHref,
+}: {
+  title: string
+  description: string
+  actionLabel?: string
+  actionHref?: string
+}) {
+  return (
+    <div className="flex flex-col items-center justify-center py-12 px-6">
+      <div className="w-10 h-10 rounded-full bg-gray-100 flex items-center justify-center mb-3">
+        <span className="text-[18px]">◎</span>
+      </div>
+      <div className="text-[14px] font-semibold text-gray-900 mb-1">{title}</div>
+      <p className="text-[13px] text-gray-400 text-center max-w-[280px] leading-[1.5]">
+        {description}
+      </p>
+      {actionLabel && actionHref && (
+        <a
+          href={actionHref}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="mt-3 flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors"
+        >
+          <ExternalLink size={13} /> {actionLabel}
+        </a>
+      )}
     </div>
   )
 }

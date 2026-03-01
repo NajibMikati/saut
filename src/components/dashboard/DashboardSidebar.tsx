@@ -13,6 +13,7 @@ import {
   ChevronDown,
   Settings,
   LogOut,
+  Search,
 } from 'lucide-react'
 import { useClerk } from '@clerk/nextjs'
 import {
@@ -97,6 +98,15 @@ export function DashboardSidebar({ orgName, orgInitial }: Props) {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+      </div>
+
+      {/* Quick search hint */}
+      <div className="px-2 mb-2">
+        <button className="flex items-center gap-2 w-full px-3 py-[6px] rounded-[10px] text-[12px] text-gray-400 hover:bg-stone-100/60 transition-colors">
+          <Search size={13} />
+          <span className="flex-1 text-left">Search…</span>
+          <kbd className="text-[10px] font-mono bg-stone-100 rounded px-1.5 py-0.5 text-gray-400 leading-none">⌘K</kbd>
+        </button>
       </div>
 
       {/* Primary navigation */}

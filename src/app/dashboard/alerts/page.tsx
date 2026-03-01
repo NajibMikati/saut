@@ -107,8 +107,8 @@ export default function AlertsPage() {
             {visible.length === 0 ? (
               <div className="px-4 py-6 text-center text-[13px] text-gray-400">No active alerts — all clear.</div>
             ) : visible.map((a, i) => (
-              <div key={a.id} className={`flex items-center gap-3 px-4 py-2.5 ${i > 0 ? 'border-t border-gray-100' : ''} hover:bg-gray-50/50 transition-colors`}>
-                <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${SEV_DOT[a.severity]}`} />
+              <div key={a.id} className={`flex items-center gap-3 px-4 py-2.5 ${i > 0 ? 'border-t border-gray-100' : ''} transition-colors ${a.type === 'Velocity Spike' ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-gray-50/50'}`}>
+                <span className={`w-2.5 h-2.5 rounded-full flex-shrink-0 ${a.severity === 'critical' ? 'animate-pulse' : ''} ${SEV_DOT[a.severity]}`} />
                 <span className="text-[13px] font-medium text-gray-900 flex-shrink-0">{a.type}</span>
                 <span className="text-[13px] text-gray-500 flex-1 truncate">{a.monitor} — {a.summary}</span>
                 <span className="text-[10px] font-mono text-gray-300 flex-shrink-0">{a.timeAgo}</span>

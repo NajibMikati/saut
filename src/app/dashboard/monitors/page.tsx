@@ -9,6 +9,7 @@ import {
   DeltaBadge,
   VelocityBadge,
   PageHeader,
+  TimePills,
 } from '@/components/dashboard/ui'
 import { Button } from '@/components/ui/button'
 import {
@@ -56,6 +57,7 @@ const PLATFORM_OPTIONS = ['Reddit', 'X', 'News', 'YouTube', 'Forums'] as const
 export default function MonitorsPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([])
+  const [timeRange, setTimeRange] = useState('30d')
 
   function togglePlatform(p: string) {
     setSelectedPlatforms((prev) => prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p])
@@ -64,50 +66,53 @@ export default function MonitorsPage() {
   return (
     <div className="flex flex-col h-full">
       <PageHeader title="Monitors">
-        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-          <DialogTrigger asChild>
-            <button className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-colors">
-              <Plus size={14} />
-              New Monitor
-            </button>
-          </DialogTrigger>
-          <DialogContent className="sm:max-w-lg rounded-[16px] border-gray-200">
-            <DialogHeader>
-              <DialogTitle className="text-[14px] font-semibold">Create Monitor</DialogTitle>
-            </DialogHeader>
-            <form className="space-y-4 pt-1" onSubmit={(e) => { e.preventDefault(); setDialogOpen(false) }}>
-              <div className="space-y-1.5">
-                <Label className="text-[13px]">Title</Label>
-                <Input placeholder="e.g. Public trust in institutions" className="rounded-[10px] text-[13px]" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[13px]">Description</Label>
-                <Textarea placeholder="What should this monitor track?" rows={3} className="rounded-[10px] text-[13px]" />
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[13px]">Platforms</Label>
-                <div className="flex flex-wrap gap-3">
-                  {PLATFORM_OPTIONS.map((p) => (
-                    <label key={p} className="flex items-center gap-1.5 text-[13px] text-gray-500 cursor-pointer">
-                      <Checkbox checked={selectedPlatforms.includes(p)} onCheckedChange={() => togglePlatform(p)} />
-                      {p}
-                    </label>
-                  ))}
+        <div className="flex items-center gap-3">
+          <TimePills value={timeRange} onChange={setTimeRange} />
+          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+            <DialogTrigger asChild>
+              <button className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-colors">
+                <Plus size={14} />
+                New Monitor
+              </button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-lg rounded-[16px] border-gray-200">
+              <DialogHeader>
+                <DialogTitle className="text-[14px] font-semibold">Create Monitor</DialogTitle>
+              </DialogHeader>
+              <form className="space-y-4 pt-1" onSubmit={(e) => { e.preventDefault(); setDialogOpen(false) }}>
+                <div className="space-y-1.5">
+                  <Label className="text-[13px]">Title</Label>
+                  <Input placeholder="e.g. Public trust in institutions" className="rounded-[10px] text-[13px]" />
                 </div>
-              </div>
-              <div className="space-y-1.5">
-                <Label className="text-[13px]">Regions</Label>
-                <Input placeholder="e.g. Lebanon, Middle East" className="rounded-[10px] text-[13px]" />
-              </div>
-              <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} className="rounded-[10px] text-[13px]">Cancel</Button>
-                <Button type="submit" className="rounded-[10px] text-[13px] bg-gray-900 hover:bg-gray-800">
-                  <Activity size={14} className="mr-1" />Create
-                </Button>
-              </div>
-            </form>
-          </DialogContent>
-        </Dialog>
+                <div className="space-y-1.5">
+                  <Label className="text-[13px]">Description</Label>
+                  <Textarea placeholder="What should this monitor track?" rows={3} className="rounded-[10px] text-[13px]" />
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[13px]">Platforms</Label>
+                  <div className="flex flex-wrap gap-3">
+                    {PLATFORM_OPTIONS.map((p) => (
+                      <label key={p} className="flex items-center gap-1.5 text-[13px] text-gray-500 cursor-pointer">
+                        <Checkbox checked={selectedPlatforms.includes(p)} onCheckedChange={() => togglePlatform(p)} />
+                        {p}
+                      </label>
+                    ))}
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <Label className="text-[13px]">Regions</Label>
+                  <Input placeholder="e.g. Lebanon, Middle East" className="rounded-[10px] text-[13px]" />
+                </div>
+                <div className="flex justify-end gap-2 pt-2">
+                  <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} className="rounded-[10px] text-[13px]">Cancel</Button>
+                  <Button type="submit" className="rounded-[10px] text-[13px] bg-gray-900 hover:bg-gray-800">
+                    <Activity size={14} className="mr-1" />Create
+                  </Button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </PageHeader>
 
       <div className="flex-1 overflow-y-auto px-6 py-4">

@@ -1,7 +1,7 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Search, Star, Download, FileJson } from 'lucide-react'
+import { Search, Star, Download, FileJson, Plus, X } from 'lucide-react'
 import {
   SentimentBar,
   Sparkline,
@@ -10,11 +10,18 @@ import {
   CategoryPill,
   OptionBars,
   VoiceCard,
+  VoiceDetailSheet,
   PageHeader,
   SectionHeader,
+  EmptyState,
+  getSentimentLabel,
   type Voice,
+  type VoiceDetail,
 } from '@/components/dashboard/ui'
 import { Input } from '@/components/ui/input'
+import { Textarea } from '@/components/ui/textarea'
+import { Label } from '@/components/ui/label'
+import { Checkbox } from '@/components/ui/checkbox'
 import {
   Select,
   SelectContent,
@@ -22,13 +29,20 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from '@/components/ui/dialog'
 
 interface PollOption { name: string; pct: number; color: string }
 interface Poll {
   id: string; question: string; category: string; region: string
   sentiment: number; voices: number; velocity: number; delta: number
   starred: boolean; created: string; options: PollOption[]; keywords: string[]
-  spark: number[]
+  spark: number[]; status?: 'active' | 'collecting'
 }
 
 function rng(b: number, n: number): number[] {
@@ -36,6 +50,8 @@ function rng(b: number, n: number): number[] {
   for (let i = 0; i < n; i++) { v += (Math.random() - 0.5) * 8; a.push(Math.round(Math.max(0, Math.min(100, v)))) }
   return a
 }
+
+const OPT_COLORS = ['#22c55e', '#eab308', '#ef4444', '#3b82f6', '#8b5cf6']
 
 const POLLS: Poll[] = [
   { id: 'mp-001', question: "Is MITAI effective at driving Lebanon's digital transformation?", category: 'GOV', region: 'Lebanon', sentiment: 58, voices: 423, velocity: 2.4, delta: -7, starred: true, created: '2d ago', options: [{ name: 'Yes, real progress', pct: 34, color: '#22c55e' }, { name: 'Too early to tell', pct: 41, color: '#eab308' }, { name: 'No, just rhetoric', pct: 25, color: '#ef4444' }], keywords: ['MITAI', 'digital', 'reform'], spark: rng(58, 12) },
@@ -54,8 +70,42 @@ const MOCK_VOICES: Voice[] = [
   { platform: 'News', source: "L'Orient Today", time: '6h ago', text: 'Public institutions remain critically understaffed in IT departments.', stance: 'Critical', topic: 'Public Trust' },
 ]
 
+const VOICE_DETAILS: Record<string, VoiceDetail> = {
+  'u/cedar_dev': {
+    id: 'vd-1', platform: 'Reddit', source: 'r/lebanon', author: 'u/cedar_dev', time: '2h ago',
+    fullText: "The digital transformation strategy finally addresses the infrastructure gap we've been complaining about for years. The fiber backbone project connecting Beirut to Tripoli is 78% complete, and the new data centers in Zahle are already operational. For the first time, it feels like there's actual execution behind the promises.",
+    stance: 'Supportive', sentiment: 72, topic: 'Digital Transform.',
+    keywords: ['infrastructure', 'fiber', 'data centers'],
+    threadTitle: 'MITAI Digital Infrastructure Update Thread',
+    replies: 47, upvotes: 312, engagementRank: 'Top 5% for this topic',
+    linkedPolls: [{ id: 'mp-001', question: "Is MITAI effective at driving Lebanon's digital transformation?" }],
+    originalUrl: 'https://reddit.com/r/lebanon',
+  },
+  '@bey_tech': {
+    id: 'vd-2', platform: 'X', source: '@bey_tech', author: '@bey_tech', time: '4h ago',
+    fullText: 'MITAI accelerator batch 3 just dropped impressive numbers. 12 startups, $4M raised collectively, and 3 already have international clients. The program is actually producing results, not just photo ops. This is what happens when you let techies run tech programs instead of politicians.',
+    stance: 'Supportive', sentiment: 81, topic: 'MITAI',
+    keywords: ['accelerator', 'startups', 'investment'],
+    replies: 23, upvotes: 1203, engagementRank: 'Top 2% for this topic',
+    linkedPolls: [{ id: 'mp-004', question: 'Is the Sofrecom-MITAI partnership good for Lebanon?' }],
+    originalUrl: 'https://x.com/bey_tech',
+  },
+  "L'Orient Today": {
+    id: 'vd-3', platform: 'News', source: 'lorienttoday.com', author: "L'Orient Today", time: '6h ago',
+    fullText: "Public institutions remain critically understaffed in IT departments, with only 12% of government agencies meeting the minimum digital readiness standards set by MITAI's 2026 roadmap. The gap between policy ambition and operational capacity continues to widen.",
+    stance: 'Critical', sentiment: 31, topic: 'Public Trust',
+    keywords: ['staffing', 'digital readiness', 'capacity'],
+    linkedPolls: [
+      { id: 'mp-003', question: 'Do you trust Lebanese public institutions in 2026?' },
+      { id: 'mp-001', question: "Is MITAI effective at driving Lebanon's digital transformation?" },
+    ],
+    originalUrl: 'https://lorienttoday.com',
+  },
+}
+
 const CATEGORIES = ['All', 'GOV', 'TECH', 'ECON', 'POL', 'INFRA'] as const
 const REGIONS = ['All', 'Lebanon', 'Diaspora'] as const
+const MONITORS_LIST = ['Public Trust', 'MITAI Sentiment', 'Digital Transformation', 'Infrastructure', 'Economic Recovery']
 
 function matchSentiment(s: number, r: string) { if (r === 'All') return true; if (r === 'Low') return s < 40; if (r === 'Mid') return s >= 40 && s <= 70; return s > 70 }
 
@@ -66,6 +116,17 @@ export default function AllPollsPage() {
   const [region, setRegion] = useState('All')
   const [sentRange, setSentRange] = useState('All')
   const [selected, setSelected] = useState<Poll | null>(null)
+
+  const [pushOpen, setPushOpen] = useState(false)
+  const [newQ, setNewQ] = useState('')
+  const [newOptions, setNewOptions] = useState(['', '', ''])
+  const [newCat, setNewCat] = useState('GOV')
+  const [newRegion, setNewRegion] = useState('Lebanon')
+  const [newMonitor, setNewMonitor] = useState('')
+  const [autoClassify, setAutoClassify] = useState(true)
+  const [velocityAlert, setVelocityAlert] = useState(true)
+
+  const [voiceSheet, setVoiceSheet] = useState<VoiceDetail | null>(null)
 
   const filtered = useMemo(() => polls.filter((p) => {
     if (search && !p.question.toLowerCase().includes(search.toLowerCase())) return false
@@ -83,10 +144,171 @@ export default function AllPollsPage() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${poll.id}.${fmt}`; a.click()
   }
 
+  function handlePublish() {
+    const validOpts = newOptions.filter((o) => o.trim())
+    if (!newQ.trim() || validOpts.length < 2) return
+    const newPoll: Poll = {
+      id: `mp-${String(Date.now()).slice(-4)}`,
+      question: newQ,
+      category: newCat,
+      region: newRegion,
+      sentiment: 0,
+      voices: 0,
+      velocity: 0,
+      delta: 0,
+      starred: false,
+      created: 'Just now',
+      options: validOpts.map((o, i) => ({ name: o, pct: 0, color: OPT_COLORS[i % OPT_COLORS.length]! })),
+      keywords: [],
+      spark: [],
+      status: 'collecting',
+    }
+    setPolls((prev) => [newPoll, ...prev])
+    setPushOpen(false)
+    setNewQ(''); setNewOptions(['', '', '']); setNewCat('GOV'); setNewRegion('Lebanon'); setNewMonitor('')
+  }
+
+  function openVoiceDetail(v: Voice) {
+    const detail = VOICE_DETAILS[v.source]
+    if (detail) setVoiceSheet(detail)
+  }
+
   return (
     <div className="flex flex-col h-full">
       <PageHeader title="All Polls">
-        <span className="text-[11px] text-gray-400">{filtered.length} poll{filtered.length !== 1 && 's'} · {polls.filter((p) => p.starred).length} starred</span>
+        <div className="flex items-center gap-3">
+          <span className="text-[11px] text-gray-400">
+            {filtered.length} poll{filtered.length !== 1 && 's'} · {polls.filter((p) => p.starred).length} starred
+          </span>
+          <Dialog open={pushOpen} onOpenChange={setPushOpen}>
+            <DialogTrigger asChild>
+              <button className="flex items-center gap-2 px-4 py-2 bg-gray-900 text-white text-[13px] font-medium rounded-xl hover:bg-gray-800 transition-colors">
+                <Plus size={14} />
+                New Question
+              </button>
+            </DialogTrigger>
+            <DialogContent className="sm:max-w-lg rounded-2xl border-gray-200 p-0 overflow-hidden">
+              <DialogHeader className="px-5 pt-5 pb-0">
+                <DialogTitle className="text-[14px] font-semibold">Ask the Public</DialogTitle>
+              </DialogHeader>
+              <form className="px-5 pb-5 pt-3 space-y-4" onSubmit={(e) => { e.preventDefault(); handlePublish() }}>
+                <div className="space-y-1.5">
+                  <Label className="text-[13px]">Question</Label>
+                  <Textarea
+                    placeholder="Do Lebanese citizens support the proposed tax reform?"
+                    rows={2}
+                    value={newQ}
+                    onChange={(e) => setNewQ(e.target.value)}
+                    className="rounded-[10px] text-[13px] resize-none"
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <Label className="text-[13px]">Answer Options</Label>
+                  <div className="space-y-2">
+                    {newOptions.map((opt, i) => (
+                      <div key={i} className="flex items-center gap-2">
+                        <Input
+                          placeholder={`Option ${i + 1}`}
+                          value={opt}
+                          onChange={(e) => {
+                            const next = [...newOptions]
+                            next[i] = e.target.value
+                            setNewOptions(next)
+                          }}
+                          className="rounded-[10px] text-[13px] flex-1"
+                        />
+                        {newOptions.length > 2 && (
+                          <button
+                            type="button"
+                            onClick={() => setNewOptions((prev) => prev.filter((_, j) => j !== i))}
+                            className="text-gray-300 hover:text-gray-500 transition-colors"
+                          >
+                            <X size={14} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => setNewOptions((prev) => [...prev, ''])}
+                    className="text-[12px] text-gray-400 hover:text-gray-600 transition-colors"
+                  >
+                    + Add option
+                  </button>
+                </div>
+
+                <div className="grid grid-cols-3 gap-3">
+                  <div className="space-y-1.5">
+                    <Label className="text-[13px]">Category</Label>
+                    <Select value={newCat} onValueChange={setNewCat}>
+                      <SelectTrigger className="rounded-[10px] text-[13px] h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {CATEGORIES.filter((c) => c !== 'All').map((c) => (
+                          <SelectItem key={c} value={c} className="text-[13px]">{c}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[13px]">Region</Label>
+                    <Select value={newRegion} onValueChange={setNewRegion}>
+                      <SelectTrigger className="rounded-[10px] text-[13px] h-9"><SelectValue /></SelectTrigger>
+                      <SelectContent>
+                        {REGIONS.filter((r) => r !== 'All').map((r) => (
+                          <SelectItem key={r} value={r} className="text-[13px]">{r}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                  <div className="space-y-1.5">
+                    <Label className="text-[13px]">Monitor</Label>
+                    <Select value={newMonitor} onValueChange={setNewMonitor}>
+                      <SelectTrigger className="rounded-[10px] text-[13px] h-9"><SelectValue placeholder="Select" /></SelectTrigger>
+                      <SelectContent>
+                        {MONITORS_LIST.map((m) => (
+                          <SelectItem key={m} value={m} className="text-[13px]">{m}</SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                  </div>
+                </div>
+
+                <div className="space-y-2.5">
+                  <label className="flex items-center gap-2 text-[13px] text-gray-600 cursor-pointer">
+                    <Checkbox checked={autoClassify} onCheckedChange={(v) => setAutoClassify(!!v)} />
+                    Auto-classify incoming voices
+                  </label>
+                  <label className="flex items-center gap-2 text-[13px] text-gray-600 cursor-pointer">
+                    <Checkbox checked={velocityAlert} onCheckedChange={(v) => setVelocityAlert(!!v)} />
+                    Set velocity alert at 2× baseline
+                  </label>
+                </div>
+
+                <p className="text-[11px] text-gray-400 leading-relaxed">
+                  This question will be published on saut.app and tracked in your workspace.
+                </p>
+
+                <div className="flex items-center justify-end gap-2 pt-1">
+                  <button
+                    type="button"
+                    onClick={() => setPushOpen(false)}
+                    className="px-4 py-2 text-[13px] font-medium text-gray-500 hover:text-gray-700 transition-colors rounded-xl"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    className="px-4 py-2 bg-gray-900 text-white text-[13px] font-medium rounded-xl hover:bg-gray-800 transition-colors"
+                  >
+                    Publish to SAUT →
+                  </button>
+                </div>
+              </form>
+            </DialogContent>
+          </Dialog>
+        </div>
       </PageHeader>
 
       {/* Filters */}
@@ -130,15 +352,33 @@ export default function AllPollsPage() {
             </thead>
             <tbody>
               {filtered.map((p) => (
-                <tr key={p.id} className={`border-b border-gray-50 cursor-pointer transition-colors ${selected?.id === p.id ? 'bg-blue-50/40' : 'hover:bg-gray-50/50'}`} onClick={() => setSelected(p)}>
+                <tr
+                  key={p.id}
+                  className={`border-b border-gray-50 cursor-pointer transition-colors ${
+                    selected?.id === p.id ? 'bg-blue-50/40' : 'hover:bg-gray-50/50'
+                  }`}
+                  onClick={() => setSelected(p)}
+                >
                   <td className="py-2 pl-5">
                     <button onClick={(e) => { e.stopPropagation(); toggleStar(p.id) }} className="focus:outline-none">
                       <Star className={`h-3.5 w-3.5 ${p.starred ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200 hover:text-gray-400'}`} />
                     </button>
                   </td>
-                  <td className="py-2 px-2 text-[13px] font-medium text-gray-900 max-w-[260px] truncate">{p.question}</td>
+                  <td className="py-2 px-2 text-[13px] font-medium text-gray-900 max-w-[260px] truncate">
+                    <span className="flex items-center gap-2">
+                      {p.status === 'collecting' && (
+                        <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />
+                      )}
+                      {p.question}
+                    </span>
+                  </td>
                   <td className="py-2 px-2"><CategoryPill cat={p.category} /></td>
-                  <td className="py-2 px-2"><SentimentBar value={p.sentiment} /></td>
+                  <td className="py-2 px-2">
+                    {p.status === 'collecting'
+                      ? <span className="text-[11px] text-gray-400">Collecting…</span>
+                      : <SentimentBar value={p.sentiment} />
+                    }
+                  </td>
                   <td className="py-2 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
                   <td className="py-2 px-2 text-center"><VelocityBadge value={p.velocity} /></td>
                   <td className="py-2 px-2 text-center"><DeltaBadge value={p.delta} /></td>
@@ -158,57 +398,83 @@ export default function AllPollsPage() {
                 <button className="text-[11px] text-gray-400 hover:text-gray-600 mt-1" onClick={() => setSelected(null)}>Close</button>
               </div>
 
-              <section>
-                <SectionHeader label="Properties" />
-                <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[12px]">
-                  <PropRow label="Category"><CategoryPill cat={selected.category} /></PropRow>
-                  <PropRow label="Region">{selected.region}</PropRow>
-                  <PropRow label="Voices">{selected.voices.toLocaleString()}</PropRow>
-                  <PropRow label="Created">{selected.created}</PropRow>
-                  <PropRow label="Velocity"><VelocityBadge value={selected.velocity} /></PropRow>
-                  <PropRow label="Status"><span className="flex items-center gap-1"><span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />Active</span></PropRow>
-                </div>
-              </section>
+              {selected.status === 'collecting' ? (
+                <EmptyState
+                  title="Collecting voices"
+                  description="Your question is live on saut.app. Voices will appear here as they're classified. This usually takes 15-30 minutes."
+                  actionLabel="View on SAUT"
+                  actionHref="https://saut-byfm.vercel.app"
+                />
+              ) : (
+                <>
+                  <section>
+                    <SectionHeader label="Properties" />
+                    <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[12px]">
+                      <PropRow label="Category"><CategoryPill cat={selected.category} /></PropRow>
+                      <PropRow label="Region">{selected.region}</PropRow>
+                      <PropRow label="Voices">{selected.voices.toLocaleString()}</PropRow>
+                      <PropRow label="Created">{selected.created}</PropRow>
+                      <PropRow label="Velocity"><VelocityBadge value={selected.velocity} /></PropRow>
+                      <PropRow label="Sentiment">
+                        <span className="flex items-center gap-1.5">
+                          <span className={`text-[10px] font-medium ${getSentimentLabel(selected.sentiment).color}`}>
+                            {getSentimentLabel(selected.sentiment).label}
+                          </span>
+                          <span className="font-mono font-semibold text-gray-700">{selected.sentiment}</span>
+                        </span>
+                      </PropRow>
+                    </div>
+                  </section>
 
-              <section>
-                <SectionHeader label="Vote Breakdown" />
-                <OptionBars options={selected.options.map((o) => ({ label: o.name, pct: o.pct, color: o.color }))} />
-              </section>
+                  <section>
+                    <SectionHeader label="Vote Breakdown" />
+                    <OptionBars options={selected.options.map((o) => ({ label: o.name, pct: o.pct, color: o.color }))} />
+                  </section>
 
-              <section>
-                <SectionHeader label="Trend (14d)" />
-                <Sparkline data={selected.spark} width={320} height={80} />
-              </section>
+                  <section>
+                    <SectionHeader label="Trend (14d)" />
+                    <Sparkline data={selected.spark} width={320} height={80} />
+                  </section>
 
-              <section>
-                <SectionHeader label="Recent Voices" />
-                {MOCK_VOICES.slice(0, 3).map((v, i) => <VoiceCard key={i} voice={v} />)}
-              </section>
+                  <section>
+                    <SectionHeader label="Recent Voices" />
+                    {MOCK_VOICES.slice(0, 3).map((v, i) => (
+                      <VoiceCard key={i} voice={v} onClick={() => openVoiceDetail(v)} />
+                    ))}
+                  </section>
 
-              <section>
-                <SectionHeader label="Keywords" />
-                <div className="flex flex-wrap gap-1.5">
-                  {selected.keywords.map((kw) => (
-                    <span key={kw} className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">{kw}</span>
-                  ))}
-                </div>
-              </section>
+                  <section>
+                    <SectionHeader label="Keywords" />
+                    <div className="flex flex-wrap gap-1.5">
+                      {selected.keywords.map((kw) => (
+                        <span key={kw} className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">{kw}</span>
+                      ))}
+                    </div>
+                  </section>
 
-              <section>
-                <SectionHeader label="Actions" />
-                <div className="flex gap-2">
-                  <button className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors" onClick={() => handleExport(selected, 'csv')}>
-                    <Download size={13} />CSV
-                  </button>
-                  <button className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors" onClick={() => handleExport(selected, 'json')}>
-                    <FileJson size={13} />JSON
-                  </button>
-                </div>
-              </section>
+                  <section>
+                    <SectionHeader label="Actions" />
+                    <div className="flex gap-2">
+                      <button className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors" onClick={() => handleExport(selected, 'csv')}>
+                        <Download size={13} />CSV
+                      </button>
+                      <button className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors" onClick={() => handleExport(selected, 'json')}>
+                        <FileJson size={13} />JSON
+                      </button>
+                    </div>
+                  </section>
+                </>
+              )}
             </div>
           </div>
         )}
       </div>
+
+      <VoiceDetailSheet
+        voice={voiceSheet}
+        open={!!voiceSheet}
+        onOpenChange={(open) => { if (!open) setVoiceSheet(null) }}
+      />
     </div>
   )
 }
