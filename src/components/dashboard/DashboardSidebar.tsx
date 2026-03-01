@@ -8,9 +8,10 @@ import {
   BarChart3,
   TrendingUp,
   Bell,
-  FileDown,
+  Download,
   Key,
   Settings,
+  Search,
 } from 'lucide-react'
 import { UserButton } from '@clerk/nextjs'
 
@@ -19,19 +20,20 @@ const NAV = [
   { label: 'Monitors', href: '/dashboard/monitors', icon: Radar },
   { label: 'All Polls', href: '/dashboard/polls', icon: BarChart3 },
   { label: 'Analytics', href: '/dashboard/analytics', icon: TrendingUp },
-  { label: 'Alerts', href: '/dashboard/alerts', icon: Bell, badge: 3 },
+  { label: 'Alerts', href: '/dashboard/alerts', icon: Bell, badge: 2 },
 ]
 
 const TOOLS = [
-  { label: 'Export', href: '/dashboard/export', icon: FileDown },
-  { label: 'API Keys', href: '/dashboard/api', icon: Key },
+  { label: 'Export', href: '/dashboard/export', icon: Download },
+  { label: 'API', href: '/dashboard/api', icon: Key },
   { label: 'Settings', href: '/dashboard/settings', icon: Settings },
 ]
 
 const MONITORS = [
-  { label: 'Digital Transformation', href: '/dashboard/monitors/mon-001', sentiment: 62, color: '#10b981' },
-  { label: 'MITAI Sentiment', href: '/dashboard/monitors/mon-002', sentiment: 58, color: '#f59e0b' },
-  { label: 'Public Trust', href: '/dashboard/monitors/mon-003', sentiment: 44, color: '#ef4444' },
+  { label: 'Public Trust', href: '/dashboard/monitors/mon-003', value: 41, color: '#ef4444' },
+  { label: 'Economic Recovery', href: '/dashboard/monitors/mon-005', value: 52, color: '#f59e0b' },
+  { label: 'Digital Transform.', href: '/dashboard/monitors/mon-001', value: 64, color: '#22c55e' },
+  { label: 'Infrastructure', href: '/dashboard/monitors/mon-008', value: 39, color: '#3b82f6' },
 ]
 
 interface Props {
@@ -48,96 +50,113 @@ export function DashboardSidebar({ orgName, orgInitial }: Props) {
   }
 
   return (
-    <aside className="flex w-[240px] shrink-0 flex-col border-r border-[#e5e7eb] bg-[#fafafa]">
+    <aside className="w-[232px] flex-shrink-0 bg-[#f5f5f4] flex flex-col py-3 text-[13px]">
       {/* Workspace header */}
-      <div className="flex items-center gap-2.5 px-4 py-3.5">
-        <div className="flex h-7 w-7 items-center justify-center rounded-lg bg-emerald-600">
-          <span className="text-[11px] font-bold text-white">{orgInitial}</span>
+      <div className="flex items-center gap-2.5 px-4 mb-4">
+        <div className="w-7 h-7 rounded-[10px] bg-emerald-700 flex items-center justify-center shadow-sm">
+          <span className="text-[10px] font-bold text-white tracking-tight">{orgInitial}</span>
         </div>
-        <div className="min-w-0">
-          <div className="truncate text-[13px] font-semibold text-[#111827]">{orgName.split('(')[0]?.trim()}</div>
-          <div className="text-[11px] text-[#9ca3af]">Enterprise</div>
+        <div className="flex-1 min-w-0">
+          <div className="text-[13px] font-semibold text-gray-900 truncate">
+            {orgName.split('(')[0]?.trim().split('—')[0]?.trim() ?? orgName}
+          </div>
+          <div className="text-[10px] text-gray-400 -mt-0.5">Enterprise · Lebanon</div>
         </div>
+        <button className="w-6 h-6 rounded-lg hover:bg-white/60 flex items-center justify-center text-gray-400 transition-colors">
+          <Search size={14} />
+        </button>
       </div>
 
-      {/* Nav */}
-      <nav className="flex-1 overflow-y-auto px-2 pt-1">
-        <div className="mb-1 px-2.5 pt-3 pb-1">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Dashboard</span>
-        </div>
+      {/* Primary navigation */}
+      <div className="px-2 space-y-0.5">
         {NAV.map((item) => {
           const active = isActive(item.href)
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
+              className={`flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] transition-all duration-100 ${
                 active
-                  ? 'bg-[#f3f4f6] font-medium text-[#111827]'
-                  : 'text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827]'
+                  ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
+                  : 'text-gray-500 hover:bg-white/50 hover:text-gray-700'
               }`}
             >
-              <item.icon className="h-4 w-4 shrink-0" />
+              <item.icon
+                size={15}
+                strokeWidth={active ? 2 : 1.5}
+                className={active ? 'text-gray-700' : 'text-gray-400'}
+              />
               <span className="flex-1">{item.label}</span>
               {item.badge && (
-                <span className="flex h-4.5 min-w-[18px] items-center justify-center rounded-full bg-[#111827] px-1.5 text-[10px] font-medium text-white">
+                <span className="text-[10px] font-semibold bg-red-500 text-white w-[18px] h-[18px] rounded-full flex items-center justify-center">
                   {item.badge}
                 </span>
               )}
             </Link>
           )
         })}
+      </div>
 
-        <div className="mb-1 px-2.5 pt-5 pb-1">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Tools</span>
+      {/* Tools */}
+      <div className="mt-4 mb-2 px-4">
+        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">
+          Tools
         </div>
+      </div>
+      <div className="px-2 space-y-0.5">
         {TOOLS.map((item) => {
           const active = isActive(item.href)
           return (
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] transition-colors ${
+              className={`flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] transition-all duration-100 ${
                 active
-                  ? 'bg-[#f3f4f6] font-medium text-[#111827]'
-                  : 'text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827]'
+                  ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
+                  : 'text-gray-500 hover:bg-white/50 hover:text-gray-700'
               }`}
             >
-              <item.icon className="h-4 w-4 shrink-0" />
+              <item.icon
+                size={15}
+                strokeWidth={active ? 2 : 1.5}
+                className={active ? 'text-gray-700' : 'text-gray-400'}
+              />
               <span>{item.label}</span>
             </Link>
           )
         })}
+      </div>
 
-        {/* Monitors section */}
-        <div className="mb-1 px-2.5 pt-5 pb-1">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Monitors</span>
+      {/* Monitors */}
+      <div className="mt-4 mb-2 px-4">
+        <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">
+          Monitors
         </div>
+      </div>
+      <div className="px-2 space-y-0.5">
         {MONITORS.map((m) => (
           <Link
             key={m.href}
             href={m.href}
-            className="flex items-center gap-2.5 rounded-lg px-2.5 py-1.5 text-[13px] text-[#6b7280] hover:bg-[#f3f4f6] hover:text-[#111827] transition-colors"
+            className="flex items-center gap-2.5 px-3 py-[5px] rounded-[10px] text-[12px] text-gray-500 hover:bg-white/50 transition-all cursor-pointer"
           >
-            <span className="h-2 w-2 shrink-0 rounded-full" style={{ backgroundColor: m.color }} />
+            <span
+              className="w-[7px] h-[7px] rounded-full flex-shrink-0"
+              style={{ background: m.color }}
+            />
             <span className="flex-1 truncate">{m.label}</span>
-            <span className="tabular-nums text-[11px] text-[#9ca3af]">{m.sentiment}</span>
+            <span className="text-[11px] font-mono tabular-nums text-gray-400">{m.value}</span>
           </Link>
         ))}
-      </nav>
+      </div>
 
-      {/* Footer */}
-      <div className="border-t border-[#e5e7eb] px-3 py-3">
-        <div className="flex items-center gap-2.5">
-          <UserButton
-            appearance={{
-              elements: { avatarBox: 'h-7 w-7' },
-            }}
-          />
-          <div className="min-w-0">
-            <div className="text-[11px] text-[#9ca3af]">Enterprise Plan</div>
-          </div>
-        </div>
+      {/* Spacer */}
+      <div className="flex-1" />
+
+      {/* User */}
+      <div className="px-4 pt-2 border-t border-gray-200/50 mt-2 flex items-center gap-2.5">
+        <UserButton appearance={{ elements: { avatarBox: 'w-6 h-6' } }} />
+        <span className="text-[12px] text-gray-500 truncate">Enterprise Plan</span>
       </div>
     </aside>
   )

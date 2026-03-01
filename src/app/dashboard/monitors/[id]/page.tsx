@@ -3,10 +3,18 @@
 import React, { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Bell, Calendar, BarChart3, Save } from 'lucide-react'
-import { AreaChart } from '@tremor/react'
-import { Badge } from '@/components/ui/badge'
+import {
+  SentimentBar,
+  DeltaBadge,
+  VelocityBadge,
+  Sparkline,
+  AreaChartSVG,
+  VoiceCard,
+  PageHeader,
+  SectionHeader,
+  StatsBar,
+} from '@/components/dashboard/ui'
 import { Button } from '@/components/ui/button'
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -17,32 +25,21 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 
-function generateTrendData(days: number) {
-  const now = new Date()
-  return Array.from({ length: days }, (_, i) => {
-    const d = new Date(now)
-    d.setDate(d.getDate() - (days - 1 - i))
-    return {
-      date: d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }),
-      Supportive: Math.round(40 + Math.random() * 25),
-      Critical: Math.round(15 + Math.random() * 20),
-      Neutral: Math.round(20 + Math.random() * 15),
-    }
+function rng(base: number, n: number): number[] {
+  const a: number[] = []; let v = base
+  for (let i = 0; i < n; i++) { v += (Math.random() - 0.5) * 8; a.push(Math.round(Math.max(5, Math.min(95, v)))) }
+  return a
+}
+
+function genLabels(n: number) {
+  return Array.from({ length: n }, (_, i) => {
+    const d = new Date(); d.setDate(d.getDate() - (n - 1 - i))
+    return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
   })
 }
 
-const TREND_DATA: Record<string, ReturnType<typeof generateTrendData>> = {
-  '7d': generateTrendData(7),
-  '30d': generateTrendData(30),
-  '90d': generateTrendData(90),
-}
-
 interface MonitorDetail {
-  id: string
-  title: string
-  status: 'active' | 'paused'
-  createdAt: string
-  pollsTracked: number
+  id: string; title: string; status: 'active' | 'paused'; createdAt: string; pollsTracked: number
 }
 
 const MONITORS_MAP: Record<string, MonitorDetail> = {
@@ -51,182 +48,145 @@ const MONITORS_MAP: Record<string, MonitorDetail> = {
   'mon-3': { id: 'mon-3', title: 'Trust in Lebanese public institutions', status: 'active', createdAt: '2025-12-20', pollsTracked: 4 },
 }
 
-interface TrackedPoll {
-  name: string
-  sentiment: number
-  voices: number
-  change24h: number
-  velocity: 'low' | 'medium' | 'high'
-}
+interface TrackedPoll { name: string; sentiment: number; voices: number; change24h: number; velocity: number; spark: number[] }
 
 const TRACKED_POLLS: Record<string, TrackedPoll[]> = {
   'mon-1': [
-    { name: 'Digital ID rollout approval', sentiment: 68, voices: 312, change24h: 2.1, velocity: 'low' },
-    { name: 'E-government portal satisfaction', sentiment: 61, voices: 289, change24h: -0.4, velocity: 'medium' },
-    { name: 'Cybersecurity readiness perception', sentiment: 55, voices: 246, change24h: 4.7, velocity: 'low' },
+    { name: 'Digital ID rollout approval', sentiment: 68, voices: 312, change24h: 2.1, velocity: 1.0, spark: rng(68, 10) },
+    { name: 'E-government portal satisfaction', sentiment: 61, voices: 289, change24h: -0.4, velocity: 1.3, spark: rng(61, 10) },
+    { name: 'Cybersecurity readiness perception', sentiment: 55, voices: 246, change24h: 4.7, velocity: 0.9, spark: rng(55, 10) },
   ],
   'mon-2': [
-    { name: 'MITAI funding transparency', sentiment: 52, voices: 401, change24h: -3.2, velocity: 'medium' },
-    { name: 'AI regulation awareness', sentiment: 64, voices: 298, change24h: 1.8, velocity: 'low' },
-    { name: 'Tech education investment', sentiment: 71, voices: 187, change24h: 0.3, velocity: 'low' },
-    { name: 'Innovation hub impact', sentiment: 49, voices: 156, change24h: -5.1, velocity: 'high' },
-    { name: 'Digital skills gap concern', sentiment: 44, voices: 161, change24h: -2.0, velocity: 'medium' },
+    { name: 'MITAI funding transparency', sentiment: 52, voices: 401, change24h: -3.2, velocity: 1.8, spark: rng(52, 10) },
+    { name: 'AI regulation awareness', sentiment: 64, voices: 298, change24h: 1.8, velocity: 1.0, spark: rng(64, 10) },
+    { name: 'Tech education investment', sentiment: 71, voices: 187, change24h: 0.3, velocity: 0.8, spark: rng(71, 10) },
+    { name: 'Innovation hub impact', sentiment: 49, voices: 156, change24h: -5.1, velocity: 2.6, spark: rng(49, 10) },
+    { name: 'Digital skills gap concern', sentiment: 44, voices: 161, change24h: -2.0, velocity: 1.5, spark: rng(44, 10) },
   ],
   'mon-3': [
-    { name: 'Parliament approval rating', sentiment: 31, voices: 892, change24h: -4.6, velocity: 'high' },
-    { name: 'Judiciary independence trust', sentiment: 38, voices: 612, change24h: -1.2, velocity: 'medium' },
-    { name: 'Municipal services satisfaction', sentiment: 52, voices: 498, change24h: 0.8, velocity: 'low' },
-    { name: 'Anti-corruption progress', sentiment: 29, voices: 339, change24h: -8.3, velocity: 'high' },
+    { name: 'Parliament approval rating', sentiment: 31, voices: 892, change24h: -4.6, velocity: 3.1, spark: rng(31, 10) },
+    { name: 'Judiciary independence trust', sentiment: 38, voices: 612, change24h: -1.2, velocity: 1.5, spark: rng(38, 10) },
+    { name: 'Municipal services satisfaction', sentiment: 52, voices: 498, change24h: 0.8, velocity: 1.0, spark: rng(52, 10) },
+    { name: 'Anti-corruption progress', sentiment: 29, voices: 339, change24h: -8.3, velocity: 3.4, spark: rng(29, 10) },
   ],
 }
 
-const VELOCITY_STYLES: Record<string, string> = {
-  high: 'text-amber-600 bg-amber-50 border-amber-200',
-  medium: 'text-[#6b7280] bg-[#f3f4f6] border-[#e5e7eb]',
-  low: 'text-[#9ca3af] bg-white border-[#e5e7eb]',
-}
+const RANGES = ['7d', '30d', '90d'] as const
+const RANGE_DAYS: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 }
 
-interface PageProps {
-  params: Promise<{ id: string }>
-}
+interface PageProps { params: Promise<{ id: string }> }
 
 export default function MonitorDetailPage({ params }: PageProps) {
   const { id } = React.use(params)
-  const [range, setRange] = useState<'7d' | '30d' | '90d'>('7d')
+  const [range, setRange] = useState<string>('30d')
   const [alertChannel, setAlertChannel] = useState('email')
 
-  const monitor = MONITORS_MAP[id] ?? {
-    id,
-    title: 'Unknown Monitor',
-    status: 'active' as const,
-    createdAt: '—',
-    pollsTracked: 0,
-  }
-
+  const monitor = MONITORS_MAP[id] ?? { id, title: 'Unknown Monitor', status: 'active' as const, createdAt: '—', pollsTracked: 0 }
   const polls = TRACKED_POLLS[id] ?? []
-  const trendData = TREND_DATA[range] ?? []
+  const days = RANGE_DAYS[range] ?? 30
+  const labels = genLabels(days)
+
+  const chartLines = [
+    { data: rng(55, days), color: '#22c55e', label: 'Supportive' },
+    { data: rng(25, days), color: '#ef4444', label: 'Critical' },
+    { data: rng(20, days), color: '#94a3b8', label: 'Neutral' },
+  ]
 
   return (
-    <div className="px-6 py-5 space-y-5">
-      {/* Back + header */}
-      <div>
-        <Link
-          href="/dashboard/monitors"
-          className="inline-flex items-center gap-1 text-[11px] text-[#9ca3af] hover:text-[#6b7280] transition-colors mb-2"
-        >
-          <ArrowLeft className="size-3" /> Back to Monitors
-        </Link>
-
-        <div className="flex items-center gap-2.5">
-          <h1 className="text-sm font-semibold text-[#111827]">{monitor.title}</h1>
-          <Badge
-            variant={monitor.status === 'active' ? 'default' : 'secondary'}
-            className="rounded-full text-[10px]"
-          >
+    <div className="flex flex-col h-full">
+      <PageHeader title={monitor.title}>
+        <div className="flex items-center gap-2">
+          <Link href="/dashboard/monitors" className="text-[12px] text-gray-400 hover:text-gray-600 transition-colors flex items-center gap-1">
+            <ArrowLeft size={13} /> Monitors
+          </Link>
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${monitor.status === 'active' ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-500'}`}>
             {monitor.status}
-          </Badge>
-        </div>
-        <div className="flex items-center gap-3 mt-1 text-[11px] text-[#9ca3af]">
-          <span className="inline-flex items-center gap-1">
-            <Calendar className="size-3" /> {monitor.createdAt}
-          </span>
-          <span className="inline-flex items-center gap-1">
-            <BarChart3 className="size-3" /> {monitor.pollsTracked} polls
           </span>
         </div>
-      </div>
+      </PageHeader>
 
-      {/* Time range */}
-      <Tabs value={range} onValueChange={(v) => setRange(v as typeof range)}>
-        <TabsList className="rounded-lg">
-          <TabsTrigger value="7d" className="text-[13px] rounded-lg">7d</TabsTrigger>
-          <TabsTrigger value="30d" className="text-[13px] rounded-lg">30d</TabsTrigger>
-          <TabsTrigger value="90d" className="text-[13px] rounded-lg">90d</TabsTrigger>
-        </TabsList>
-      </Tabs>
+      <StatsBar items={[
+        { label: 'Polls', value: monitor.pollsTracked },
+        { label: 'Created', value: monitor.createdAt },
+        { label: 'Voices', value: polls.reduce((s, p) => s + p.voices, 0).toLocaleString() },
+      ]} />
 
-      {/* Chart */}
-      <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af] mb-3">Sentiment Over Time</div>
-        <AreaChart
-          className="h-56"
-          data={trendData}
-          index="date"
-          categories={['Supportive', 'Critical', 'Neutral']}
-          colors={['emerald', 'red', 'gray']}
-          valueFormatter={(v: number) => `${v}%`}
-          showLegend
-          showGridLines={false}
-          curveType="monotone"
-        />
-      </div>
-
-      {/* Tracked polls */}
-      <div className="rounded-xl border border-[#e5e7eb] bg-white overflow-hidden">
-        <div className="px-4 py-2.5 border-b border-[#e5e7eb]">
-          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Tracked Polls</span>
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        {/* Range pills */}
+        <div className="flex items-center gap-1">
+          {RANGES.map((r) => (
+            <button
+              key={r}
+              className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors ${range === r ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
+              onClick={() => setRange(r)}
+            >
+              {r}
+            </button>
+          ))}
         </div>
-        <table className="w-full">
-          <thead>
-            <tr className="border-b border-[#e5e7eb] text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">
-              <th className="py-2 px-4 text-left">Poll</th>
-              <th className="py-2 px-3 text-right">Sentiment</th>
-              <th className="py-2 px-3 text-right">Voices</th>
-              <th className="py-2 px-3 text-right">24h Δ</th>
-              <th className="py-2 px-3 text-right">Velocity</th>
-            </tr>
-          </thead>
-          <tbody>
-            {polls.map((p) => (
-              <tr key={p.name} className="border-b border-[#e5e7eb] last:border-0 hover:bg-[#f9fafb] transition-colors">
-                <td className="py-2 px-4 text-[13px] font-medium text-[#111827] max-w-[300px] truncate">{p.name}</td>
-                <td className="py-2 px-3 text-right text-[13px] tabular-nums text-[#111827]">{p.sentiment}</td>
-                <td className="py-2 px-3 text-right text-[13px] tabular-nums text-[#6b7280]">{p.voices.toLocaleString()}</td>
-                <td className="py-2 px-3 text-right text-[13px] tabular-nums">
-                  <span className={p.change24h > 0 ? 'text-emerald-600' : p.change24h < 0 ? 'text-red-600' : 'text-[#9ca3af]'}>
-                    {p.change24h > 0 ? '+' : ''}{p.change24h.toFixed(1)}%
-                  </span>
-                </td>
-                <td className="py-2 px-3 text-right">
-                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium border ${VELOCITY_STYLES[p.velocity]}`}>
-                    {p.velocity}
-                  </span>
-                </td>
+
+        {/* Chart */}
+        <div className="rounded-[12px] border border-gray-100 p-4">
+          <SectionHeader label="Sentiment Over Time" />
+          <AreaChartSVG lines={chartLines} labels={labels} height={220} />
+        </div>
+
+        {/* Tracked polls */}
+        <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-gray-100">
+            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Tracked Polls</span>
+          </div>
+          <table className="w-full">
+            <thead>
+              <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                <th className="py-2 px-4 text-left">Poll</th>
+                <th className="py-2 px-2 w-[110px]">Sentiment</th>
+                <th className="py-2 px-2 text-right w-20">Voices</th>
+                <th className="py-2 px-2 text-center w-14">Δ 24h</th>
+                <th className="py-2 px-2 text-center w-16">Vel</th>
+                <th className="py-2 px-2 w-[60px]" />
               </tr>
-            ))}
-          </tbody>
-        </table>
-      </div>
-
-      {/* Alert config */}
-      <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
-        <div className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af] mb-3 flex items-center gap-1.5">
-          <Bell className="size-3.5" /> Alert Configuration
+            </thead>
+            <tbody>
+              {polls.map((p) => (
+                <tr key={p.name} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
+                  <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900 max-w-[300px] truncate">{p.name}</td>
+                  <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
+                  <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
+                  <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.change24h} /></td>
+                  <td className="py-2.5 px-2 text-center"><VelocityBadge value={p.velocity} /></td>
+                  <td className="py-2.5 px-2"><Sparkline data={p.spark} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-          <div className="space-y-1.5">
-            <Label htmlFor="threshold" className="text-[13px]">Sentiment Threshold</Label>
-            <Input id="threshold" type="number" defaultValue={40} min={0} max={100} className="rounded-lg text-[13px]" />
-            <p className="text-[11px] text-[#9ca3af]">Alert when sentiment drops below this value.</p>
-          </div>
-          <div className="space-y-1.5">
-            <Label className="text-[13px]">Channel</Label>
-            <Select value={alertChannel} onValueChange={setAlertChannel}>
-              <SelectTrigger className="rounded-lg text-[13px]">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent>
-                <SelectItem value="email">Email</SelectItem>
-                <SelectItem value="webhook">Webhook</SelectItem>
-                <SelectItem value="both">Both</SelectItem>
-              </SelectContent>
-            </Select>
-          </div>
-          <div className="flex items-end">
-            <Button className="rounded-lg text-[13px]">
-              <Save className="size-3.5 mr-1" />
-              Save Config
-            </Button>
+
+        {/* Alert config */}
+        <div className="rounded-[12px] border border-gray-100 p-4">
+          <SectionHeader label="Alert Configuration" />
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-2">
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">Threshold</Label>
+              <Input type="number" defaultValue={40} min={0} max={100} className="rounded-[10px] text-[13px]" />
+              <p className="text-[11px] text-gray-400">Alert below this value</p>
+            </div>
+            <div className="space-y-1.5">
+              <Label className="text-[13px]">Channel</Label>
+              <Select value={alertChannel} onValueChange={setAlertChannel}>
+                <SelectTrigger className="rounded-[10px] text-[13px]"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="email">Email</SelectItem>
+                  <SelectItem value="webhook">Webhook</SelectItem>
+                  <SelectItem value="both">Both</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="flex items-end">
+              <button className="flex items-center gap-1.5 px-4 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-colors">
+                <Save size={14} /> Save
+              </button>
+            </div>
           </div>
         </div>
       </div>

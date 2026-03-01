@@ -1,198 +1,117 @@
 'use client'
 
 import { useState } from 'react'
-import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/select'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Users, Bell, CreditCard, X, Plus, Pencil } from 'lucide-react'
+import { PageHeader, SectionHeader } from '@/components/dashboard/ui'
 
-const INITIAL_TOPICS = [
-  'Trust in Lebanese public institutions',
-  'Sentiment toward MITAI initiatives',
-  'Public opinion on electoral reform',
-  'Infrastructure spending priorities',
-  'Digital transformation readiness',
-  'Diaspora engagement and trust',
-  'Tech talent retention in Lebanon',
-  'Economic recovery sentiment',
-]
+const INITIAL_TOPICS = ['Trust in Lebanese public institutions', 'Sentiment toward MITAI initiatives', 'Public opinion on electoral reform', 'Infrastructure spending priorities', 'Digital transformation readiness', 'Diaspora engagement and trust', 'Tech talent retention in Lebanon', 'Economic recovery sentiment']
 
 interface TeamMember { email: string; role: 'admin' | 'viewer' }
+const INITIAL_TEAM: TeamMember[] = [{ email: 'kamal@mitai.gov.lb', role: 'admin' }, { email: 'analyst1@mitai.gov.lb', role: 'viewer' }]
 
-const INITIAL_TEAM: TeamMember[] = [
-  { email: 'kamal@mitai.gov.lb', role: 'admin' },
-  { email: 'analyst1@mitai.gov.lb', role: 'viewer' },
+interface Notif { id: string; label: string; desc: string; enabled: boolean }
+const INITIAL_NOTIFS: Notif[] = [
+  { id: 'email', label: 'Email alerts', desc: 'When alert rules trigger', enabled: true },
+  { id: 'digest', label: 'Weekly digest', desc: 'Summary every Monday', enabled: true },
+  { id: 'velocity', label: 'Velocity alerts', desc: 'Instant alerts for spikes', enabled: false },
 ]
 
-interface NotificationSetting { id: string; label: string; description: string; enabled: boolean }
-
-const INITIAL_NOTIFICATIONS: NotificationSetting[] = [
-  { id: 'email', label: 'Email alerts', description: 'Get notified when alert rules trigger', enabled: true },
-  { id: 'digest', label: 'Weekly digest', description: 'Summary every Monday', enabled: true },
-  { id: 'velocity', label: 'Velocity notifications', description: 'Instant alerts for spikes', enabled: false },
-]
-
-export default function SettingsPage(): React.ReactElement {
+export default function SettingsPage() {
   const [topics, setTopics] = useState(INITIAL_TOPICS)
   const [newTopic, setNewTopic] = useState('')
   const [team] = useState(INITIAL_TEAM)
   const [inviteEmail, setInviteEmail] = useState('')
   const [inviteRole, setInviteRole] = useState('viewer')
-  const [notifications, setNotifications] = useState(INITIAL_NOTIFICATIONS)
+  const [notifs, setNotifs] = useState(INITIAL_NOTIFS)
   const [editingOrg, setEditingOrg] = useState(false)
 
-  function addTopic() {
-    const t = newTopic.trim()
-    if (!t || topics.includes(t)) return
-    setTopics((prev) => [...prev, t])
-    setNewTopic('')
-  }
-  function removeTopic(topic: string) { setTopics((prev) => prev.filter((t) => t !== topic)) }
-  function toggleNotification(id: string) { setNotifications((prev) => prev.map((n) => (n.id === id ? { ...n, enabled: !n.enabled } : n))) }
+  function addTopic() { const t = newTopic.trim(); if (!t || topics.includes(t)) return; setTopics((p) => [...p, t]); setNewTopic('') }
 
   return (
-    <div className="px-6 py-5 space-y-5">
-      <h1 className="text-sm font-semibold text-[#111827]">Settings</h1>
-
-      <div className="grid gap-4 lg:grid-cols-2">
-        {/* Organization */}
-        <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 space-y-3">
-          <div className="flex items-center justify-between">
-            <div>
-              <span className="text-[13px] font-semibold text-[#111827]">Organization</span>
-              <p className="text-[11px] text-[#9ca3af]">Workspace identity and region.</p>
+    <div className="flex flex-col h-full">
+      <PageHeader title="Settings" />
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <div className="grid gap-4 lg:grid-cols-2">
+          {/* Org */}
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-semibold text-gray-900">Organization</span>
+              <button onClick={() => setEditingOrg(!editingOrg)} className="flex items-center gap-1 px-2 py-1 rounded-[8px] border border-gray-200 text-[11px] text-gray-500 hover:bg-gray-50 transition-colors"><Pencil size={11} />{editingOrg ? 'Done' : 'Edit'}</button>
             </div>
-            <Button variant="outline" size="sm" className="rounded-lg text-[13px] h-7" onClick={() => setEditingOrg(!editingOrg)}>
-              <Pencil className="size-3" />{editingOrg ? 'Done' : 'Edit'}
-            </Button>
+            <div className="grid grid-cols-[72px_1fr] gap-y-2.5 gap-x-3 text-[13px]">
+              <span className="text-gray-400">Name</span>{editingOrg ? <Input defaultValue="MITAI" className="rounded-[10px] text-[13px] h-7" /> : <span className="font-medium text-gray-900">MITAI</span>}
+              <span className="text-gray-400">Domain</span>{editingOrg ? <Input defaultValue="mitai.gov.lb" className="rounded-[10px] text-[13px] h-7" /> : <span className="font-medium text-gray-900">mitai.gov.lb</span>}
+              <span className="text-gray-400">Country</span>{editingOrg ? <Input defaultValue="Lebanon" className="rounded-[10px] text-[13px] h-7" /> : <span className="font-medium text-gray-900">Lebanon</span>}
+              <span className="text-gray-400">Regions</span>
+              <div className="flex gap-1.5">{['Middle East', 'Diaspora'].map((r) => <span key={r} className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">{r}</span>)}</div>
+            </div>
+            {editingOrg && <div className="flex justify-end pt-1"><button className="px-3 py-[6px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-colors">Save</button></div>}
           </div>
-          <div className="grid grid-cols-[80px_1fr] gap-y-2.5 gap-x-3 text-[13px]">
-            <span className="text-[#9ca3af]">Name</span>
-            {editingOrg ? <Input defaultValue="MITAI" className="rounded-lg text-[13px] h-7" /> : <span className="font-medium text-[#111827]">MITAI</span>}
-            <span className="text-[#9ca3af]">Domain</span>
-            {editingOrg ? <Input defaultValue="mitai.gov.lb" className="rounded-lg text-[13px] h-7" /> : <span className="font-medium text-[#111827]">mitai.gov.lb</span>}
-            <span className="text-[#9ca3af]">Country</span>
-            {editingOrg ? <Input defaultValue="Lebanon" className="rounded-lg text-[13px] h-7" /> : <span className="font-medium text-[#111827]">Lebanon</span>}
-            <span className="text-[#9ca3af]">Regions</span>
-            <div className="flex gap-1.5">
-              {['Middle East', 'Diaspora'].map((r) => (
-                <span key={r} className="rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[11px] text-[#6b7280]">{r}</span>
-              ))}
+
+          {/* Topics */}
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+            <div><span className="text-[13px] font-semibold text-gray-900">Tracked Topics</span><p className="text-[11px] text-gray-400">{topics.length} topics monitored</p></div>
+            <div className="flex flex-wrap gap-1.5">
+              {topics.map((t) => <span key={t} className="flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-[10px] font-medium text-gray-500">{t}<button onClick={() => setTopics((p) => p.filter((x) => x !== t))} className="rounded-full p-0.5 hover:bg-gray-200 transition-colors"><X size={10} /></button></span>)}
+            </div>
+            <div className="flex gap-2 pt-1 border-t border-gray-100">
+              <Input placeholder="New topic…" value={newTopic} onChange={(e) => setNewTopic(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} className="flex-1 rounded-[10px] text-[13px]" />
+              <button onClick={addTopic} disabled={!newTopic.trim()} className="flex items-center gap-1 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 transition-colors"><Plus size={13} />Add</button>
             </div>
           </div>
-          {editingOrg && <div className="flex justify-end pt-1"><Button size="sm" className="rounded-lg text-[13px] h-7">Save</Button></div>}
-        </div>
 
-        {/* Topics */}
-        <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 space-y-3">
-          <div>
-            <span className="text-[13px] font-semibold text-[#111827]">Tracked Topics</span>
-            <p className="text-[11px] text-[#9ca3af]">{topics.length} topics monitored.</p>
+          {/* Team */}
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+            <div className="flex items-center gap-2"><Users size={14} className="text-gray-400" /><span className="text-[13px] font-semibold text-gray-900">Team</span><span className="text-[11px] text-gray-400">{team.length}</span></div>
+            {team.map((m) => (
+              <div key={m.email} className="flex items-center justify-between rounded-[10px] border border-gray-200 p-2.5">
+                <div className="flex items-center gap-2.5">
+                  <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-medium text-gray-500 uppercase">{m.email[0]}</div>
+                  <span className="text-[13px] text-gray-900">{m.email}</span>
+                </div>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${m.role === 'admin' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-500'}`}>{m.role}</span>
+              </div>
+            ))}
+            <div className="pt-1 border-t border-gray-100 space-y-2">
+              <Label className="text-[13px]">Invite</Label>
+              <div className="flex gap-2">
+                <Input placeholder="email@example.com" type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} className="flex-1 rounded-[10px] text-[13px]" />
+                <Select value={inviteRole} onValueChange={setInviteRole}><SelectTrigger className="w-[90px] rounded-[10px] text-[13px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="viewer">Viewer</SelectItem><SelectItem value="admin">Admin</SelectItem></SelectContent></Select>
+                <button disabled={!inviteEmail.trim()} className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 disabled:opacity-40 transition-colors shrink-0"><Plus size={14} />Invite</button>
+              </div>
+            </div>
           </div>
-          <div className="flex flex-wrap gap-1.5">
-            {topics.map((topic) => (
-              <span key={topic} className="flex items-center gap-1 rounded-full bg-[#f3f4f6] px-2.5 py-0.5 text-[11px] text-[#6b7280]">
-                {topic}
-                <button onClick={() => removeTopic(topic)} className="rounded-full p-0.5 hover:bg-gray-200 transition-colors">
-                  <X className="size-2.5" />
-                </button>
-              </span>
+
+          {/* Notifications */}
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-1">
+            <div className="flex items-center gap-2 mb-2"><Bell size={14} className="text-gray-400" /><span className="text-[13px] font-semibold text-gray-900">Notifications</span></div>
+            {notifs.map((n, i) => (
+              <div key={n.id}>
+                <div className="flex items-center justify-between py-2.5">
+                  <div className="pr-3"><p className="text-[13px] font-medium text-gray-900">{n.label}</p><p className="text-[11px] text-gray-400">{n.desc}</p></div>
+                  <button role="switch" aria-checked={n.enabled} onClick={() => setNotifs((p) => p.map((x) => x.id === n.id ? { ...x, enabled: !x.enabled } : x))}
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${n.enabled ? 'bg-emerald-500' : 'bg-gray-200'}`}>
+                    <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${n.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+                  </button>
+                </div>
+                {i < notifs.length - 1 && <div className="border-b border-gray-100" />}
+              </div>
             ))}
           </div>
-          <div className="flex gap-2 pt-1 border-t border-[#e5e7eb]">
-            <Input placeholder="New topic…" value={newTopic} onChange={(e) => setNewTopic(e.target.value)} onKeyDown={(e) => e.key === 'Enter' && addTopic()} className="flex-1 rounded-lg text-[13px]" />
-            <Button variant="outline" size="sm" className="rounded-lg text-[13px]" onClick={addTopic} disabled={!newTopic.trim()}>
-              <Plus className="size-3.5" />Add
-            </Button>
-          </div>
         </div>
 
-        {/* Team */}
-        <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 space-y-3">
-          <div className="flex items-center gap-2">
-            <Users className="size-3.5 text-[#9ca3af]" />
-            <span className="text-[13px] font-semibold text-[#111827]">Team</span>
-            <span className="text-[11px] text-[#9ca3af]">{team.length} members</span>
-          </div>
-          {team.map((m) => (
-            <div key={m.email} className="flex items-center justify-between rounded-lg border border-[#e5e7eb] p-2.5">
-              <div className="flex items-center gap-2.5">
-                <div className="flex h-6 w-6 items-center justify-center rounded-full bg-[#f3f4f6] text-[10px] font-medium text-[#6b7280] uppercase">{m.email.charAt(0)}</div>
-                <span className="text-[13px] text-[#111827]">{m.email}</span>
-              </div>
-              <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${m.role === 'admin' ? 'bg-[#111827] text-white' : 'bg-[#f3f4f6] text-[#6b7280]'}`}>
-                {m.role}
-              </span>
+        <div className="rounded-[12px] border border-gray-100 p-4">
+          <div className="flex items-center gap-2 mb-3"><CreditCard size={14} className="text-gray-400" /><span className="text-[13px] font-semibold text-gray-900">Billing</span></div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="rounded-full bg-violet-50 text-violet-600 px-2.5 py-0.5 text-[10px] font-semibold">Enterprise</span>
+              <span className="text-[13px] text-gray-500">Billed annually · Custom pricing</span>
             </div>
-          ))}
-          <div className="pt-1 border-t border-[#e5e7eb] space-y-2">
-            <Label className="text-[13px]">Invite Member</Label>
-            <div className="flex gap-2">
-              <Input placeholder="email@example.com" type="email" value={inviteEmail} onChange={(e) => setInviteEmail(e.target.value)} className="flex-1 rounded-lg text-[13px]" />
-              <Select value={inviteRole} onValueChange={setInviteRole}>
-                <SelectTrigger className="w-[100px] rounded-lg text-[13px]"><SelectValue /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="viewer">Viewer</SelectItem>
-                  <SelectItem value="admin">Admin</SelectItem>
-                </SelectContent>
-              </Select>
-              <Button className="rounded-lg text-[13px] shrink-0" disabled={!inviteEmail.trim()}>
-                <Plus className="size-3.5" />Invite
-              </Button>
-            </div>
+            <button className="flex items-center gap-1 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors"><CreditCard size={13} />Manage</button>
           </div>
-        </div>
-
-        {/* Notifications */}
-        <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 space-y-1">
-          <div className="flex items-center gap-2 mb-2">
-            <Bell className="size-3.5 text-[#9ca3af]" />
-            <span className="text-[13px] font-semibold text-[#111827]">Notifications</span>
-          </div>
-          {notifications.map((n, i) => (
-            <div key={n.id}>
-              <div className="flex items-center justify-between py-2.5">
-                <div className="pr-3">
-                  <p className="text-[13px] font-medium text-[#111827]">{n.label}</p>
-                  <p className="text-[11px] text-[#9ca3af]">{n.description}</p>
-                </div>
-                <button
-                  role="switch"
-                  aria-checked={n.enabled}
-                  onClick={() => toggleNotification(n.id)}
-                  className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${n.enabled ? 'bg-emerald-500' : 'bg-gray-200'}`}
-                >
-                  <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${n.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
-                </button>
-              </div>
-              {i < notifications.length - 1 && <div className="border-b border-[#e5e7eb]" />}
-            </div>
-          ))}
-        </div>
-      </div>
-
-      {/* Billing */}
-      <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
-        <div className="flex items-center gap-2 mb-3">
-          <CreditCard className="size-3.5 text-[#9ca3af]" />
-          <span className="text-[13px] font-semibold text-[#111827]">Billing</span>
-        </div>
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2.5">
-            <span className="rounded-full bg-violet-100 text-violet-700 px-2.5 py-0.5 text-[11px] font-medium">Enterprise</span>
-            <span className="text-[13px] text-[#6b7280]">Billed annually · Custom pricing</span>
-          </div>
-          <Button variant="outline" size="sm" className="rounded-lg text-[13px] h-8">
-            <CreditCard className="size-3" />Manage
-          </Button>
         </div>
       </div>
     </div>

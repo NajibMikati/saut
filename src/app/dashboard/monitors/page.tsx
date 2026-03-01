@@ -2,9 +2,14 @@
 
 import { useState } from 'react'
 import Link from 'next/link'
-import { Plus, Activity, Globe } from 'lucide-react'
-import { SparkAreaChart } from '@tremor/react'
-import { Badge } from '@/components/ui/badge'
+import { Plus, Activity } from 'lucide-react'
+import {
+  SentimentBar,
+  Sparkline,
+  DeltaBadge,
+  VelocityBadge,
+  PageHeader,
+} from '@/components/dashboard/ui'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -18,11 +23,11 @@ import { Label } from '@/components/ui/label'
 import { Textarea } from '@/components/ui/textarea'
 import { Checkbox } from '@/components/ui/checkbox'
 
-function generateSparkData(baseline: number, volatility: number): { day: string; sentiment: number }[] {
-  return Array.from({ length: 7 }, (_, i) => ({
-    day: `Day ${i + 1}`,
-    sentiment: Math.round(baseline + (Math.random() - 0.5) * volatility * 2),
-  }))
+function rng(base: number, n: number): number[] {
+  const a: number[] = []
+  let v = base
+  for (let i = 0; i < n; i++) { v += (Math.random() - 0.5) * 8; a.push(Math.round(Math.max(0, Math.min(100, v)))) }
+  return a
 }
 
 interface Monitor {
@@ -31,54 +36,19 @@ interface Monitor {
   polls: number
   voices: number
   sentiment: number
-  sentimentDelta: number
+  delta: number
+  velocity: number
   platforms: string[]
-  regions: string[]
-  velocityAlert: boolean
-  sparkData: { day: string; sentiment: number }[]
-  dotColor: string
+  spark: number[]
+  color: string
 }
 
 const MONITORS: Monitor[] = [
-  {
-    id: 'mon-1',
-    title: "Public confidence in Lebanon's digital transformation",
-    polls: 3,
-    voices: 847,
-    sentiment: 62,
-    sentimentDelta: 3,
-    platforms: ['Reddit', 'X', 'News'],
-    regions: ['Lebanon'],
-    velocityAlert: false,
-    sparkData: generateSparkData(62, 5),
-    dotColor: '#10b981',
-  },
-  {
-    id: 'mon-2',
-    title: 'Sentiment toward MITAI initiatives',
-    polls: 5,
-    voices: 1203,
-    sentiment: 58,
-    sentimentDelta: -7,
-    platforms: ['X', 'News'],
-    regions: ['Lebanon', 'ME'],
-    velocityAlert: false,
-    sparkData: generateSparkData(58, 8),
-    dotColor: '#f59e0b',
-  },
-  {
-    id: 'mon-3',
-    title: 'Trust in Lebanese public institutions',
-    polls: 4,
-    voices: 2341,
-    sentiment: 44,
-    sentimentDelta: -12,
-    platforms: ['Reddit', 'X', 'News', 'Forums'],
-    regions: ['Lebanon'],
-    velocityAlert: true,
-    sparkData: generateSparkData(44, 12),
-    dotColor: '#ef4444',
-  },
+  { id: 'mon-1', title: "Public confidence in Lebanon's digital transformation", polls: 3, voices: 847, sentiment: 62, delta: 3, velocity: 1.2, platforms: ['Reddit', 'X', 'News'], spark: rng(62, 12), color: '#22c55e' },
+  { id: 'mon-2', title: 'Sentiment toward MITAI initiatives', polls: 5, voices: 1203, sentiment: 58, delta: -7, velocity: 1.8, platforms: ['X', 'News'], spark: rng(58, 12), color: '#f59e0b' },
+  { id: 'mon-3', title: 'Trust in Lebanese public institutions', polls: 4, voices: 2341, sentiment: 44, delta: -12, velocity: 3.1, platforms: ['Reddit', 'X', 'News', 'Forums'], spark: rng(44, 12), color: '#ef4444' },
+  { id: 'mon-4', title: 'Infrastructure spending priorities', polls: 3, voices: 567, sentiment: 39, delta: -3, velocity: 1.4, platforms: ['Reddit', 'News'], spark: rng(39, 12), color: '#3b82f6' },
+  { id: 'mon-5', title: 'Economic recovery and outlook', polls: 4, voices: 891, sentiment: 52, delta: 2, velocity: 1.1, platforms: ['X', 'News', 'Forums'], spark: rng(52, 12), color: '#f59e0b' },
 ]
 
 const PLATFORM_OPTIONS = ['Reddit', 'X', 'News', 'YouTube', 'Forums'] as const
@@ -87,135 +57,104 @@ export default function MonitorsPage() {
   const [dialogOpen, setDialogOpen] = useState(false)
   const [selectedPlatforms, setSelectedPlatforms] = useState<string[]>([])
 
-  function togglePlatform(platform: string) {
-    setSelectedPlatforms((prev) =>
-      prev.includes(platform) ? prev.filter((p) => p !== platform) : [...prev, platform],
-    )
+  function togglePlatform(p: string) {
+    setSelectedPlatforms((prev) => prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p])
   }
 
   return (
-    <div className="px-6 py-5">
-      {/* Page header */}
-      <div className="flex items-center justify-between mb-4">
-        <h1 className="text-sm font-semibold text-[#111827]">Monitors</h1>
-
+    <div className="flex flex-col h-full">
+      <PageHeader title="Monitors">
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button size="sm" className="rounded-lg text-[13px] h-8">
-              <Plus className="size-3.5 mr-1" />
-              Create Monitor
-            </Button>
+            <button className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-colors">
+              <Plus size={14} />
+              New Monitor
+            </button>
           </DialogTrigger>
-          <DialogContent className="sm:max-w-lg rounded-xl">
+          <DialogContent className="sm:max-w-lg rounded-[16px] border-gray-200">
             <DialogHeader>
-              <DialogTitle className="text-sm font-semibold">Create Monitor</DialogTitle>
+              <DialogTitle className="text-[14px] font-semibold">Create Monitor</DialogTitle>
             </DialogHeader>
-
-            <form
-              className="space-y-4 pt-1"
-              onSubmit={(e) => {
-                e.preventDefault()
-                setDialogOpen(false)
-              }}
-            >
+            <form className="space-y-4 pt-1" onSubmit={(e) => { e.preventDefault(); setDialogOpen(false) }}>
               <div className="space-y-1.5">
-                <Label htmlFor="mon-title" className="text-[13px]">Title</Label>
-                <Input id="mon-title" placeholder="e.g. Public trust in institutions" className="rounded-lg text-[13px]" />
+                <Label className="text-[13px]">Title</Label>
+                <Input placeholder="e.g. Public trust in institutions" className="rounded-[10px] text-[13px]" />
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="mon-desc" className="text-[13px]">Description</Label>
-                <Textarea id="mon-desc" placeholder="What should this monitor track?" rows={3} className="rounded-lg text-[13px]" />
+                <Label className="text-[13px]">Description</Label>
+                <Textarea placeholder="What should this monitor track?" rows={3} className="rounded-[10px] text-[13px]" />
               </div>
               <div className="space-y-1.5">
                 <Label className="text-[13px]">Platforms</Label>
                 <div className="flex flex-wrap gap-3">
                   {PLATFORM_OPTIONS.map((p) => (
-                    <label key={p} className="flex items-center gap-1.5 text-[13px] text-[#6b7280] cursor-pointer">
-                      <Checkbox
-                        checked={selectedPlatforms.includes(p)}
-                        onCheckedChange={() => togglePlatform(p)}
-                      />
+                    <label key={p} className="flex items-center gap-1.5 text-[13px] text-gray-500 cursor-pointer">
+                      <Checkbox checked={selectedPlatforms.includes(p)} onCheckedChange={() => togglePlatform(p)} />
                       {p}
                     </label>
                   ))}
                 </div>
               </div>
               <div className="space-y-1.5">
-                <Label htmlFor="mon-regions" className="text-[13px]">Regions</Label>
-                <Input id="mon-regions" placeholder="e.g. Lebanon, Middle East" className="rounded-lg text-[13px]" />
+                <Label className="text-[13px]">Regions</Label>
+                <Input placeholder="e.g. Lebanon, Middle East" className="rounded-[10px] text-[13px]" />
               </div>
               <div className="flex justify-end gap-2 pt-2">
-                <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} className="rounded-lg text-[13px]">
-                  Cancel
-                </Button>
-                <Button type="submit" className="rounded-lg text-[13px]">
-                  <Activity className="size-3.5 mr-1" />
-                  Create
+                <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} className="rounded-[10px] text-[13px]">Cancel</Button>
+                <Button type="submit" className="rounded-[10px] text-[13px] bg-gray-900 hover:bg-gray-800">
+                  <Activity size={14} className="mr-1" />Create
                 </Button>
               </div>
             </form>
           </DialogContent>
         </Dialog>
-      </div>
+      </PageHeader>
 
-      {/* Monitor list */}
-      <div className="rounded-xl border border-[#e5e7eb] bg-white overflow-hidden">
-        {MONITORS.map((monitor, i) => {
-          const deltaPositive = monitor.sentimentDelta > 0
-          const deltaLabel = deltaPositive ? `+${monitor.sentimentDelta}` : `${monitor.sentimentDelta}`
-          const deltaColor = deltaPositive ? 'text-emerald-600' : 'text-red-600'
-
-          return (
-            <Link
-              key={monitor.id}
-              href={`/dashboard/monitors/${monitor.id}`}
-              className={`flex items-center gap-4 px-4 py-3 hover:bg-[#f9fafb] transition-colors ${
-                i > 0 ? 'border-t border-[#e5e7eb]' : ''
-              }`}
-            >
-              {/* Status dot */}
-              <span className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: monitor.dotColor }} />
-
-              {/* Title */}
-              <div className="flex-1 min-w-0">
-                <span className="text-[13px] font-medium text-[#111827] truncate block">{monitor.title}</span>
-              </div>
-
-              {/* Stats */}
-              <span className="text-[11px] text-[#9ca3af] shrink-0 tabular-nums">{monitor.polls} polls</span>
-              <span className="text-[11px] text-[#9ca3af] shrink-0 tabular-nums">{monitor.voices.toLocaleString()} voices</span>
-
-              {/* Sentiment */}
-              <span className="text-[13px] font-medium text-[#111827] tabular-nums shrink-0 w-8 text-right">{monitor.sentiment}</span>
-              <span className={`text-[11px] font-medium shrink-0 w-8 text-right tabular-nums ${deltaColor}`}>{deltaLabel}</span>
-
-              {/* Platform tags */}
-              <div className="flex gap-1 shrink-0">
-                {monitor.platforms.map((p) => (
-                  <span key={p} className="rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[10px] font-medium text-[#6b7280]">
-                    {p}
-                  </span>
-                ))}
-              </div>
-
-              {/* Velocity alert */}
-              {monitor.velocityAlert && (
-                <Badge variant="outline" className="rounded-full text-[10px] text-amber-600 border-amber-200 bg-amber-50 shrink-0">
-                  ⚠ Velocity
-                </Badge>
-              )}
-
-              {/* Sparkline */}
-              <SparkAreaChart
-                data={monitor.sparkData}
-                categories={['sentiment']}
-                index="day"
-                colors={[deltaPositive ? 'emerald' : 'red']}
-                className="h-6 w-16 shrink-0"
-              />
-            </Link>
-          )
-        })}
+      <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+          <table className="w-full">
+            <thead>
+              <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                <th className="py-2 px-4 text-left w-8" />
+                <th className="py-2 px-2 text-left">Monitor</th>
+                <th className="py-2 px-2 text-right w-16">Polls</th>
+                <th className="py-2 px-2 text-right w-20">Voices</th>
+                <th className="py-2 px-2 w-[110px]">Sentiment</th>
+                <th className="py-2 px-2 text-center w-14">Δ 24h</th>
+                <th className="py-2 px-2 text-center w-16">Vel</th>
+                <th className="py-2 px-2 text-left w-32">Platforms</th>
+                <th className="py-2 px-2 w-[60px]" />
+              </tr>
+            </thead>
+            <tbody>
+              {MONITORS.map((m) => (
+                <tr key={m.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors group">
+                  <td className="py-2.5 px-4">
+                    <span className="w-[7px] h-[7px] rounded-full block" style={{ background: m.color }} />
+                  </td>
+                  <td className="py-2.5 px-2">
+                    <Link href={`/dashboard/monitors/${m.id}`} className="text-[13px] font-medium text-gray-900 hover:underline underline-offset-2 decoration-gray-300">
+                      {m.title}
+                    </Link>
+                  </td>
+                  <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{m.polls}</td>
+                  <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{m.voices.toLocaleString()}</td>
+                  <td className="py-2.5 px-2"><SentimentBar value={m.sentiment} /></td>
+                  <td className="py-2.5 px-2 text-center"><DeltaBadge value={m.delta} /></td>
+                  <td className="py-2.5 px-2 text-center"><VelocityBadge value={m.velocity} /></td>
+                  <td className="py-2.5 px-2">
+                    <div className="flex gap-1">
+                      {m.platforms.map((p) => (
+                        <span key={p} className="px-1.5 py-0.5 rounded-full bg-gray-100 text-[10px] font-medium text-gray-500">{p}</span>
+                      ))}
+                    </div>
+                  </td>
+                  <td className="py-2.5 px-2"><Sparkline data={m.spark} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
       </div>
     </div>
   )
