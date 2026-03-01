@@ -1,5 +1,6 @@
 'use client'
 
+import { useState, useEffect } from 'react'
 import Link from 'next/link'
 import { usePathname, useRouter } from 'next/navigation'
 import {
@@ -51,6 +52,18 @@ export function DashboardSidebar({ orgName, orgInitial }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const { signOut } = useClerk()
+  const [logoSrc, setLogoSrc] = useState<string | null>(null)
+
+  useEffect(() => {
+    setLogoSrc(localStorage.getItem('workspace-logo'))
+    const refresh = () => setLogoSrc(localStorage.getItem('workspace-logo'))
+    window.addEventListener('storage', refresh)
+    window.addEventListener('workspace-logo-changed', refresh)
+    return () => {
+      window.removeEventListener('storage', refresh)
+      window.removeEventListener('workspace-logo-changed', refresh)
+    }
+  }, [])
 
   function isActive(href: string) {
     if (href === '/dashboard') return pathname === '/dashboard'
@@ -66,9 +79,13 @@ export function DashboardSidebar({ orgName, orgInitial }: Props) {
         <DropdownMenu>
           <DropdownMenuTrigger asChild>
             <button className="flex items-center gap-2.5 w-full px-2 py-2 rounded-[10px] hover:bg-stone-100/60 transition-colors cursor-pointer outline-none">
-              <div className="w-7 h-7 rounded-[10px] bg-emerald-700 flex items-center justify-center shadow-sm flex-shrink-0">
-                <span className="text-[10px] font-bold text-white tracking-tight">{orgInitial}</span>
-              </div>
+              {logoSrc ? (
+                <img src={logoSrc} alt="" className="w-7 h-7 rounded-[10px] object-cover flex-shrink-0 shadow-sm" />
+              ) : (
+                <div className="w-7 h-7 rounded-[10px] bg-emerald-700 flex items-center justify-center shadow-sm flex-shrink-0">
+                  <span className="text-[10px] font-bold text-white tracking-tight">{orgInitial}</span>
+                </div>
+              )}
               <div className="flex-1 min-w-0 text-left">
                 <div className="text-[13px] font-semibold text-gray-900 truncate">{displayName}</div>
                 <div className="text-[10px] text-gray-400 -mt-0.5">Enterprise · Lebanon</div>

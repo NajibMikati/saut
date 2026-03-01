@@ -1,10 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Users, Bell, CreditCard, X, Plus, Pencil } from 'lucide-react'
+import { Users, Bell, CreditCard, X, Plus, Pencil, Camera, Trash2 } from 'lucide-react'
 import { PageHeader, SectionHeader } from '@/components/dashboard/ui'
 
 const INITIAL_TOPICS = ['Trust in Lebanese public institutions', 'Sentiment toward MITAI initiatives', 'Public opinion on electoral reform', 'Infrastructure spending priorities', 'Digital transformation readiness', 'Diaspora engagement and trust', 'Tech talent retention in Lebanon', 'Economic recovery sentiment']
@@ -27,6 +27,32 @@ export default function SettingsPage() {
   const [inviteRole, setInviteRole] = useState('viewer')
   const [notifs, setNotifs] = useState(INITIAL_NOTIFS)
   const [editingOrg, setEditingOrg] = useState(false)
+  const [logoSrc, setLogoSrc] = useState<string | null>(null)
+  const logoInputRef = useRef<HTMLInputElement>(null)
+
+  useEffect(() => {
+    setLogoSrc(localStorage.getItem('workspace-logo'))
+  }, [])
+
+  function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result as string
+      localStorage.setItem('workspace-logo', dataUrl)
+      setLogoSrc(dataUrl)
+      window.dispatchEvent(new Event('workspace-logo-changed'))
+    }
+    reader.readAsDataURL(file)
+    e.target.value = ''
+  }
+
+  function handleLogoRemove() {
+    localStorage.removeItem('workspace-logo')
+    setLogoSrc(null)
+    window.dispatchEvent(new Event('workspace-logo-changed'))
+  }
 
   function addTopic() { const t = newTopic.trim(); if (!t || topics.includes(t)) return; setTopics((p) => [...p, t]); setNewTopic('') }
 
@@ -41,6 +67,33 @@ export default function SettingsPage() {
               <span className="text-[13px] font-semibold text-gray-900">Organization</span>
               <button onClick={() => setEditingOrg(!editingOrg)} className="flex items-center gap-1 px-2 py-1 rounded-[8px] border border-gray-200 text-[11px] text-gray-500 hover:bg-gray-50 transition-colors"><Pencil size={11} />{editingOrg ? 'Done' : 'Edit'}</button>
             </div>
+
+            {/* Workspace icon */}
+            <div className="flex items-center gap-3 pb-2 border-b border-gray-100">
+              <div className="relative group cursor-pointer" onClick={() => logoInputRef.current?.click()}>
+                <div className="w-12 h-12 rounded-[12px] bg-emerald-700 flex items-center justify-center overflow-hidden shadow-sm">
+                  {logoSrc ? (
+                    <img src={logoSrc} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <span className="text-[16px] font-bold text-white tracking-tight">MI</span>
+                  )}
+                </div>
+                <div className="absolute inset-0 bg-black/40 rounded-[12px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                  <Camera size={16} className="text-white" />
+                </div>
+                <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={handleLogoUpload} className="hidden" />
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-medium text-gray-900">Workspace icon</p>
+                <p className="text-[11px] text-gray-400">Shown in the sidebar and workspace header</p>
+              </div>
+              {logoSrc && (
+                <button onClick={handleLogoRemove} className="flex items-center gap-1 px-2 py-1 rounded-[8px] border border-gray-200 text-[11px] text-gray-400 hover:text-red-500 hover:border-red-200 transition-colors">
+                  <Trash2 size={11} />Remove
+                </button>
+              )}
+            </div>
+
             <div className="grid grid-cols-[72px_1fr] gap-y-2.5 gap-x-3 text-[13px]">
               <span className="text-gray-400">Name</span>{editingOrg ? <Input defaultValue="MITAI" className="rounded-[10px] text-[13px] h-7" /> : <span className="font-medium text-gray-900">MITAI</span>}
               <span className="text-gray-400">Domain</span>{editingOrg ? <Input defaultValue="mitai.gov.lb" className="rounded-[10px] text-[13px] h-7" /> : <span className="font-medium text-gray-900">mitai.gov.lb</span>}

@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent } from '@/components/ui/card'
@@ -15,7 +15,7 @@ import {
   SelectValue,
 } from '@/components/ui/select'
 import { Badge } from '@/components/ui/badge'
-import { Plus, X, ArrowRight, ArrowLeft, Check } from 'lucide-react'
+import { Plus, X, ArrowRight, ArrowLeft, Check, Camera, Trash2 } from 'lucide-react'
 
 const STEPS = ['Organization', 'Topics', 'Monitors', 'Alerts'] as const
 
@@ -120,6 +120,28 @@ export default function SetupPage() {
   const [domain, setDomain] = useState('')
   const [country, setCountry] = useState('Lebanon')
   const [secondaryRegions, setSecondaryRegions] = useState('Middle East, Global')
+  const [logoSrc, setLogoSrc] = useState<string | null>(null)
+  const logoInputRef = useRef<HTMLInputElement>(null)
+
+  function handleLogoUpload(e: React.ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    if (!file) return
+    const reader = new FileReader()
+    reader.onload = (ev) => {
+      const dataUrl = ev.target?.result as string
+      localStorage.setItem('workspace-logo', dataUrl)
+      setLogoSrc(dataUrl)
+      window.dispatchEvent(new Event('workspace-logo-changed'))
+    }
+    reader.readAsDataURL(file)
+    e.target.value = ''
+  }
+
+  function handleLogoRemove() {
+    localStorage.removeItem('workspace-logo')
+    setLogoSrc(null)
+    window.dispatchEvent(new Event('workspace-logo-changed'))
+  }
 
   const [selectedTopics, setSelectedTopics] = useState<Set<string>>(
     () => new Set(SUGGESTED_TOPICS.filter((t) => t.defaultChecked).map((t) => t.label))
@@ -216,6 +238,34 @@ export default function SetupPage() {
               </div>
 
               <div className="space-y-5">
+                {/* Workspace icon */}
+                <div className="space-y-2">
+                  <Label>Workspace icon <span className="text-muted-foreground font-normal">(optional)</span></Label>
+                  <div className="flex items-center gap-4">
+                    <div className="relative group cursor-pointer" onClick={() => logoInputRef.current?.click()}>
+                      <div className="w-16 h-16 rounded-[14px] bg-emerald-700 flex items-center justify-center overflow-hidden shadow-sm">
+                        {logoSrc ? (
+                          <img src={logoSrc} alt="" className="w-full h-full object-cover" />
+                        ) : (
+                          <Camera size={20} className="text-white/60" />
+                        )}
+                      </div>
+                      <div className="absolute inset-0 bg-black/40 rounded-[14px] opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <Camera size={18} className="text-white" />
+                      </div>
+                      <input ref={logoInputRef} type="file" accept="image/png,image/jpeg,image/svg+xml,image/webp" onChange={handleLogoUpload} className="hidden" />
+                    </div>
+                    <div className="flex-1">
+                      <p className="text-sm text-muted-foreground">Upload a logo or icon. It will appear in the sidebar.</p>
+                      {logoSrc && (
+                        <button type="button" onClick={handleLogoRemove} className="mt-1 flex items-center gap-1 text-xs text-muted-foreground hover:text-red-500 transition-colors">
+                          <Trash2 size={12} />Remove
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                </div>
+
                 <div className="space-y-2">
                   <Label htmlFor="org-name">Organization name</Label>
                   <Input
