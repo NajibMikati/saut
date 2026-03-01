@@ -3,6 +3,7 @@ import { currentUser } from '@clerk/nextjs/server'
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar'
 import { CommandMenu } from '@/components/dashboard/CommandMenu'
 import { getWorkspace } from '@/lib/enterprise-store'
+import { getMonitors, getPolls } from '@/lib/dashboard/queries'
 import { MOCK_ENTERPRISE_EMAIL, MOCK_WORKSPACE } from '@/lib/mock-enterprise-data'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -30,9 +31,19 @@ export default async function DashboardLayout({ children }: { children: React.Re
     .join('')
     .toUpperCase()
 
+  const [monitors, polls] = await Promise.all([getMonitors(), getPolls()])
+  const sidebarMonitors = monitors.map((m) => {
+    const mPollIds = m.monitor_polls.map((mp) => mp.poll_id)
+    const mPolls = polls.filter((p) => mPollIds.includes(p.id))
+    const sentiment = mPolls.length > 0
+      ? Math.round(mPolls.reduce((s, p) => s + p.sentiment, 0) / mPolls.length)
+      : 50
+    return { id: m.id, title: m.title, color: m.color || '#6b7280', sentiment }
+  })
+
   return (
     <div className="flex h-screen overflow-hidden bg-[#FAFAF9] p-2 pl-0 gap-0" style={{ fontFamily: "'Inter', sans-serif" }}>
-      <DashboardSidebar orgName={ws.org_name} orgInitial={orgInitial} />
+      <DashboardSidebar orgName={ws.org_name} orgInitial={orgInitial} monitors={sidebarMonitors} />
       <main className="flex-1 bg-white rounded-[16px] overflow-hidden flex flex-col shadow-[0_0_0_1px_rgba(0,0,0,0.03),0_2px_8px_rgba(0,0,0,0.04)]">
         {children}
       </main>

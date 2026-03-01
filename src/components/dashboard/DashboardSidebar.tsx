@@ -37,18 +37,20 @@ const TOOLS = [
   { label: 'API', href: '/dashboard/api', icon: Key },
 ]
 
-const MONITORS = [
-  { label: 'Institutional Trust', href: '/dashboard/monitors/mon-3', value: 24, color: '#ef4444' },
-  { label: 'MITAI & Tech Policy', href: '/dashboard/monitors/mon-2', value: 58, color: '#8b5cf6' },
-  { label: 'Digital Government', href: '/dashboard/monitors/mon-1', value: 66, color: '#22c55e' },
-]
+interface SidebarMonitor {
+  id: string
+  title: string
+  color: string
+  sentiment: number
+}
 
 interface Props {
   orgName: string
   orgInitial: string
+  monitors?: SidebarMonitor[]
 }
 
-export function DashboardSidebar({ orgName, orgInitial }: Props) {
+export function DashboardSidebar({ orgName, orgInitial, monitors = [] }: Props) {
   const pathname = usePathname()
   const router = useRouter()
   const { signOut } = useClerk()
@@ -192,18 +194,18 @@ export function DashboardSidebar({ orgName, orgInitial }: Props) {
         </div>
       </div>
       <div className="px-2 space-y-0.5">
-        {MONITORS.map((m) => (
+        {monitors.map((m) => (
           <Link
-            key={m.href}
-            href={m.href}
+            key={m.id}
+            href={`/dashboard/monitors/${m.id}`}
             className="flex items-center gap-2.5 px-3 py-[5px] rounded-[10px] text-[12px] text-gray-500 hover:bg-stone-100/60 transition-all cursor-pointer"
           >
             <span
               className="w-[7px] h-[7px] rounded-full flex-shrink-0"
               style={{ background: m.color }}
             />
-            <span className="flex-1 truncate">{m.label}</span>
-            <span className="text-[11px] font-mono tabular-nums text-gray-400">{m.value}</span>
+            <span className="flex-1 truncate">{m.title}</span>
+            <span className="text-[11px] font-mono tabular-nums text-gray-400">{m.sentiment}</span>
           </Link>
         ))}
       </div>
