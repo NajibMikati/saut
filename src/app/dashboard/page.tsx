@@ -1,4 +1,4 @@
-import { getPolls, getVoices, getMonitors, getAlertEvents } from '@/lib/dashboard/queries'
+import { getPolls, getVoices, getMonitors, getAlertEvents, seededSparkline } from '@/lib/dashboard/queries'
 import { OverviewClient } from './overview-client'
 
 export const dynamic = 'force-dynamic'
@@ -21,13 +21,16 @@ export default async function OverviewPage() {
     activeAlerts: alerts.filter((a) => a.status === 'active').length,
   }
 
+  const sparkMap: Record<string, number[]> = {}
+  for (const p of polls) sparkMap[p.id] = seededSparkline(p.id, p.sentiment, 12)
+
   return (
     <OverviewClient
-      polls={polls}
-      voices={voices}
-      monitors={monitors}
-      alerts={alerts}
       stats={stats}
+      polls={polls}
+      sparkMap={sparkMap}
+      voices={voices}
+      alerts={alerts}
     />
   )
 }

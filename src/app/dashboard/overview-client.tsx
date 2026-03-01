@@ -1,10 +1,9 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import {
   SentimentBar,
   Sparkline,
-  VelocityBadge,
   DeltaBadge,
   CategoryPill,
   VoiceCard,
@@ -15,37 +14,15 @@ import {
   TimePills,
   type VoiceDetail,
 } from '@/components/dashboard/ui'
-import type { DashboardPoll, DashboardVoice, MonitorRow, DashboardAlert } from '@/lib/dashboard/queries'
-
-interface OverviewStats {
-  monitors: number
-  polls: number
-  voices: number
-  avgSentiment: number
-  activeAlerts: number
-}
-
-interface Props {
-  stats: OverviewStats
-  polls: DashboardPoll[]
-  monitors: MonitorRow[]
-  alerts: DashboardAlert[]
-  voices: DashboardVoice[]
-}
+import type { DashboardPoll, DashboardVoice, DashboardAlert } from '@/lib/dashboard/queries'
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
-  const minutes = Math.floor(diff / 60000)
-  if (minutes < 60) return `${minutes}m ago`
-  const hours = Math.floor(minutes / 60)
-  if (hours < 24) return `${hours}h ago`
-  return `${Math.floor(hours / 24)}d ago`
-}
-
-function rng(base: number, n: number): number[] {
-  const a: number[] = []; let v = base
-  for (let i = 0; i < n; i++) { v += (Math.random() - 0.5) * 8; a.push(Math.round(Math.max(0, Math.min(100, v)))) }
-  return a
+  const mins = Math.floor(diff / 60000)
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.floor(hrs / 24)}d ago`
 }
 
 const ALERT_DOT: Record<string, string> = {
@@ -54,42 +31,52 @@ const ALERT_DOT: Record<string, string> = {
   sentiment_flip: 'bg-blue-500',
 }
 
-function enrichVoice(v: DashboardVoice, polls: DashboardPoll[]): VoiceDetail {
-  return {
-    id: String(v.id),
-    platform: v.platform,
-    source: v.author,
-    author: v.author,
-    time: timeAgo(v.time),
-    fullText: v.text,
-    stance: v.stance,
-    sentiment: 50,
-    topic: v.pollTopic,
-    keywords: v.pollTopic.toLowerCase().split(/\s+/).slice(0, 3),
-    replies: Math.floor(v.engagement * 0.15),
-    upvotes: v.engagement,
-    engagementRank: v.engagement > 1000 ? `Top ${Math.max(1, Math.floor(5000 / v.engagement))}% for this topic` : undefined,
-    linkedPolls: polls.filter((p) => p.id === v.pollId).slice(0, 2).map((p) => ({ id: p.id, question: p.question })),
-    originalUrl: v.url ?? undefined,
-  }
+interface Props {
+  stats: { monitors: number; polls: number; voices: number; avgSentiment: number; activeAlerts: number }
+  polls: DashboardPoll[]
+  sparkMap: Record<string, number[]>
+  voices: DashboardVoice[]
+  alerts: DashboardAlert[]
 }
 
-export function OverviewClient({ stats, polls, voices, monitors, alerts }: Props) {
+export function OverviewClient({ stats, polls, sparkMap, voices, alerts }: Props) {
   const [timeRange, setTimeRange] = useState('24h')
   const [voiceSheet, setVoiceSheet] = useState<VoiceDetail | null>(null)
 
-  const sparkCache = useMemo(() => {
-    const map: Record<string, number[]> = {}
-    for (const p of polls) map[p.id] = rng(p.sentiment, 12)
-    return map
-  }, [polls])
+  const topMovers = polls.slice(0, 6)
+  const activeAlerts = alerts.filter((a) => a.status === 'active')
 
-  const topMovers = useMemo(
-    () => [...polls].sort((a, b) => Math.abs(b.delta24h) - Math.abs(a.delta24h)).slice(0, 6),
-    [polls],
-  )
+  function openVoice(v: DashboardVoice) {
+    setVoiceSheet({
+      id: String(v.id),
+      platform: v.platform,
+      source: v.author,
+      author: v.author,
+      time: timeAgo(v.time),
+      fullText: v.text,
+      stance: v.stance,
+      sentiment: 50,
+      topic: v.pollTopic,
+      keywords: v.pollTopic.toLowerCase().split(/\s+/).slice(0, 3),
+      replies: Math.floor(v.engagement * 0.15),
+      upvotes: v.engagement,
+      originalUrl: v.url ?? undefined,
+    })
+  }
 
-  const activeAlerts = useMemo(() => alerts.filter((a) => a.status === 'active'), [alerts])
+  if (polls.length === 0) {
+    return (
+      <div className="flex flex-col h-full items-center justify-center text-center px-6">
+        <div className="w-12 h-12 rounded-[14px] bg-gray-100 flex items-center justify-center mb-3">
+          <span className="text-xl">📊</span>
+        </div>
+        <h2 className="text-[14px] font-semibold text-gray-900 mb-1">No data yet</h2>
+        <p className="text-[13px] text-gray-400 max-w-sm">
+          Run the SQL migrations in your Supabase dashboard to seed polls, voices, and monitors. Once the data is in the database, this page will populate automatically.
+        </p>
+      </div>
+    )
+  }
 
   return (
     <div className="flex flex-col h-full">
@@ -151,7 +138,6 @@ export function OverviewClient({ stats, polls, voices, monitors, alerts }: Props
                     <th className="py-2 px-2 text-left w-16">Cat</th>
                     <th className="py-2 px-2 w-[110px]">Sentiment</th>
                     <th className="py-2 px-2 text-center w-14">Δ 24h</th>
-                    <th className="py-2 px-2 text-center w-16">Vel</th>
                     <th className="py-2 px-2 w-[60px]" />
                   </tr>
                 </thead>
@@ -162,8 +148,7 @@ export function OverviewClient({ stats, polls, voices, monitors, alerts }: Props
                       <td className="py-2.5 px-2"><CategoryPill cat={poll.category} /></td>
                       <td className="py-2.5 px-2"><SentimentBar value={poll.sentiment} /></td>
                       <td className="py-2.5 px-2 text-center"><DeltaBadge value={poll.delta24h} /></td>
-                      <td className="py-2.5 px-2 text-center"><VelocityBadge value={poll.velocity} /></td>
-                      <td className="py-2.5 px-2"><Sparkline data={sparkCache[poll.id] ?? []} /></td>
+                      <td className="py-2.5 px-2"><Sparkline data={sparkMap[poll.id] ?? []} /></td>
                     </tr>
                   ))}
                 </tbody>
@@ -179,7 +164,9 @@ export function OverviewClient({ stats, polls, voices, monitors, alerts }: Props
             </span>
           </div>
           <div className="flex-1 overflow-y-auto px-5">
-            {voices.map((v) => (
+            {voices.length === 0 ? (
+              <p className="text-[13px] text-gray-400 py-6 text-center">No voices yet.</p>
+            ) : voices.map((v) => (
               <VoiceCard
                 key={v.id}
                 voice={{
@@ -190,7 +177,7 @@ export function OverviewClient({ stats, polls, voices, monitors, alerts }: Props
                   stance: v.stance,
                   topic: v.pollTopic,
                 }}
-                onClick={() => setVoiceSheet(enrichVoice(v, polls))}
+                onClick={() => openVoice(v)}
               />
             ))}
           </div>

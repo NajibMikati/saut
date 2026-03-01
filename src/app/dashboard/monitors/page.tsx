@@ -1,4 +1,4 @@
-import { getMonitors, getPolls } from '@/lib/dashboard/queries'
+import { getMonitors, getPolls, seededSparkline } from '@/lib/dashboard/queries'
 import { MonitorsClient } from './monitors-client'
 
 export const dynamic = 'force-dynamic'
@@ -7,24 +7,25 @@ export default async function MonitorsPage() {
   const [monitors, polls] = await Promise.all([getMonitors(), getPolls()])
 
   const monitorsWithStats = monitors.map((m) => {
-    const monitorPollIds = m.monitor_polls.map((mp) => mp.poll_id)
-    const monitorPolls = polls.filter((p) => monitorPollIds.includes(p.id))
+    const pollIds = m.monitor_polls.map((mp) => mp.poll_id)
+    const linked = polls.filter((p) => pollIds.includes(p.id))
+    const sentiment = linked.length > 0
+      ? Math.round(linked.reduce((s, p) => s + p.sentiment, 0) / linked.length)
+      : 50
+    const delta = linked.length > 0
+      ? +(linked.reduce((s, p) => s + p.delta24h, 0) / linked.length).toFixed(1)
+      : 0
     return {
       id: m.id,
       title: m.title,
-      color: m.color || '#6b7280',
+      color: m.color ?? '#6b7280',
+      pollCount: linked.length,
+      voices: linked.reduce((s, p) => s + p.voices, 0),
+      sentiment,
+      delta,
+      velocity: linked.length > 0 ? +(linked.reduce((s, p) => s + p.velocity, 0) / linked.length).toFixed(1) : 1,
       platforms: m.platforms,
-      pollCount: monitorPolls.length,
-      voices: monitorPolls.reduce((s, p) => s + p.voices, 0),
-      sentiment: monitorPolls.length > 0
-        ? Math.round(monitorPolls.reduce((s, p) => s + p.sentiment, 0) / monitorPolls.length)
-        : 50,
-      delta24h: monitorPolls.length > 0
-        ? +(monitorPolls.reduce((s, p) => s + p.delta24h, 0) / monitorPolls.length).toFixed(1)
-        : 0,
-      velocity: monitorPolls.length > 0
-        ? +(monitorPolls.reduce((s, p) => s + p.velocity, 0) / monitorPolls.length).toFixed(1)
-        : 1.0,
+      spark: seededSparkline(m.id, sentiment, 12),
     }
   })
 

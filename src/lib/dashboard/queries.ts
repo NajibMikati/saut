@@ -1,6 +1,30 @@
 import { auth } from '@clerk/nextjs/server'
 import { createServiceClient } from '@/lib/supabase/server'
 
+// ── Deterministic sparkline — same seed = same output every time ──
+
+export function seededSparkline(seed: string, base: number, n: number): number[] {
+  let h = 0
+  for (let i = 0; i < seed.length; i++) h = ((h << 5) - h + seed.charCodeAt(i)) | 0
+  const a: number[] = []
+  let v = base
+  for (let i = 0; i < n; i++) {
+    h = ((h << 5) - h + i) | 0
+    v += (((h & 0x7fffffff) % 1000) / 1000 - 0.5) * 8
+    a.push(Math.round(Math.max(5, Math.min(95, v))))
+  }
+  return a
+}
+
+export function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.floor(hrs / 24)}d ago`
+}
+
 // ── Workspace resolution ──
 
 async function resolveWorkspaceId(): Promise<string | null> {
@@ -265,18 +289,18 @@ export async function getMonitorDetail(monitorId: string) {
   const { data: links } = await supabase.from('monitor_polls').select('poll_id, relevance_score').eq('monitor_id', monitorId)
   const pollIds = links?.map((l) => l.poll_id) ?? []
 
-  let polls: DashboardPoll['options'] extends unknown[] ? Array<{ id: string; question: string; sentiment: number; voices: number; delta24h: number; velocity: number; options: { name: string; percentage: number; post_count: number; delta_24h: number; sentiment_score: number }[] }> : never = []
+  let polls: Array<{ id: string; question: string; category: string; sentiment: number; voices: number; delta24h: number; velocity: number; options: { name: string; percentage: number; post_count: number; delta_24h: number; sentiment_score: number }[] }> = []
   let voices: DashboardVoice[] = []
 
   if (pollIds.length > 0) {
-    const [{ data: pollRows }, { data: allOpts }, { data: voiceRows }, { data: pollMeta }] = await Promise.all([
-      supabase.from('poll_options').select('poll_id, name, percentage, post_count, delta_24h, sentiment_score').in('poll_id', pollIds),
+    const [{ data: allOpts }, { data: voiceRows }, { data: pollMeta }] = await Promise.all([
       supabase.from('poll_options').select('poll_id, name, percentage, post_count, delta_24h, sentiment_score').in('poll_id', pollIds),
       supabase.from('poll_voices').select('id, poll_id, platform, author_name, author_handle, content, stance, engagement, external_url, posted_at').in('poll_id', pollIds).order('posted_at', { ascending: false }).limit(50),
-      supabase.from('polls').select('id, topic').in('id', pollIds),
+      supabase.from('polls').select('id, topic, category').in('id', pollIds),
     ])
 
     const topicMap = new Map(pollMeta?.map((p) => [p.id, p.topic]) ?? [])
+    const catMap = new Map(pollMeta?.map((p) => [p.id, (p as Record<string, string>).category ?? 'Politics']) ?? [])
 
     polls = pollIds.map((pid) => {
       const opts = (allOpts ?? []).filter((o) => o.poll_id === pid)
@@ -286,6 +310,7 @@ export async function getMonitorDetail(monitorId: string) {
       return {
         id: pid,
         question: topicMap.get(pid) ?? pid,
+        category: catMap.get(pid) ?? 'Politics',
         sentiment: sent,
         voices: total,
         delta24h: delta,
@@ -341,6 +366,10 @@ export async function getAlertEvents(): Promise<DashboardAlert[]> {
   if (!wsId) return []
   const supabase = createServiceClient()
 
+  const monitors = await getMonitors()
+  const monitorIds = monitors.map((m) => m.id)
+  if (monitorIds.length === 0) return []
+
   const { data } = await supabase
     .from('alert_events')
     .select('id, poll_id, status, data, triggered_at, alerts!inner(type, threshold, channel, monitor_id, monitors(title, color))')
@@ -371,13 +400,23 @@ function buildAlertSummary(data: Record<string, unknown> | null): string {
   return parts.join(' — ') || String(data.monitor ?? '')
 }
 
-export async function getAlertRules() {
+export interface DashboardAlertRule {
+  id: string
+  monitor: string
+  type: string
+  threshold: string
+  channel: string
+  active: boolean
+  createdAt: string
+}
+
+export async function getAlertRules(): Promise<DashboardAlertRule[]> {
   const wsId = await resolveWorkspaceId()
   if (!wsId) return []
   const supabase = createServiceClient()
   const { data } = await supabase
     .from('alerts')
-    .select('id, type, threshold, channel, is_active, monitors(title)')
+    .select('id, type, threshold, channel, is_active, created_at, monitors(title)')
     .eq('workspace_id', wsId)
     .order('created_at', { ascending: false })
   return (data ?? []).map((r) => ({
@@ -387,6 +426,7 @@ export async function getAlertRules() {
     threshold: r.threshold ? `${r.threshold}×` : '—',
     channel: r.channel === 'both' ? 'Email + Webhook' : r.channel === 'email' ? 'Email' : 'Webhook',
     active: r.is_active,
+    createdAt: r.created_at,
   }))
 }
 

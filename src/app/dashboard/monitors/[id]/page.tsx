@@ -1,14 +1,25 @@
-import { getMonitorDetail } from '@/lib/dashboard/queries'
+import { getMonitorDetail, seededSparkline } from '@/lib/dashboard/queries'
 import { MonitorDetailClient } from './monitor-detail-client'
-import { redirect } from 'next/navigation'
 
 export const dynamic = 'force-dynamic'
 
-interface PageProps { params: Promise<{ id: string }> }
-
-export default async function MonitorDetailPage({ params }: PageProps) {
+export default async function MonitorDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
   const data = await getMonitorDetail(id)
-  if (!data) redirect('/dashboard/monitors')
-  return <MonitorDetailClient monitor={data.monitor} polls={data.polls} voices={data.voices} />
+
+  if (!data) {
+    return (
+      <div className="flex flex-col h-full items-center justify-center">
+        <h2 className="text-[14px] font-semibold text-gray-900 mb-1">Monitor not found</h2>
+        <p className="text-[13px] text-gray-400">This monitor doesn't exist or has been deleted.</p>
+      </div>
+    )
+  }
+
+  const pollsWithSpark = data.polls.map((p) => ({
+    ...p,
+    spark: seededSparkline(p.id, p.sentiment, 10),
+  }))
+
+  return <MonitorDetailClient monitor={data.monitor} polls={pollsWithSpark} voices={data.voices} />
 }

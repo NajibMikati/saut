@@ -4,25 +4,26 @@ import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar'
 import { CommandMenu } from '@/components/dashboard/CommandMenu'
 import { getWorkspace } from '@/lib/enterprise-store'
 import { getMonitors, getPolls } from '@/lib/dashboard/queries'
-import { MOCK_ENTERPRISE_EMAIL, MOCK_WORKSPACE } from '@/lib/mock-enterprise-data'
+
+const ENTERPRISE_EMAIL = 'enterprise@saut.gov.lb'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser()
   if (!user) redirect('/sign-in')
 
   const isEnterprise =
-    user.emailAddresses.some((e) => e.emailAddress === MOCK_ENTERPRISE_EMAIL) ||
+    user.emailAddresses.some((e) => e.emailAddress === ENTERPRISE_EMAIL) ||
     (user.publicMetadata?.tier as string) === 'enterprise'
 
   if (!isEnterprise) redirect('/')
 
   const workspace = await getWorkspace(user.id)
 
-  if (!workspace && !user.emailAddresses.some((e) => e.emailAddress === MOCK_ENTERPRISE_EMAIL)) {
+  if (!workspace && !user.emailAddresses.some((e) => e.emailAddress === ENTERPRISE_EMAIL)) {
     redirect('/dashboard/setup')
   }
 
-  const ws = workspace ?? MOCK_WORKSPACE
+  const ws = workspace ?? { id: '', org_name: 'SAUT Dashboard', tier: 'enterprise' as const, user_id: '', domain: '', country: '', secondary_regions: [], created_at: '', updated_at: '' }
   const orgInitial = ws.org_name
     .split(/[\s(]+/)
     .filter(Boolean)
