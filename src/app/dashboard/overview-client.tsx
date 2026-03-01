@@ -1,11 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import { Radar, BarChart3, Users, TrendingUp, AlertTriangle, ArrowUpRight, ArrowDownRight } from 'lucide-react'
-import { AreaChart, SparkAreaChart, BadgeDelta } from '@tremor/react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
+import { SparkAreaChart, BadgeDelta } from '@tremor/react'
 import { Badge } from '@/components/ui/badge'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import type { Monitor, AlertEvent } from '@/types/enterprise'
 import type { MockPoll, MockVoice } from '@/lib/mock-enterprise-data'
 
@@ -25,26 +22,6 @@ interface OverviewClientProps {
   voices: MockVoice[]
 }
 
-function StatCard({ title, value, icon: Icon, subtitle }: {
-  title: string
-  value: string | number
-  icon: React.ElementType
-  subtitle?: string
-}) {
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-center justify-between pb-2">
-        <CardTitle className="text-sm font-medium text-muted-foreground">{title}</CardTitle>
-        <Icon className="h-4 w-4 text-muted-foreground" />
-      </CardHeader>
-      <CardContent>
-        <div className="text-2xl font-bold">{value}</div>
-        {subtitle && <p className="text-xs text-muted-foreground mt-1">{subtitle}</p>}
-      </CardContent>
-    </Card>
-  )
-}
-
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
   const minutes = Math.floor(diff / 60000)
@@ -55,10 +32,10 @@ function timeAgo(dateStr: string): string {
 }
 
 const STANCE_COLORS: Record<string, string> = {
-  Supportive: 'bg-emerald-50 text-emerald-700 border-emerald-200',
-  Critical: 'bg-red-50 text-red-700 border-red-200',
-  Neutral: 'bg-gray-50 text-gray-700 border-gray-200',
-  Divided: 'bg-amber-50 text-amber-700 border-amber-200',
+  Supportive: 'bg-emerald-50 text-emerald-700',
+  Critical: 'bg-red-50 text-red-700',
+  Neutral: 'bg-gray-100 text-gray-600',
+  Divided: 'bg-amber-50 text-amber-700',
 }
 
 const PLATFORM_ICONS: Record<string, string> = {
@@ -66,6 +43,11 @@ const PLATFORM_ICONS: Record<string, string> = {
   X: '𝕏',
   News: '📰',
   Forums: '💬',
+}
+
+const ALERT_DOT: Record<string, string> = {
+  velocity_spike: 'bg-red-500',
+  polarization_shift: 'bg-amber-500',
 }
 
 export function OverviewClient({ stats, topMovers, trendDataMap, monitors, alertEvents, voices }: OverviewClientProps) {
@@ -76,137 +58,149 @@ export function OverviewClient({ stats, topMovers, trendDataMap, monitors, alert
   }, [monitors])
 
   return (
-    <div className="space-y-6 p-6">
-      <div>
-        <h1 className="text-2xl font-semibold tracking-tight">Good morning. Here&apos;s what&apos;s moving.</h1>
-        <p className="text-sm text-muted-foreground mt-1">
-          Overview of your monitored topics and sentiment intelligence.
-        </p>
-      </div>
-
-      {/* Stat cards */}
-      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-        <StatCard title="Active Monitors" value={stats.activeMonitors} icon={Radar} subtitle="Tracking across 4 platforms" />
-        <StatCard title="Tracked Polls" value={stats.trackedPolls} icon={BarChart3} subtitle="Across all monitors" />
-        <StatCard title="Total Voices (24h)" value={stats.totalVoices.toLocaleString()} icon={Users} subtitle="Posts analyzed" />
-        <StatCard title="Avg Sentiment" value={stats.avgSentiment} icon={TrendingUp} subtitle="Across all polls" />
-      </div>
-
-      {/* Velocity Alerts */}
-      {alertEvents.length > 0 && (
-        <div className="space-y-3">
-          {alertEvents.map((evt) => {
-            const data = evt.data as Record<string, unknown> | null
-            return (
-              <div key={evt.id} className="flex items-start gap-3 rounded-lg border border-amber-200 bg-amber-50 p-4">
-                <AlertTriangle className="h-5 w-5 text-amber-600 mt-0.5 shrink-0" />
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <span className="text-sm font-semibold text-amber-900">
-                      {data?.type === 'velocity_spike' ? 'Velocity spike' : 'Polarization shift'}
-                    </span>
-                    <span className="text-xs text-amber-600">{timeAgo(evt.triggered_at)}</span>
-                  </div>
-                  <p className="text-sm text-amber-800 mt-0.5">
-                    &ldquo;{String(data?.monitor ?? '')}&rdquo;
-                    {data?.sentiment_drop != null ? (
-                      <> &mdash; Sentiment dropped {String(data.sentiment_drop)} points in {String(data.window_hours)} hours. {String(data.velocity)}× baseline</>
-                    ) : null}
-                    {data?.gap_change != null ? (
-                      <> &mdash; Opinion splitting: {String(data.support_pct)}% support vs {String(data.oppose_pct)}% oppose. Gap widened {String(data.gap_change)} points</>
-                    ) : null}
-                  </p>
-                </div>
-              </div>
-            )
-          })}
+    <div className="flex h-full">
+      {/* Left: main content */}
+      <div className="flex-1 min-w-0">
+        {/* Page title */}
+        <div className="px-6 pt-5 pb-0">
+          <h1 className="text-sm font-semibold text-[#111827]">Overview</h1>
         </div>
-      )}
 
-      {/* Top Movers */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Top Movers — 24h Sentiment Change</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead className="w-[40%]">Poll</TableHead>
-                <TableHead>Monitor</TableHead>
-                <TableHead className="text-right">Sentiment</TableHead>
-                <TableHead className="text-right">24h Δ</TableHead>
-                <TableHead className="text-right">Velocity</TableHead>
-                <TableHead className="w-[100px]">Trend</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
+        {/* Inline stats bar */}
+        <div className="flex items-center gap-8 px-6 py-2.5 border-b border-[#e5e7eb] bg-[#fafafa]/50">
+          <Stat label="MONITORS" value={stats.activeMonitors} />
+          <Stat label="POLLS" value={stats.trackedPolls} />
+          <Stat label="VOICES (24H)" value={stats.totalVoices.toLocaleString()} />
+          <Stat label="AVG SENTIMENT" value={stats.avgSentiment} delta={+3} />
+        </div>
+
+        {/* Velocity alerts */}
+        {alertEvents.length > 0 && (
+          <div className="mx-6 mt-4 rounded-xl border border-[#e5e7eb] bg-white overflow-hidden">
+            <div className="px-4 py-2 border-b border-[#e5e7eb]">
+              <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Active Alerts</span>
+            </div>
+            {alertEvents.map((evt, i) => {
+              const data = evt.data as Record<string, unknown> | null
+              const type = String(data?.type ?? 'velocity_spike')
+              return (
+                <div
+                  key={evt.id}
+                  className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-[#e5e7eb]' : ''}`}
+                >
+                  <span className={`h-2 w-2 shrink-0 rounded-full ${ALERT_DOT[type] ?? 'bg-gray-400'}`} />
+                  <span className="font-medium text-[#111827]">
+                    {type === 'velocity_spike' ? 'Velocity spike' : 'Polarization shift'}
+                  </span>
+                  <span className="text-[#6b7280] truncate flex-1">
+                    {String(data?.monitor ?? '')}
+                    {data?.sentiment_drop != null && ` — dropped ${String(data.sentiment_drop)} pts`}
+                    {data?.gap_change != null && ` — gap widened ${String(data.gap_change)} pts`}
+                  </span>
+                  <span className="text-[11px] text-[#9ca3af] shrink-0">{timeAgo(evt.triggered_at)}</span>
+                </div>
+              )
+            })}
+          </div>
+        )}
+
+        {/* Top Movers table */}
+        <div className="mx-6 mt-4 rounded-xl border border-[#e5e7eb] bg-white overflow-hidden">
+          <div className="px-4 py-2.5 border-b border-[#e5e7eb]">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Top Movers — 24h</span>
+          </div>
+          <table className="w-full">
+            <thead>
+              <tr className="border-b border-[#e5e7eb] text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">
+                <th className="py-2 px-4 text-left">Poll</th>
+                <th className="py-2 px-3 text-left">Category</th>
+                <th className="py-2 px-3 text-right">Sentiment</th>
+                <th className="py-2 px-3 text-right">24h Δ</th>
+                <th className="py-2 px-3 text-right">Velocity</th>
+                <th className="py-2 px-3 w-[80px]">Trend</th>
+              </tr>
+            </thead>
+            <tbody>
               {topMovers.map((poll) => (
-                <TableRow key={poll.id}>
-                  <TableCell className="font-medium text-sm">{poll.question}</TableCell>
-                  <TableCell>
-                    <span className="text-xs text-muted-foreground">
-                      {poll.monitor_id ? monitorMap[poll.monitor_id] ?? '—' : '—'}
+                <tr key={poll.id} className="border-b border-[#e5e7eb] last:border-0 hover:bg-[#f9fafb] transition-colors">
+                  <td className="py-2 px-4 text-[13px] text-[#111827] font-medium max-w-[300px] truncate">
+                    {poll.question}
+                  </td>
+                  <td className="py-2 px-3">
+                    <span className="inline-block rounded-full bg-[#f3f4f6] px-2 py-0.5 text-[11px] font-medium text-[#6b7280]">
+                      {poll.category}
                     </span>
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-sm">{poll.sentiment}</TableCell>
-                  <TableCell className="text-right">
+                  </td>
+                  <td className="py-2 px-3 text-right text-[13px] font-medium tabular-nums text-[#111827]">
+                    {poll.sentiment}
+                  </td>
+                  <td className="py-2 px-3 text-right">
                     <BadgeDelta
                       deltaType={poll.delta_24h > 0 ? 'increase' : poll.delta_24h < 0 ? 'decrease' : 'unchanged'}
                       size="sm"
                     >
                       {poll.delta_24h > 0 ? '+' : ''}{poll.delta_24h}
                     </BadgeDelta>
-                  </TableCell>
-                  <TableCell className="text-right font-mono text-sm">{poll.velocity}×</TableCell>
-                  <TableCell>
+                  </td>
+                  <td className="py-2 px-3 text-right text-[13px] tabular-nums text-[#6b7280]">
+                    {poll.velocity}×
+                  </td>
+                  <td className="py-2 px-3">
                     <SparkAreaChart
                       data={trendDataMap[poll.id] ?? []}
                       categories={['sentiment']}
                       index="date"
                       colors={[poll.delta_24h >= 0 ? 'emerald' : 'red']}
-                      className="h-8 w-20"
+                      className="h-6 w-16"
                     />
-                  </TableCell>
-                </TableRow>
+                  </td>
+                </tr>
               ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+            </tbody>
+          </table>
+        </div>
+      </div>
 
-      {/* Recent Voices */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Recent Voices</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="space-y-4">
-            {voices.map((voice) => (
-              <div key={voice.id} className="flex gap-3 pb-4 border-b last:border-0 last:pb-0">
-                <div className="text-lg shrink-0 mt-0.5">{PLATFORM_ICONS[voice.platform] ?? '💬'}</div>
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2 text-xs text-muted-foreground">
-                    <span className="font-medium text-foreground">{voice.platform}</span>
-                    <span>·</span>
-                    <span>{voice.handle}</span>
-                    <span>·</span>
-                    <span>{timeAgo(voice.posted_at)}</span>
-                  </div>
-                  <p className="text-sm mt-1 leading-relaxed">&ldquo;{voice.content}&rdquo;</p>
-                  <div className="flex items-center gap-2 mt-2">
-                    <Badge variant="outline" className={STANCE_COLORS[voice.stance]}>
-                      {voice.stance}
-                    </Badge>
-                    <span className="text-xs text-muted-foreground">Topic: {voice.topic}</span>
-                    <span className="text-xs text-muted-foreground">Sentiment: {voice.sentiment}</span>
-                  </div>
-                </div>
+      {/* Right: Recent Voices panel */}
+      <div className="w-[340px] shrink-0 border-l border-[#e5e7eb] bg-white overflow-y-auto">
+        <div className="px-4 pt-5 pb-2">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Recent Voices</span>
+        </div>
+        <div className="px-4 space-y-0">
+          {voices.map((voice) => (
+            <div key={voice.id} className="py-3 border-b border-[#e5e7eb] last:border-0">
+              <div className="flex items-center gap-1.5 text-[11px] text-[#9ca3af]">
+                <span>{PLATFORM_ICONS[voice.platform] ?? '💬'}</span>
+                <span className="font-medium text-[#6b7280]">{voice.platform}</span>
+                <span>·</span>
+                <span>{voice.handle}</span>
+                <span className="ml-auto">{timeAgo(voice.posted_at)}</span>
               </div>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
+              <p className="mt-1 text-[13px] leading-relaxed text-[#111827]">&ldquo;{voice.content}&rdquo;</p>
+              <div className="mt-1.5 flex items-center gap-2">
+                <Badge variant="outline" className={`rounded-full text-[10px] px-2 py-0 ${STANCE_COLORS[voice.stance] ?? ''}`}>
+                  {voice.stance}
+                </Badge>
+                <span className="text-[11px] text-[#9ca3af]">{voice.topic}</span>
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+    </div>
+  )
+}
+
+function Stat({ label, value, delta }: { label: string; value: string | number; delta?: number }) {
+  return (
+    <div className="flex items-baseline gap-1.5">
+      <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">{label}</span>
+      <span className="text-[13px] font-semibold text-[#111827]">{value}</span>
+      {delta != null && (
+        <span className={`text-[11px] font-medium ${delta >= 0 ? 'text-emerald-600' : 'text-red-600'}`}>
+          {delta >= 0 ? '+' : ''}{delta}
+        </span>
+      )}
     </div>
   )
 }

@@ -1,6 +1,5 @@
 import { redirect } from 'next/navigation'
 import { currentUser } from '@clerk/nextjs/server'
-import { SidebarProvider } from '@/components/ui/sidebar'
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar'
 import { CommandMenu } from '@/components/dashboard/CommandMenu'
 import { getWorkspace } from '@/lib/enterprise-store'
@@ -26,14 +25,12 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const orgInitial = ws.org_name.charAt(0).toUpperCase()
 
   return (
-    <div className="h-screen overflow-hidden bg-background">
-      <SidebarProvider>
-        <DashboardSidebar orgName={ws.org_name} orgInitial={orgInitial} />
-        <main className="flex-1 overflow-auto">
-          {children}
-        </main>
-        <CommandMenu />
-      </SidebarProvider>
+    <div className="flex h-screen overflow-hidden bg-white" style={{ fontFamily: "'Inter', sans-serif" }}>
+      <DashboardSidebar orgName={ws.org_name} orgInitial={orgInitial} />
+      <main className="flex-1 overflow-y-auto bg-white">
+        {children}
+      </main>
+      <CommandMenu />
     </div>
   )
 }

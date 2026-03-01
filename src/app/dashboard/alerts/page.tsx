@@ -1,17 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import {
   Dialog,
   DialogContent,
@@ -29,7 +20,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { AlertTriangle, Bell, Plus, ExternalLink, Trash2, Pencil } from 'lucide-react'
+import { Bell, Plus, ExternalLink, Trash2, Pencil } from 'lucide-react'
 
 const ACTIVE_ALERTS = [
   {
@@ -38,7 +29,6 @@ const ACTIVE_ALERTS = [
     severity: 'critical' as const,
     monitor: 'Trust in Lebanese public institutions',
     summary: 'Sentiment dropped 12 points in 4 hours',
-    detail: 'Velocity: 3.1× baseline · Confidence: 91%',
     timeAgo: '2h ago',
   },
   {
@@ -47,17 +37,16 @@ const ACTIVE_ALERTS = [
     severity: 'warning' as const,
     monitor: 'Sentiment toward MITAI initiatives',
     summary: 'Opinion splitting: 42% support vs 38% oppose',
-    detail: 'Gap widened 15 points in 12 hours',
     timeAgo: '6h ago',
   },
 ] as const
 
 const ALERT_HISTORY = [
-  { date: 'Feb 27, 2026', type: 'Velocity Spike', monitor: 'Public Trust Index', details: 'Sentiment dropped 8 pts in 6 hours', status: 'resolved' as const },
-  { date: 'Feb 25, 2026', type: 'Sentiment Flip', monitor: 'MITAI Sentiment', details: 'Net sentiment flipped from +14 to −3', status: 'resolved' as const },
-  { date: 'Feb 22, 2026', type: 'Velocity Spike', monitor: 'Public Trust Index', details: 'Post volume surged 4.2× baseline', status: 'dismissed' as const },
-  { date: 'Feb 18, 2026', type: 'Polarization Shift', monitor: 'Electoral Reform Opinion', details: 'Support/oppose gap widened 20 pts', status: 'resolved' as const },
-  { date: 'Feb 14, 2026', type: 'Sentiment Flip', monitor: 'Infrastructure Spending', details: 'Majority shifted from oppose to support', status: 'expired' as const },
+  { date: 'Feb 27, 2026', type: 'Velocity Spike', monitor: 'Public Trust Index', details: 'Sentiment dropped 8 pts in 6h', status: 'resolved' as const },
+  { date: 'Feb 25, 2026', type: 'Sentiment Flip', monitor: 'MITAI Sentiment', details: 'Net sentiment flipped +14 to −3', status: 'resolved' as const },
+  { date: 'Feb 22, 2026', type: 'Velocity Spike', monitor: 'Public Trust Index', details: 'Volume surged 4.2× baseline', status: 'dismissed' as const },
+  { date: 'Feb 18, 2026', type: 'Polarization Shift', monitor: 'Electoral Reform', details: 'Support/oppose gap widened 20 pts', status: 'resolved' as const },
+  { date: 'Feb 14, 2026', type: 'Sentiment Flip', monitor: 'Infrastructure', details: 'Majority shifted oppose → support', status: 'expired' as const },
 ] as const
 
 interface AlertRule {
@@ -74,43 +63,22 @@ const INITIAL_RULES: AlertRule[] = [
   { id: '2', monitor: 'MITAI Sentiment', type: 'Sentiment Flip', threshold: '—', channel: 'Email + Webhook', active: true },
 ]
 
-const SEVERITY_STYLES = {
-  critical: 'border-l-red-500 bg-red-500/5',
-  warning: 'border-l-amber-500 bg-amber-500/5',
-} as const
-
-const SEVERITY_DOT = {
-  critical: 'bg-red-500',
-  warning: 'bg-amber-500',
-} as const
-
-const STATUS_VARIANT = {
-  resolved: 'secondary',
-  dismissed: 'outline',
-  expired: 'outline',
+const SEVERITY_DOT = { critical: 'bg-red-500', warning: 'bg-amber-500' } as const
+const STATUS_STYLE = {
+  resolved: 'bg-emerald-50 text-emerald-700',
+  dismissed: 'bg-gray-100 text-gray-600',
+  expired: 'bg-gray-100 text-gray-500',
 } as const
 
 export default function AlertsPage(): React.ReactElement {
   const [rules, setRules] = useState<AlertRule[]>(INITIAL_RULES)
   const [dismissed, setDismissed] = useState<Set<string>>(new Set())
   const [dialogOpen, setDialogOpen] = useState(false)
-  const [newRule, setNewRule] = useState({
-    monitor: '',
-    type: '',
-    threshold: '',
-    channel: '',
-    webhookUrl: '',
-  })
+  const [newRule, setNewRule] = useState({ monitor: '', type: '', threshold: '', channel: '', webhookUrl: '' })
 
-  function handleDismiss(id: string): void {
-    setDismissed((prev) => new Set(prev).add(id))
-  }
-
-  function handleDeleteRule(id: string): void {
-    setRules((prev) => prev.filter((r) => r.id !== id))
-  }
-
-  function handleSaveRule(): void {
+  function handleDismiss(id: string) { setDismissed((prev) => new Set(prev).add(id)) }
+  function handleDeleteRule(id: string) { setRules((prev) => prev.filter((r) => r.id !== id)) }
+  function handleSaveRule() {
     if (!newRule.monitor || !newRule.type || !newRule.channel) return
     const rule: AlertRule = {
       id: crypto.randomUUID(),
@@ -129,253 +97,183 @@ export default function AlertsPage(): React.ReactElement {
   const showWebhookField = newRule.channel === 'webhook' || newRule.channel === 'both'
 
   return (
-    <div className="space-y-8">
-      {/* Page header */}
-      <div className="flex items-center gap-3">
-        <Bell className="size-5 text-zinc-400" />
-        <h1 className="text-2xl font-semibold tracking-tight">Alerts</h1>
+    <div className="px-6 py-5 space-y-5">
+      <h1 className="text-sm font-semibold text-[#111827]">Alerts</h1>
+
+      {/* Active alerts */}
+      <div className="rounded-xl border border-[#e5e7eb] bg-white overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-[#e5e7eb]">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Active Alerts</span>
+        </div>
+        {visibleAlerts.length === 0 ? (
+          <div className="px-4 py-6 text-center text-[13px] text-[#9ca3af]">No active alerts — all clear.</div>
+        ) : (
+          visibleAlerts.map((alert, i) => (
+            <div
+              key={alert.id}
+              className={`flex items-center gap-3 px-4 py-2.5 ${i > 0 ? 'border-t border-[#e5e7eb]' : ''} hover:bg-[#f9fafb] transition-colors`}
+            >
+              <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${SEVERITY_DOT[alert.severity]}`} />
+              <span className="text-[13px] font-medium text-[#111827] shrink-0">{alert.type}</span>
+              <span className="text-[13px] text-[#6b7280] flex-1 min-w-0 truncate">{alert.monitor} — {alert.summary}</span>
+              <span className="text-[11px] text-[#9ca3af] shrink-0">{alert.timeAgo}</span>
+              <Button variant="ghost" size="sm" className="text-[11px] rounded-lg h-7 px-2 shrink-0" onClick={() => handleDismiss(alert.id)}>
+                Dismiss
+              </Button>
+              <Button variant="outline" size="sm" className="text-[11px] rounded-lg h-7 px-2 shrink-0">
+                <ExternalLink className="size-3" />
+              </Button>
+            </div>
+          ))
+        )}
       </div>
 
-      {/* Active Alerts */}
-      <section className="space-y-4">
-        <h2 className="text-lg font-medium text-zinc-300">Active Alerts</h2>
-        {visibleAlerts.length === 0 ? (
-          <Card>
-            <CardContent className="py-8 text-center text-sm text-muted-foreground">
-              No active alerts — all clear.
-            </CardContent>
-          </Card>
-        ) : (
-          <div className="space-y-3">
-            {visibleAlerts.map((alert) => (
-              <Card
-                key={alert.id}
-                className={`border-l-4 ${SEVERITY_STYLES[alert.severity]}`}
-              >
-                <CardContent className="py-4 space-y-3">
-                  <div className="flex items-start justify-between gap-4">
-                    <div className="flex items-center gap-2.5">
-                      <span className={`size-2.5 shrink-0 rounded-full ${SEVERITY_DOT[alert.severity]}`} />
-                      <span className="font-medium text-sm">{alert.type}</span>
-                      <span className="text-xs text-muted-foreground">{alert.timeAgo}</span>
-                    </div>
-                    <AlertTriangle className={`size-4 shrink-0 ${alert.severity === 'critical' ? 'text-red-500' : 'text-amber-500'}`} />
-                  </div>
-
-                  <div className="pl-5 space-y-1">
-                    <p className="text-xs text-muted-foreground">
-                      Monitor: <span className="text-zinc-300">{alert.monitor}</span>
-                    </p>
-                    <p className="text-sm text-zinc-200">{alert.summary}</p>
-                    <p className="text-xs text-muted-foreground">{alert.detail}</p>
-                  </div>
-
-                  <div className="flex items-center gap-2 pl-5 pt-1">
-                    <Button variant="outline" size="sm">
-                      <ExternalLink className="size-3.5" />
-                      View Monitor
-                    </Button>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      onClick={() => handleDismiss(alert.id)}
-                    >
-                      Dismiss
-                    </Button>
-                  </div>
-                </CardContent>
-              </Card>
-            ))}
-          </div>
-        )}
-      </section>
-
-      {/* Alert History */}
-      <section className="space-y-4">
-        <h2 className="text-lg font-medium text-zinc-300">Alert History</h2>
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Date</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Monitor</TableHead>
-                  <TableHead className="hidden sm:table-cell">Details</TableHead>
-                  <TableHead>Status</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {ALERT_HISTORY.map((row, i) => (
-                  <TableRow key={i}>
-                    <TableCell className="text-muted-foreground">{row.date}</TableCell>
-                    <TableCell>{row.type}</TableCell>
-                    <TableCell>{row.monitor}</TableCell>
-                    <TableCell className="hidden sm:table-cell text-muted-foreground max-w-[260px] truncate">
-                      {row.details}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant={STATUS_VARIANT[row.status]} className="capitalize">
-                        {row.status}
-                      </Badge>
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </section>
-
-      {/* Alert Configuration */}
-      <section className="space-y-4">
-        <div className="flex items-center justify-between">
-          <h2 className="text-lg font-medium text-zinc-300">Alert Configuration</h2>
-          <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
-            <DialogTrigger asChild>
-              <Button size="sm">
-                <Plus className="size-4" />
-                Create New Alert Rule
-              </Button>
-            </DialogTrigger>
-            <DialogContent>
-              <DialogHeader>
-                <DialogTitle>New Alert Rule</DialogTitle>
-              </DialogHeader>
-              <div className="space-y-4 py-2">
-                <div className="space-y-2">
-                  <Label>Monitor</Label>
-                  <Select
-                    value={newRule.monitor}
-                    onValueChange={(v) => setNewRule((p) => ({ ...p, monitor: v }))}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select monitor" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Public Trust">Public Trust</SelectItem>
-                      <SelectItem value="MITAI Sentiment">MITAI Sentiment</SelectItem>
-                      <SelectItem value="Electoral Reform Opinion">Electoral Reform Opinion</SelectItem>
-                      <SelectItem value="Infrastructure Spending">Infrastructure Spending</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Alert Type</Label>
-                  <Select
-                    value={newRule.type}
-                    onValueChange={(v) => setNewRule((p) => ({ ...p, type: v }))}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select type" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="Velocity Spike">Velocity Spike</SelectItem>
-                      <SelectItem value="Polarization Shift">Polarization Shift</SelectItem>
-                      <SelectItem value="Sentiment Flip">Sentiment Flip</SelectItem>
-                      <SelectItem value="New Voices">New Voices</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Threshold</Label>
-                  <Input
-                    placeholder="e.g. 2.0×"
-                    value={newRule.threshold}
-                    onChange={(e) => setNewRule((p) => ({ ...p, threshold: e.target.value }))}
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <Label>Channel</Label>
-                  <Select
-                    value={newRule.channel}
-                    onValueChange={(v) => setNewRule((p) => ({ ...p, channel: v }))}
-                  >
-                    <SelectTrigger className="w-full">
-                      <SelectValue placeholder="Select channel" />
-                    </SelectTrigger>
-                    <SelectContent>
-                      <SelectItem value="email">Email</SelectItem>
-                      <SelectItem value="webhook">Webhook</SelectItem>
-                      <SelectItem value="both">Email + Webhook</SelectItem>
-                    </SelectContent>
-                  </Select>
-                </div>
-
-                {showWebhookField && (
-                  <div className="space-y-2">
-                    <Label>Webhook URL</Label>
-                    <Input
-                      placeholder="https://your-endpoint.com/webhook"
-                      value={newRule.webhookUrl}
-                      onChange={(e) => setNewRule((p) => ({ ...p, webhookUrl: e.target.value }))}
-                    />
-                  </div>
-                )}
-              </div>
-              <DialogFooter>
-                <Button onClick={handleSaveRule}>Save Rule</Button>
-              </DialogFooter>
-            </DialogContent>
-          </Dialog>
+      {/* Alert history */}
+      <div className="rounded-xl border border-[#e5e7eb] bg-white overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-[#e5e7eb]">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">History</span>
         </div>
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-[#e5e7eb] text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">
+              <th className="py-2 px-4 text-left">Date</th>
+              <th className="py-2 px-3 text-left">Type</th>
+              <th className="py-2 px-3 text-left">Monitor</th>
+              <th className="py-2 px-3 text-left">Details</th>
+              <th className="py-2 px-3 text-left">Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {ALERT_HISTORY.map((row, i) => (
+              <tr key={i} className="border-b border-[#e5e7eb] last:border-0 hover:bg-[#f9fafb] transition-colors">
+                <td className="py-2 px-4 text-[13px] text-[#9ca3af]">{row.date}</td>
+                <td className="py-2 px-3 text-[13px] font-medium text-[#111827]">{row.type}</td>
+                <td className="py-2 px-3 text-[13px] text-[#6b7280]">{row.monitor}</td>
+                <td className="py-2 px-3 text-[13px] text-[#6b7280] max-w-[220px] truncate">{row.details}</td>
+                <td className="py-2 px-3">
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${STATUS_STYLE[row.status]}`}>
+                    {row.status}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-        <Card>
-          <CardContent className="p-0">
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Monitor</TableHead>
-                  <TableHead>Type</TableHead>
-                  <TableHead>Threshold</TableHead>
-                  <TableHead className="hidden sm:table-cell">Channel</TableHead>
-                  <TableHead>Status</TableHead>
-                  <TableHead className="text-right">Actions</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {rules.map((rule) => (
-                  <TableRow key={rule.id}>
-                    <TableCell>{rule.monitor}</TableCell>
-                    <TableCell>{rule.type}</TableCell>
-                    <TableCell className="tabular-nums">{rule.threshold}</TableCell>
-                    <TableCell className="hidden sm:table-cell">{rule.channel}</TableCell>
-                    <TableCell>
-                      <Badge variant={rule.active ? 'default' : 'outline'}>
-                        {rule.active ? 'Active' : 'Paused'}
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button variant="ghost" size="icon-xs">
-                          <Pencil className="size-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon-xs"
-                          onClick={() => handleDeleteRule(rule.id)}
-                        >
-                          <Trash2 className="size-3.5 text-red-400" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))}
-                {rules.length === 0 && (
-                  <TableRow>
-                    <TableCell colSpan={6} className="text-center text-muted-foreground py-6">
-                      No alert rules configured.
-                    </TableCell>
-                  </TableRow>
-                )}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      </section>
+      {/* Alert configuration */}
+      <div className="flex items-center justify-between">
+        <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Configuration</span>
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
+          <DialogTrigger asChild>
+            <Button size="sm" className="rounded-lg text-[13px] h-8">
+              <Plus className="size-3.5 mr-1" />
+              New Rule
+            </Button>
+          </DialogTrigger>
+          <DialogContent className="rounded-xl">
+            <DialogHeader>
+              <DialogTitle className="text-sm font-semibold">New Alert Rule</DialogTitle>
+            </DialogHeader>
+            <div className="space-y-3 py-1">
+              <div className="space-y-1.5">
+                <Label className="text-[13px]">Monitor</Label>
+                <Select value={newRule.monitor} onValueChange={(v) => setNewRule((p) => ({ ...p, monitor: v }))}>
+                  <SelectTrigger className="rounded-lg text-[13px]"><SelectValue placeholder="Select monitor" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Public Trust">Public Trust</SelectItem>
+                    <SelectItem value="MITAI Sentiment">MITAI Sentiment</SelectItem>
+                    <SelectItem value="Electoral Reform">Electoral Reform</SelectItem>
+                    <SelectItem value="Infrastructure">Infrastructure</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[13px]">Type</Label>
+                <Select value={newRule.type} onValueChange={(v) => setNewRule((p) => ({ ...p, type: v }))}>
+                  <SelectTrigger className="rounded-lg text-[13px]"><SelectValue placeholder="Select type" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="Velocity Spike">Velocity Spike</SelectItem>
+                    <SelectItem value="Polarization Shift">Polarization Shift</SelectItem>
+                    <SelectItem value="Sentiment Flip">Sentiment Flip</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[13px]">Threshold</Label>
+                <Input placeholder="e.g. 2.0×" value={newRule.threshold} onChange={(e) => setNewRule((p) => ({ ...p, threshold: e.target.value }))} className="rounded-lg text-[13px]" />
+              </div>
+              <div className="space-y-1.5">
+                <Label className="text-[13px]">Channel</Label>
+                <Select value={newRule.channel} onValueChange={(v) => setNewRule((p) => ({ ...p, channel: v }))}>
+                  <SelectTrigger className="rounded-lg text-[13px]"><SelectValue placeholder="Select channel" /></SelectTrigger>
+                  <SelectContent>
+                    <SelectItem value="email">Email</SelectItem>
+                    <SelectItem value="webhook">Webhook</SelectItem>
+                    <SelectItem value="both">Email + Webhook</SelectItem>
+                  </SelectContent>
+                </Select>
+              </div>
+              {showWebhookField && (
+                <div className="space-y-1.5">
+                  <Label className="text-[13px]">Webhook URL</Label>
+                  <Input placeholder="https://…" value={newRule.webhookUrl} onChange={(e) => setNewRule((p) => ({ ...p, webhookUrl: e.target.value }))} className="rounded-lg text-[13px]" />
+                </div>
+              )}
+            </div>
+            <DialogFooter>
+              <Button onClick={handleSaveRule} className="rounded-lg text-[13px]">Save Rule</Button>
+            </DialogFooter>
+          </DialogContent>
+        </Dialog>
+      </div>
+
+      <div className="rounded-xl border border-[#e5e7eb] bg-white overflow-hidden">
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-[#e5e7eb] text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">
+              <th className="py-2 px-4 text-left">Monitor</th>
+              <th className="py-2 px-3 text-left">Type</th>
+              <th className="py-2 px-3 text-left">Threshold</th>
+              <th className="py-2 px-3 text-left">Channel</th>
+              <th className="py-2 px-3 text-left">Status</th>
+              <th className="py-2 px-3 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            {rules.map((rule) => (
+              <tr key={rule.id} className="border-b border-[#e5e7eb] last:border-0 hover:bg-[#f9fafb] transition-colors">
+                <td className="py-2 px-4 text-[13px] font-medium text-[#111827]">{rule.monitor}</td>
+                <td className="py-2 px-3 text-[13px] text-[#6b7280]">{rule.type}</td>
+                <td className="py-2 px-3 text-[13px] tabular-nums text-[#6b7280]">{rule.threshold}</td>
+                <td className="py-2 px-3 text-[13px] text-[#6b7280]">{rule.channel}</td>
+                <td className="py-2 px-3">
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium ${
+                    rule.active ? 'bg-emerald-50 text-emerald-700' : 'bg-gray-100 text-gray-500'
+                  }`}>
+                    {rule.active ? 'Active' : 'Paused'}
+                  </span>
+                </td>
+                <td className="py-2 px-3 text-right">
+                  <div className="flex items-center justify-end gap-1">
+                    <button className="p-1 rounded-lg hover:bg-[#f3f4f6] transition-colors">
+                      <Pencil className="size-3.5 text-[#9ca3af]" />
+                    </button>
+                    <button className="p-1 rounded-lg hover:bg-red-50 transition-colors" onClick={() => handleDeleteRule(rule.id)}>
+                      <Trash2 className="size-3.5 text-red-400" />
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            ))}
+            {rules.length === 0 && (
+              <tr>
+                <td colSpan={6} className="text-center py-6 text-[13px] text-[#9ca3af]">No alert rules configured.</td>
+              </tr>
+            )}
+          </tbody>
+        </table>
+      </div>
     </div>
   )
 }

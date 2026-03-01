@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { Input } from '@/components/ui/input'
@@ -35,163 +34,102 @@ export default function ApiKeysPage(): React.ReactElement {
   const [copied, setCopied] = useState<'curl' | 'key' | null>(null)
   const [keyName, setKeyName] = useState('')
 
-  function handleCopy(text: string, type: 'curl' | 'key'): void {
+  function handleCopy(text: string, type: 'curl' | 'key') {
     navigator.clipboard.writeText(text)
     setCopied(type)
     setTimeout(() => setCopied(null), 2000)
   }
 
   return (
-    <div className="space-y-8 p-6">
-      {/* Page header */}
-      <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
+    <div className="px-6 py-5 space-y-5">
+      <div className="flex items-center justify-between">
+        <h1 className="text-sm font-semibold text-[#111827]">API Keys</h1>
+        <Button variant="outline" size="sm" className="rounded-lg text-[13px] h-8" asChild>
+          <a href="https://docs.saut.ai" target="_blank" rel="noopener noreferrer">
+            <ExternalLink className="size-3" />
+            Docs
+          </a>
+        </Button>
+      </div>
+
+      {/* Current key */}
+      <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 space-y-4">
         <div>
-          <div className="flex items-center gap-3">
-            <Key className="size-5 text-muted-foreground" />
-            <h1 className="text-2xl font-semibold tracking-tight">API Keys</h1>
-          </div>
-          <p className="text-sm text-muted-foreground mt-1 ml-8">
-            Manage API keys for programmatic access to SAUT data.
-          </p>
+          <span className="text-[13px] font-semibold text-[#111827]">Your API Keys</span>
+          <p className="text-[11px] text-[#9ca3af]">Active keys for authenticating with SAUT.</p>
         </div>
-        <div className="flex items-center gap-2 ml-8 sm:ml-0">
-          <Button variant="outline" size="sm" asChild>
-            <a href="https://docs.saut.ai" target="_blank" rel="noopener noreferrer">
-              <ExternalLink className="size-3.5" />
-              API Documentation
-            </a>
-          </Button>
+
+        <div className="rounded-lg border border-[#e5e7eb] p-3 space-y-3">
+          <div className="flex items-center gap-2">
+            <Badge variant="secondary" className="rounded-full text-[10px] uppercase">Live</Badge>
+            <span className="text-[13px] font-medium text-[#111827]">Production Key</span>
+          </div>
+          <div className="flex items-center gap-2">
+            <code className="flex-1 min-w-0 rounded-lg border border-[#e5e7eb] bg-[#fafafa] px-3 py-1.5 text-[13px] font-mono truncate">
+              {API_KEY_DISPLAY}
+            </code>
+            <Button variant="outline" size="sm" className="rounded-lg h-8" onClick={() => handleCopy(API_KEY_DISPLAY, 'key')}>
+              <Copy className="size-3" />
+              {copied === 'key' ? 'Copied' : 'Copy'}
+            </Button>
+          </div>
+          <div className="flex flex-wrap gap-x-5 gap-y-1 text-[11px] text-[#9ca3af]">
+            <span>Created <span className="text-[#6b7280]">Feb 15, 2026</span></span>
+            <span>Last used <span className="text-[#6b7280]">2 min ago</span></span>
+            <span>Rate limit <span className="text-[#6b7280]">Unlimited (Enterprise)</span></span>
+          </div>
+          <div className="flex items-center gap-2 pt-2 border-t border-[#e5e7eb]">
+            <Button variant="outline" size="sm" className="rounded-lg text-[13px] h-8"><RefreshCw className="size-3" />Regenerate</Button>
+            <Button variant="outline" size="sm" className="rounded-lg text-[13px] h-8 text-red-500 hover:text-red-600"><Trash2 className="size-3" />Revoke</Button>
+          </div>
+        </div>
+
+        <div className="rounded-lg border border-dashed border-[#e5e7eb] p-3">
+          <div className="flex gap-2 items-end">
+            <div className="flex-1 space-y-1">
+              <label className="text-[13px] font-medium text-[#111827]">Key Name</label>
+              <Input placeholder="e.g. staging-server" value={keyName} onChange={(e) => setKeyName(e.target.value)} className="rounded-lg text-[13px]" />
+            </div>
+            <Button className="rounded-lg text-[13px] shrink-0"><Plus className="size-3.5" />Generate</Button>
+          </div>
         </div>
       </div>
 
-      {/* Current API Key */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Your API Keys</CardTitle>
-          <CardDescription>Active keys for authenticating with the SAUT API.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="rounded-lg border p-4 space-y-4">
-            <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-              <div className="space-y-3 min-w-0 flex-1">
-                <div className="flex items-center gap-2">
-                  <Badge variant="secondary" className="text-[10px] uppercase tracking-wider">
-                    Live
-                  </Badge>
-                  <span className="text-sm font-medium">Production Key</span>
-                </div>
-
-                <div className="flex items-center gap-2">
-                  <code className="flex-1 min-w-0 rounded-md border bg-muted/50 px-3 py-2 text-sm font-mono tracking-wider truncate">
-                    {API_KEY_DISPLAY}
-                  </code>
-                  <Button
-                    variant="outline"
-                    size="icon"
-                    onClick={() => handleCopy(API_KEY_DISPLAY, 'key')}
-                    className="shrink-0"
-                  >
-                    <Copy className="size-3.5" />
-                  </Button>
-                </div>
-
-                <div className="flex flex-wrap gap-x-6 gap-y-1 text-xs text-muted-foreground">
-                  <span>Created <span className="text-foreground">Feb 15, 2026</span></span>
-                  <span>Last used <span className="text-foreground">2 minutes ago</span></span>
-                  <span>Rate limit <span className="text-foreground">Unlimited (Enterprise)</span></span>
-                </div>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-2 pt-1 border-t">
-              <Button variant="outline" size="sm">
-                <RefreshCw className="size-3.5" />
-                Regenerate
-              </Button>
-              <Button variant="outline" size="sm" className="text-red-500 hover:text-red-600 hover:border-red-200">
-                <Trash2 className="size-3.5" />
-                Revoke
-              </Button>
-            </div>
-          </div>
-
-          {/* Generate new key */}
-          <div className="rounded-lg border border-dashed p-4">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-end">
-              <div className="flex-1 space-y-1.5">
-                <label htmlFor="key-name" className="text-sm font-medium">
-                  Key Name
-                </label>
-                <Input
-                  id="key-name"
-                  placeholder="e.g. staging-server, analytics-pipeline"
-                  value={keyName}
-                  onChange={(e) => setKeyName(e.target.value)}
-                />
-              </div>
-              <Button className="shrink-0">
-                <Plus className="size-4" />
-                Generate New Key
-              </Button>
-            </div>
-          </div>
-        </CardContent>
-      </Card>
-
       {/* Quick Test */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Quick Test</CardTitle>
-          <CardDescription>Try the API with a sample request and see the response format.</CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Request
-              </span>
-              <Button
-                variant="ghost"
-                size="xs"
-                onClick={() => handleCopy(CURL_COMMAND, 'curl')}
-              >
-                <Copy className="size-3" />
-                {copied === 'curl' ? 'Copied!' : 'Copy'}
-              </Button>
-            </div>
-            <div className="rounded-lg border bg-muted/30 p-4 overflow-x-auto">
-              <pre className="text-sm font-mono text-foreground whitespace-pre leading-relaxed">
-                {CURL_COMMAND}
-              </pre>
-            </div>
-          </div>
+      <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 space-y-3">
+        <div>
+          <span className="text-[13px] font-semibold text-[#111827]">Quick Test</span>
+          <p className="text-[11px] text-[#9ca3af]">Try the API with a sample request.</p>
+        </div>
 
-          <div className="space-y-2">
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-medium text-muted-foreground uppercase tracking-wider">
-                Response
-              </span>
-              <Badge variant="secondary" className="text-[10px] tabular-nums">
-                200 OK
-              </Badge>
-            </div>
-            <div className="rounded-lg border bg-muted/30 p-4 overflow-x-auto max-h-80">
-              <pre className="text-sm font-mono text-foreground whitespace-pre leading-relaxed">
-                {MOCK_RESPONSE}
-              </pre>
-            </div>
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Request</span>
+            <button onClick={() => handleCopy(CURL_COMMAND, 'curl')} className="text-[11px] text-[#9ca3af] hover:text-[#6b7280]">
+              {copied === 'curl' ? 'Copied!' : 'Copy'}
+            </button>
           </div>
+          <div className="rounded-lg border border-[#e5e7eb] bg-[#fafafa] p-3 overflow-x-auto">
+            <pre className="text-[12px] font-mono text-[#111827] whitespace-pre leading-relaxed">{CURL_COMMAND}</pre>
+          </div>
+        </div>
 
-          <div className="flex items-center gap-4 pt-2 text-xs text-muted-foreground">
-            <span className="flex items-center gap-1.5">
-              <span className="size-1.5 rounded-full bg-emerald-500" />
-              API Status: Operational
-            </span>
-            <span>Latency: 42ms</span>
-            <span>Rate: 0 / ∞ used</span>
+        <div>
+          <div className="flex items-center justify-between mb-1">
+            <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Response</span>
+            <Badge variant="secondary" className="rounded-full text-[10px] tabular-nums">200 OK</Badge>
           </div>
-        </CardContent>
-      </Card>
+          <div className="rounded-lg border border-[#e5e7eb] bg-[#fafafa] p-3 overflow-x-auto max-h-60">
+            <pre className="text-[12px] font-mono text-[#111827] whitespace-pre leading-relaxed">{MOCK_RESPONSE}</pre>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-4 text-[11px] text-[#9ca3af]">
+          <span className="flex items-center gap-1.5"><span className="h-1.5 w-1.5 rounded-full bg-emerald-500" />Operational</span>
+          <span>Latency: 42ms</span>
+          <span>Rate: 0 / ∞</span>
+        </div>
+      </div>
     </div>
   )
 }

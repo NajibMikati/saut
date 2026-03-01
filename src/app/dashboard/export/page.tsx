@@ -1,7 +1,6 @@
 'use client'
 
 import { useState } from 'react'
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
@@ -43,274 +42,145 @@ export default function ExportPage(): React.ReactElement {
   const [format, setFormat] = useState<string>('csv')
   const [schedules, setSchedules] = useState(INITIAL_SCHEDULES)
 
-  function togglePoll(id: string): void {
-    setSelected((prev) => {
-      const next = new Set(prev)
-      if (next.has(id)) next.delete(id)
-      else next.add(id)
-      return next
-    })
+  function togglePoll(id: string) {
+    setSelected((prev) => { const next = new Set(prev); next.has(id) ? next.delete(id) : next.add(id); return next })
   }
-
-  function toggleAll(): void {
-    if (selected.size === POLLS.length) {
-      setSelected(new Set())
-    } else {
-      setSelected(new Set(POLLS.map((p) => p.id)))
-    }
-  }
-
-  function toggleSchedule(id: string): void {
-    setSchedules((prev) =>
-      prev.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s))
-    )
-  }
+  function toggleAll() { selected.size === POLLS.length ? setSelected(new Set()) : setSelected(new Set(POLLS.map((p) => p.id))) }
+  function toggleSchedule(id: string) { setSchedules((prev) => prev.map((s) => (s.id === id ? { ...s, enabled: !s.enabled } : s))) }
 
   return (
-    <div className="space-y-8 p-6">
-      {/* Page header */}
-      <div>
-        <div className="flex items-center gap-3">
-          <FileDown className="size-5 text-muted-foreground" />
-          <h1 className="text-2xl font-semibold tracking-tight">Export Center</h1>
-        </div>
-        <p className="text-sm text-muted-foreground mt-1 ml-8">
-          Download reports and configure scheduled exports.
-        </p>
-      </div>
+    <div className="px-6 py-5 space-y-5">
+      <h1 className="text-sm font-semibold text-[#111827]">Export</h1>
 
-      <div className="grid gap-6 lg:grid-cols-2">
+      <div className="grid gap-4 lg:grid-cols-2">
         {/* Quick Export */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <FileDown className="size-4 text-muted-foreground" />
-              Quick Export
-            </CardTitle>
-            <CardDescription>Select polls and choose a format to download.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-5">
-            <div className="space-y-3">
-              <div className="flex items-center justify-between">
-                <Label className="text-sm font-medium">Select Polls</Label>
-                <button
-                  type="button"
-                  onClick={toggleAll}
-                  className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  {selected.size === POLLS.length ? 'Deselect all' : 'Select all'}
-                </button>
-              </div>
-              <div className="space-y-2.5 rounded-lg border p-3">
-                {POLLS.map((poll) => (
-                  <label
-                    key={poll.id}
-                    className="flex items-center gap-3 cursor-pointer group"
-                  >
-                    <Checkbox
-                      checked={selected.has(poll.id)}
-                      onCheckedChange={() => togglePoll(poll.id)}
-                    />
-                    <span className="text-sm text-muted-foreground group-hover:text-foreground transition-colors leading-tight">
-                      {poll.title}
-                    </span>
-                  </label>
-                ))}
-              </div>
+        <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 space-y-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <FileDown className="size-3.5 text-[#9ca3af]" />
+              <span className="text-[13px] font-semibold text-[#111827]">Quick Export</span>
             </div>
+            <p className="text-[11px] text-[#9ca3af]">Select polls and choose a format.</p>
+          </div>
 
-            <div className="space-y-2">
-              <Label className="text-sm font-medium">Format</Label>
-              <Select value={format} onValueChange={setFormat}>
-                <SelectTrigger className="w-full">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="csv">CSV</SelectItem>
-                  <SelectItem value="json">JSON</SelectItem>
-                  <SelectItem value="pdf">PDF</SelectItem>
-                </SelectContent>
-              </Select>
+          <div className="space-y-2">
+            <div className="flex items-center justify-between">
+              <Label className="text-[13px]">Polls</Label>
+              <button onClick={toggleAll} className="text-[11px] text-[#9ca3af] hover:text-[#6b7280]">
+                {selected.size === POLLS.length ? 'Deselect all' : 'Select all'}
+              </button>
             </div>
-
-            <Button className="w-full" disabled={selected.size === 0}>
-              <FileDown className="size-4" />
-              Download {selected.size > 0 ? `${selected.size} poll${selected.size > 1 ? 's' : ''}` : ''}
-              {selected.size > 0 && (
-                <Badge variant="secondary" className="ml-1 text-[10px] uppercase">
-                  {format}
-                </Badge>
-              )}
-            </Button>
-          </CardContent>
-        </Card>
-
-        {/* Scheduled Reports */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-base flex items-center gap-2">
-              <Calendar className="size-4 text-muted-foreground" />
-              Scheduled Reports
-            </CardTitle>
-            <CardDescription>Automated exports delivered on a recurring schedule.</CardDescription>
-          </CardHeader>
-          <CardContent className="space-y-4">
-            {schedules.map((schedule) => (
-              <div
-                key={schedule.id}
-                className="flex items-center justify-between rounded-lg border p-4"
-              >
-                <div className="space-y-1 min-w-0">
-                  <p className="text-sm font-medium leading-none">{schedule.label}</p>
-                  <p className="text-xs text-muted-foreground">{schedule.detail}</p>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={schedule.enabled}
-                  onClick={() => toggleSchedule(schedule.id)}
-                  className={`
-                    relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full
-                    transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2
-                    focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background
-                    ${schedule.enabled ? 'bg-emerald-500' : 'bg-muted'}
-                  `}
-                >
-                  <span
-                    className={`
-                      pointer-events-none block size-4 rounded-full bg-white shadow-sm transition-transform duration-200
-                      ${schedule.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}
-                    `}
-                  />
-                </button>
-              </div>
-            ))}
-
-            <div className="rounded-lg border border-dashed p-4 text-center">
-              <p className="text-xs text-muted-foreground">
-                Need a custom schedule?{' '}
-                <button type="button" className="text-foreground underline underline-offset-2 hover:no-underline">
-                  Contact support
-                </button>
-              </p>
-            </div>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* PDF Report Preview */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base flex items-center gap-2">
-            <FileText className="size-4 text-muted-foreground" />
-            PDF Report Preview
-          </CardTitle>
-          <CardDescription>Preview of the generated enterprise report layout.</CardDescription>
-        </CardHeader>
-        <CardContent>
-          <div className="relative mx-auto max-w-2xl rounded-lg border bg-white shadow-sm overflow-hidden">
-            {/* CONFIDENTIAL watermark */}
-            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
-              <span className="text-[72px] font-bold text-red-500/[0.06] -rotate-30 tracking-widest">
-                CONFIDENTIAL
-              </span>
-            </div>
-
-            <div className="relative p-8 space-y-6">
-              {/* Header */}
-              <div className="flex items-start justify-between border-b border-gray-200 pb-5">
-                <div>
-                  <div className="flex items-center gap-2.5 mb-1">
-                    <div className="flex h-7 w-7 items-center justify-center rounded-md bg-emerald-600">
-                      <span className="text-[10px] font-bold text-white">S</span>
-                    </div>
-                    <span className="text-sm font-semibold text-gray-900">SAUT</span>
-                    <Badge variant="outline" className="text-[10px] text-gray-500 border-gray-300">
-                      Enterprise
-                    </Badge>
-                  </div>
-                  <h2 className="text-lg font-semibold text-gray-900 mt-3">
-                    Weekly Sentiment Report
-                  </h2>
-                  <p className="text-xs text-gray-500 mt-0.5">
-                    Ministry of Information & AI Technology (MITAI)
-                  </p>
-                </div>
-                <div className="text-right text-xs text-gray-400 space-y-0.5">
-                  <p>Generated Feb 28, 2026</p>
-                  <p>Period: Feb 21 — Feb 28</p>
-                </div>
-              </div>
-
-              {/* Summary Stats */}
-              <div className="grid grid-cols-4 gap-4">
-                {[
-                  { label: 'Active Monitors', value: '6' },
-                  { label: 'Posts Analyzed', value: '4,040' },
-                  { label: 'Avg Sentiment', value: '54' },
-                  { label: 'Active Alerts', value: '3' },
-                ].map((stat) => (
-                  <div key={stat.label} className="rounded-md border border-gray-200 p-3 text-center">
-                    <p className="text-lg font-semibold text-gray-900 tabular-nums">{stat.value}</p>
-                    <p className="text-[10px] text-gray-500 mt-0.5">{stat.label}</p>
-                  </div>
-                ))}
-              </div>
-
-              {/* Mock Chart Area */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                  Sentiment Trend (7 days)
-                </h3>
-                <div className="h-24 rounded-md border border-gray-200 bg-gray-50 flex items-end gap-1 p-3">
-                  {[38, 42, 45, 40, 52, 56, 54].map((v, i) => (
-                    <div key={i} className="flex-1 flex flex-col items-center gap-1">
-                      <div
-                        className="w-full rounded-sm bg-emerald-500/80"
-                        style={{ height: `${v}%` }}
-                      />
-                      <span className="text-[8px] text-gray-400 tabular-nums">{v}</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Mock Table */}
-              <div className="space-y-2">
-                <h3 className="text-xs font-semibold text-gray-700 uppercase tracking-wider">
-                  Top Movers
-                </h3>
-                <div className="text-xs">
-                  <div className="grid grid-cols-[1fr_60px_60px] gap-2 pb-1.5 border-b border-gray-200 text-gray-500 font-medium">
-                    <span>Topic</span>
-                    <span className="text-right">Score</span>
-                    <span className="text-right">Δ 7d</span>
-                  </div>
-                  {[
-                    { topic: 'Digital Transformation', score: '68', delta: '+5.2', up: true },
-                    { topic: 'Public Institutions', score: '44', delta: '−8.1', up: false },
-                    { topic: 'MITAI Initiatives', score: '58', delta: '+2.4', up: true },
-                  ].map((row) => (
-                    <div key={row.topic} className="grid grid-cols-[1fr_60px_60px] gap-2 py-2 border-b border-gray-100 text-gray-700">
-                      <span>{row.topic}</span>
-                      <span className="text-right tabular-nums">{row.score}</span>
-                      <span className={`text-right tabular-nums ${row.up ? 'text-emerald-600' : 'text-red-500'}`}>
-                        {row.delta}
-                      </span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-
-              {/* Footer */}
-              <div className="flex items-center justify-between border-t border-gray-200 pt-4 text-[10px] text-gray-400">
-                <span>© 2026 SAUT · Confidential — Do not distribute</span>
-                <span>Page 1 of 3</span>
-              </div>
+            <div className="rounded-lg border border-[#e5e7eb] p-2.5 space-y-2">
+              {POLLS.map((poll) => (
+                <label key={poll.id} className="flex items-center gap-2.5 cursor-pointer">
+                  <Checkbox checked={selected.has(poll.id)} onCheckedChange={() => togglePoll(poll.id)} />
+                  <span className="text-[13px] text-[#6b7280]">{poll.title}</span>
+                </label>
+              ))}
             </div>
           </div>
-        </CardContent>
-      </Card>
+
+          <div className="space-y-1.5">
+            <Label className="text-[13px]">Format</Label>
+            <Select value={format} onValueChange={setFormat}>
+              <SelectTrigger className="rounded-lg text-[13px]"><SelectValue /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="csv">CSV</SelectItem>
+                <SelectItem value="json">JSON</SelectItem>
+                <SelectItem value="pdf">PDF</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+
+          <Button className="w-full rounded-lg text-[13px]" disabled={selected.size === 0}>
+            <FileDown className="size-3.5" />
+            Download {selected.size > 0 ? `${selected.size} poll${selected.size > 1 ? 's' : ''}` : ''}
+            {selected.size > 0 && (
+              <Badge variant="secondary" className="ml-1 rounded-full text-[10px] uppercase">{format}</Badge>
+            )}
+          </Button>
+        </div>
+
+        {/* Scheduled */}
+        <div className="rounded-xl border border-[#e5e7eb] bg-white p-4 space-y-4">
+          <div>
+            <div className="flex items-center gap-2 mb-1">
+              <Calendar className="size-3.5 text-[#9ca3af]" />
+              <span className="text-[13px] font-semibold text-[#111827]">Scheduled Reports</span>
+            </div>
+            <p className="text-[11px] text-[#9ca3af]">Automated exports on recurring schedule.</p>
+          </div>
+
+          {schedules.map((s) => (
+            <div key={s.id} className="flex items-center justify-between rounded-lg border border-[#e5e7eb] p-3">
+              <div>
+                <p className="text-[13px] font-medium text-[#111827]">{s.label}</p>
+                <p className="text-[11px] text-[#9ca3af]">{s.detail}</p>
+              </div>
+              <button
+                role="switch"
+                aria-checked={s.enabled}
+                onClick={() => toggleSchedule(s.id)}
+                className={`relative inline-flex h-5 w-9 shrink-0 cursor-pointer items-center rounded-full transition-colors ${s.enabled ? 'bg-emerald-500' : 'bg-gray-200'}`}
+              >
+                <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${s.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      {/* PDF Preview */}
+      <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
+        <div className="flex items-center gap-2 mb-3">
+          <FileText className="size-3.5 text-[#9ca3af]" />
+          <span className="text-[13px] font-semibold text-[#111827]">PDF Report Preview</span>
+        </div>
+        <div className="relative mx-auto max-w-2xl rounded-lg border border-[#e5e7eb] bg-white overflow-hidden">
+          <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+            <span className="text-[72px] font-bold text-red-500/[0.04] -rotate-30 tracking-widest">CONFIDENTIAL</span>
+          </div>
+          <div className="relative p-6 space-y-5">
+            <div className="flex items-start justify-between border-b border-[#e5e7eb] pb-4">
+              <div>
+                <div className="flex items-center gap-2 mb-1">
+                  <div className="flex h-6 w-6 items-center justify-center rounded-md bg-emerald-600">
+                    <span className="text-[9px] font-bold text-white">S</span>
+                  </div>
+                  <span className="text-[13px] font-semibold text-[#111827]">SAUT</span>
+                  <span className="rounded-full border border-[#e5e7eb] px-2 py-0.5 text-[10px] text-[#9ca3af]">Enterprise</span>
+                </div>
+                <h2 className="text-[15px] font-semibold text-[#111827] mt-2">Weekly Sentiment Report</h2>
+                <p className="text-[11px] text-[#9ca3af]">MITAI — Ministry of Technology & AI</p>
+              </div>
+              <div className="text-right text-[11px] text-[#9ca3af]">
+                <p>Feb 28, 2026</p>
+                <p>Feb 21 — Feb 28</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-4 gap-3">
+              {[{ label: 'Monitors', value: '6' }, { label: 'Posts', value: '4,040' }, { label: 'Sentiment', value: '54' }, { label: 'Alerts', value: '3' }].map((s) => (
+                <div key={s.label} className="rounded-lg border border-[#e5e7eb] p-2.5 text-center">
+                  <p className="text-[15px] font-semibold text-[#111827] tabular-nums">{s.value}</p>
+                  <p className="text-[10px] text-[#9ca3af]">{s.label}</p>
+                </div>
+              ))}
+            </div>
+            <div className="h-20 rounded-lg border border-[#e5e7eb] bg-[#fafafa] flex items-end gap-1 p-2.5">
+              {[38, 42, 45, 40, 52, 56, 54].map((v, i) => (
+                <div key={i} className="flex-1 flex flex-col items-center gap-0.5">
+                  <div className="w-full rounded-sm bg-emerald-500/80" style={{ height: `${v}%` }} />
+                  <span className="text-[8px] text-[#9ca3af] tabular-nums">{v}</span>
+                </div>
+              ))}
+            </div>
+            <div className="flex items-center justify-between border-t border-[#e5e7eb] pt-3 text-[10px] text-[#9ca3af]">
+              <span>© 2026 SAUT · Confidential</span>
+              <span>Page 1 of 3</span>
+            </div>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }

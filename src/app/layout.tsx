@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { ClerkProvider } from '@clerk/nextjs'
-import { Geist, Geist_Mono, Inter } from 'next/font/google'
-import { Footer } from '@/components/layout/Footer'
+import { Geist, Geist_Mono } from 'next/font/google'
+import { ConditionalFooter } from '@/components/layout/ConditionalFooter'
 import './globals.css'
 
 const geistSans = Geist({
@@ -11,11 +11,6 @@ const geistSans = Geist({
 
 const geistMono = Geist_Mono({
   variable: '--font-geist-mono',
-  subsets: ['latin'],
-})
-
-const inter = Inter({
-  variable: '--font-inter',
   subsets: ['latin'],
 })
 
@@ -36,26 +31,9 @@ export default function RootLayout({
   return (
     <ClerkProvider>
       <html lang="en" suppressHydrationWarning>
-        <head>
-          <script
-            dangerouslySetInnerHTML={{
-              __html: `
-                (function() {
-                  var d = document.documentElement;
-                  if (window.matchMedia('(prefers-color-scheme: dark)').matches) {
-                    d.classList.add('dark');
-                  }
-                  window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', function(e) {
-                    d.classList.toggle('dark', e.matches);
-                  });
-                })();
-              `,
-            }}
-          />
-        </head>
-        <body className={`${geistSans.variable} ${geistMono.variable} ${inter.variable} antialiased bg-bg text-text flex flex-col min-h-screen`}>
+        <body className={`${geistSans.variable} ${geistMono.variable} antialiased flex flex-col min-h-screen`}>
           {children}
-          <Footer />
+          <ConditionalFooter />
         </body>
       </html>
     </ClerkProvider>

@@ -4,18 +4,9 @@ import React, { useState } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Bell, Calendar, BarChart3, Save } from 'lucide-react'
 import { AreaChart } from '@tremor/react'
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsList, TabsTrigger } from '@/components/ui/tabs'
-import {
-  Table,
-  TableBody,
-  TableCell,
-  TableHead,
-  TableHeader,
-  TableRow,
-} from '@/components/ui/table'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import {
@@ -25,10 +16,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-
-// ---------------------------------------------------------------------------
-// Mock helpers
-// ---------------------------------------------------------------------------
 
 function generateTrendData(days: number) {
   const now = new Date()
@@ -59,27 +46,9 @@ interface MonitorDetail {
 }
 
 const MONITORS_MAP: Record<string, MonitorDetail> = {
-  'mon-1': {
-    id: 'mon-1',
-    title: "Public confidence in Lebanon's digital transformation",
-    status: 'active',
-    createdAt: '2026-01-15',
-    pollsTracked: 3,
-  },
-  'mon-2': {
-    id: 'mon-2',
-    title: 'Sentiment toward MITAI initiatives',
-    status: 'active',
-    createdAt: '2026-02-01',
-    pollsTracked: 5,
-  },
-  'mon-3': {
-    id: 'mon-3',
-    title: 'Trust in Lebanese public institutions',
-    status: 'active',
-    createdAt: '2025-12-20',
-    pollsTracked: 4,
-  },
+  'mon-1': { id: 'mon-1', title: "Public confidence in Lebanon's digital transformation", status: 'active', createdAt: '2026-01-15', pollsTracked: 3 },
+  'mon-2': { id: 'mon-2', title: 'Sentiment toward MITAI initiatives', status: 'active', createdAt: '2026-02-01', pollsTracked: 5 },
+  'mon-3': { id: 'mon-3', title: 'Trust in Lebanese public institutions', status: 'active', createdAt: '2025-12-20', pollsTracked: 4 },
 }
 
 interface TrackedPoll {
@@ -111,20 +80,11 @@ const TRACKED_POLLS: Record<string, TrackedPoll[]> = {
   ],
 }
 
-function velocityBadge(v: TrackedPoll['velocity']) {
-  switch (v) {
-    case 'high':
-      return <Badge variant="outline" className="text-amber-400 border-amber-400/40 bg-amber-400/10 text-[10px]">High</Badge>
-    case 'medium':
-      return <Badge variant="secondary" className="text-[10px]">Med</Badge>
-    default:
-      return <Badge variant="outline" className="text-zinc-500 text-[10px]">Low</Badge>
-  }
+const VELOCITY_STYLES: Record<string, string> = {
+  high: 'text-amber-600 bg-amber-50 border-amber-200',
+  medium: 'text-[#6b7280] bg-[#f3f4f6] border-[#e5e7eb]',
+  low: 'text-[#9ca3af] bg-white border-[#e5e7eb]',
 }
-
-// ---------------------------------------------------------------------------
-// Page
-// ---------------------------------------------------------------------------
 
 interface PageProps {
   params: Promise<{ id: string }>
@@ -147,167 +107,129 @@ export default function MonitorDetailPage({ params }: PageProps) {
   const trendData = TREND_DATA[range] ?? []
 
   return (
-    <div className="space-y-6">
-      {/* Back link + header */}
+    <div className="px-6 py-5 space-y-5">
+      {/* Back + header */}
       <div>
         <Link
           href="/dashboard/monitors"
-          className="inline-flex items-center gap-1 text-xs text-zinc-500 hover:text-zinc-300 transition-colors mb-3"
+          className="inline-flex items-center gap-1 text-[11px] text-[#9ca3af] hover:text-[#6b7280] transition-colors mb-2"
         >
           <ArrowLeft className="size-3" /> Back to Monitors
         </Link>
 
-        <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
-          <div className="space-y-1">
-            <div className="flex items-center gap-2">
-              <h1 className="text-xl font-semibold tracking-tight text-zinc-100">
-                {monitor.title}
-              </h1>
-              <Badge
-                variant={monitor.status === 'active' ? 'default' : 'secondary'}
-                className="text-[10px]"
-              >
-                {monitor.status}
-              </Badge>
-            </div>
-            <div className="flex items-center gap-3 text-xs text-zinc-500">
-              <span className="inline-flex items-center gap-1">
-                <Calendar className="size-3" /> Created {monitor.createdAt}
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <BarChart3 className="size-3" /> {monitor.pollsTracked} polls tracked
-              </span>
-            </div>
-          </div>
+        <div className="flex items-center gap-2.5">
+          <h1 className="text-sm font-semibold text-[#111827]">{monitor.title}</h1>
+          <Badge
+            variant={monitor.status === 'active' ? 'default' : 'secondary'}
+            className="rounded-full text-[10px]"
+          >
+            {monitor.status}
+          </Badge>
+        </div>
+        <div className="flex items-center gap-3 mt-1 text-[11px] text-[#9ca3af]">
+          <span className="inline-flex items-center gap-1">
+            <Calendar className="size-3" /> {monitor.createdAt}
+          </span>
+          <span className="inline-flex items-center gap-1">
+            <BarChart3 className="size-3" /> {monitor.pollsTracked} polls
+          </span>
         </div>
       </div>
 
-      {/* Time range tabs */}
+      {/* Time range */}
       <Tabs value={range} onValueChange={(v) => setRange(v as typeof range)}>
-        <TabsList>
-          <TabsTrigger value="7d">7d</TabsTrigger>
-          <TabsTrigger value="30d">30d</TabsTrigger>
-          <TabsTrigger value="90d">90d</TabsTrigger>
+        <TabsList className="rounded-lg">
+          <TabsTrigger value="7d" className="text-[13px] rounded-lg">7d</TabsTrigger>
+          <TabsTrigger value="30d" className="text-[13px] rounded-lg">30d</TabsTrigger>
+          <TabsTrigger value="90d" className="text-[13px] rounded-lg">90d</TabsTrigger>
         </TabsList>
       </Tabs>
 
-      {/* Sentiment area chart */}
-      <Card className="bg-zinc-900/60 border-zinc-800/60">
-        <CardHeader>
-          <CardTitle className="text-sm font-medium text-zinc-300">
-            Sentiment Over Time
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <AreaChart
-            className="h-72"
-            data={trendData}
-            index="date"
-            categories={['Supportive', 'Critical', 'Neutral']}
-            colors={['emerald', 'red', 'zinc']}
-            valueFormatter={(v: number) => `${v}%`}
-            showLegend
-            showGridLines={false}
-            curveType="monotone"
-          />
-        </CardContent>
-      </Card>
+      {/* Chart */}
+      <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
+        <div className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af] mb-3">Sentiment Over Time</div>
+        <AreaChart
+          className="h-56"
+          data={trendData}
+          index="date"
+          categories={['Supportive', 'Critical', 'Neutral']}
+          colors={['emerald', 'red', 'gray']}
+          valueFormatter={(v: number) => `${v}%`}
+          showLegend
+          showGridLines={false}
+          curveType="monotone"
+        />
+      </div>
 
-      {/* Tracked polls table */}
-      <Card className="bg-zinc-900/60 border-zinc-800/60">
-        <CardHeader>
-          <CardTitle className="text-sm font-medium text-zinc-300">Tracked Polls</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Poll</TableHead>
-                <TableHead className="text-right">Sentiment</TableHead>
-                <TableHead className="text-right">Voices</TableHead>
-                <TableHead className="text-right">24h Change</TableHead>
-                <TableHead className="text-right">Velocity</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {polls.map((p) => (
-                <TableRow key={p.name}>
-                  <TableCell className="font-medium text-zinc-200 max-w-[240px] truncate">
-                    {p.name}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">{p.sentiment}</TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    {p.voices.toLocaleString()}
-                  </TableCell>
-                  <TableCell className="text-right tabular-nums">
-                    <span
-                      className={
-                        p.change24h > 0
-                          ? 'text-emerald-400'
-                          : p.change24h < 0
-                            ? 'text-red-400'
-                            : 'text-zinc-500'
-                      }
-                    >
-                      {p.change24h > 0 ? '+' : ''}
-                      {p.change24h.toFixed(1)}%
-                    </span>
-                  </TableCell>
-                  <TableCell className="text-right">{velocityBadge(p.velocity)}</TableCell>
-                </TableRow>
-              ))}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
+      {/* Tracked polls */}
+      <div className="rounded-xl border border-[#e5e7eb] bg-white overflow-hidden">
+        <div className="px-4 py-2.5 border-b border-[#e5e7eb]">
+          <span className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">Tracked Polls</span>
+        </div>
+        <table className="w-full">
+          <thead>
+            <tr className="border-b border-[#e5e7eb] text-[11px] font-medium uppercase tracking-wider text-[#9ca3af]">
+              <th className="py-2 px-4 text-left">Poll</th>
+              <th className="py-2 px-3 text-right">Sentiment</th>
+              <th className="py-2 px-3 text-right">Voices</th>
+              <th className="py-2 px-3 text-right">24h Δ</th>
+              <th className="py-2 px-3 text-right">Velocity</th>
+            </tr>
+          </thead>
+          <tbody>
+            {polls.map((p) => (
+              <tr key={p.name} className="border-b border-[#e5e7eb] last:border-0 hover:bg-[#f9fafb] transition-colors">
+                <td className="py-2 px-4 text-[13px] font-medium text-[#111827] max-w-[300px] truncate">{p.name}</td>
+                <td className="py-2 px-3 text-right text-[13px] tabular-nums text-[#111827]">{p.sentiment}</td>
+                <td className="py-2 px-3 text-right text-[13px] tabular-nums text-[#6b7280]">{p.voices.toLocaleString()}</td>
+                <td className="py-2 px-3 text-right text-[13px] tabular-nums">
+                  <span className={p.change24h > 0 ? 'text-emerald-600' : p.change24h < 0 ? 'text-red-600' : 'text-[#9ca3af]'}>
+                    {p.change24h > 0 ? '+' : ''}{p.change24h.toFixed(1)}%
+                  </span>
+                </td>
+                <td className="py-2 px-3 text-right">
+                  <span className={`rounded-full px-2 py-0.5 text-[10px] font-medium border ${VELOCITY_STYLES[p.velocity]}`}>
+                    {p.velocity}
+                  </span>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
 
-      {/* Alert configuration */}
-      <Card className="bg-zinc-900/60 border-zinc-800/60">
-        <CardHeader>
-          <CardTitle className="text-sm font-medium text-zinc-300 inline-flex items-center gap-1.5">
-            <Bell className="size-4" /> Alert Configuration
-          </CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-            <div className="space-y-2">
-              <Label htmlFor="threshold">Sentiment Threshold</Label>
-              <Input
-                id="threshold"
-                type="number"
-                defaultValue={40}
-                min={0}
-                max={100}
-                placeholder="e.g. 40"
-              />
-              <p className="text-[11px] text-zinc-500">
-                Alert when sentiment drops below this value.
-              </p>
-            </div>
-
-            <div className="space-y-2">
-              <Label>Channel</Label>
-              <Select value={alertChannel} onValueChange={setAlertChannel}>
-                <SelectTrigger>
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="email">Email</SelectItem>
-                  <SelectItem value="webhook">Webhook</SelectItem>
-                  <SelectItem value="both">Both</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
-
-            <div className="flex items-end">
-              <Button className="w-full sm:w-auto">
-                <Save className="size-4 mr-1.5" />
-                Save Config
-              </Button>
-            </div>
+      {/* Alert config */}
+      <div className="rounded-xl border border-[#e5e7eb] bg-white p-4">
+        <div className="text-[11px] font-medium uppercase tracking-wider text-[#9ca3af] mb-3 flex items-center gap-1.5">
+          <Bell className="size-3.5" /> Alert Configuration
+        </div>
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="threshold" className="text-[13px]">Sentiment Threshold</Label>
+            <Input id="threshold" type="number" defaultValue={40} min={0} max={100} className="rounded-lg text-[13px]" />
+            <p className="text-[11px] text-[#9ca3af]">Alert when sentiment drops below this value.</p>
           </div>
-        </CardContent>
-      </Card>
+          <div className="space-y-1.5">
+            <Label className="text-[13px]">Channel</Label>
+            <Select value={alertChannel} onValueChange={setAlertChannel}>
+              <SelectTrigger className="rounded-lg text-[13px]">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                <SelectItem value="email">Email</SelectItem>
+                <SelectItem value="webhook">Webhook</SelectItem>
+                <SelectItem value="both">Both</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
+          <div className="flex items-end">
+            <Button className="rounded-lg text-[13px]">
+              <Save className="size-3.5 mr-1" />
+              Save Config
+            </Button>
+          </div>
+        </div>
+      </div>
     </div>
   )
 }
