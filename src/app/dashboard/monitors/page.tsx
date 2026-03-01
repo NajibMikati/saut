@@ -4,7 +4,9 @@ import { MonitorsClient } from './monitors-client'
 export const dynamic = 'force-dynamic'
 
 export default async function MonitorsPage() {
-  const [monitors, polls] = await Promise.all([getMonitors(), getPolls()])
+  let monitors: Awaited<ReturnType<typeof getMonitors>> = []
+  let polls: Awaited<ReturnType<typeof getPolls>> = []
+  try { ;[monitors, polls] = await Promise.all([getMonitors(), getPolls()]) } catch { /* */ }
 
   const monitorsWithStats = monitors.map((m) => {
     const pollIds = m.monitor_polls.map((mp) => mp.poll_id)

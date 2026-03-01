@@ -4,7 +4,10 @@ import { AnalyticsClient } from './analytics-client'
 export const dynamic = 'force-dynamic'
 
 export default async function AnalyticsPage() {
-  const [polls, voices, monitors] = await Promise.all([getPolls(), getVoices(100), getMonitors()])
+  let polls: Awaited<ReturnType<typeof getPolls>> = []
+  let voices: Awaited<ReturnType<typeof getVoices>> = []
+  let monitors: Awaited<ReturnType<typeof getMonitors>> = []
+  try { ;[polls, voices, monitors] = await Promise.all([getPolls(), getVoices(100), getMonitors()]) } catch { /* */ }
 
   const stats = {
     polls: polls.length,

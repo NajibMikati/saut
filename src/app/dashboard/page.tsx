@@ -4,12 +4,18 @@ import { OverviewClient } from './overview-client'
 export const dynamic = 'force-dynamic'
 
 export default async function OverviewPage() {
-  const [polls, voices, monitors, alerts] = await Promise.all([
-    getPolls(),
-    getVoices(25),
-    getMonitors(),
-    getAlertEvents(),
-  ])
+  let polls: Awaited<ReturnType<typeof getPolls>> = []
+  let voices: Awaited<ReturnType<typeof getVoices>> = []
+  let monitors: Awaited<ReturnType<typeof getMonitors>> = []
+  let alerts: Awaited<ReturnType<typeof getAlertEvents>> = []
+  try {
+    ;[polls, voices, monitors, alerts] = await Promise.all([
+      getPolls(),
+      getVoices(25),
+      getMonitors(),
+      getAlertEvents(),
+    ])
+  } catch { /* DB tables may not exist yet */ }
 
   const stats = {
     monitors: monitors.length,

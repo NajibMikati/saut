@@ -5,7 +5,8 @@ export const dynamic = 'force-dynamic'
 
 export default async function MonitorDetailPage({ params }: { params: Promise<{ id: string }> }) {
   const { id } = await params
-  const data = await getMonitorDetail(id)
+  let data: Awaited<ReturnType<typeof getMonitorDetail>> = null
+  try { data = await getMonitorDetail(id) } catch { /* */ }
 
   if (!data) {
     return (

@@ -9,7 +9,9 @@ const CATEGORY_MAP: Record<string, string> = {
 }
 
 export default async function PollsPage() {
-  const [polls, monitors] = await Promise.all([getPolls(), getMonitors()])
+  let polls: Awaited<ReturnType<typeof getPolls>> = []
+  let monitors: Awaited<ReturnType<typeof getMonitors>> = []
+  try { ;[polls, monitors] = await Promise.all([getPolls(), getMonitors()]) } catch { /* */ }
 
   const mapped = polls.map((p) => ({
     id: p.id,
