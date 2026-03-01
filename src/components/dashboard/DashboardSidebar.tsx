@@ -37,10 +37,9 @@ const TOOLS = [
 ]
 
 const MONITORS = [
-  { label: 'Public Trust', href: '/dashboard/monitors/mon-3', value: 41, color: '#ef4444' },
-  { label: 'MITAI & Sofrecom', href: '/dashboard/monitors/mon-2', value: 58, color: '#f59e0b' },
-  { label: 'Digital Transform.', href: '/dashboard/monitors/mon-1', value: 64, color: '#22c55e' },
-  { label: 'Infrastructure', href: '/dashboard/monitors/mon-4', value: 39, color: '#3b82f6' },
+  { label: 'Institutional Trust', href: '/dashboard/monitors/mon-3', value: 24, color: '#ef4444' },
+  { label: 'MITAI & Tech Policy', href: '/dashboard/monitors/mon-2', value: 58, color: '#8b5cf6' },
+  { label: 'Digital Government', href: '/dashboard/monitors/mon-1', value: 66, color: '#22c55e' },
 ]
 
 interface Props {

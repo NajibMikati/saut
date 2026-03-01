@@ -12,23 +12,24 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 
 const ACTIVE_ALERTS = [
-  { id: '1', type: 'Velocity Spike', severity: 'critical' as const, monitor: 'Trust in Lebanese public institutions', summary: 'Sentiment dropped 12 pts in 4h after leaked corruption report on judiciary staffing', timeAgo: '2h ago' },
-  { id: '2', type: 'Polarization Shift', severity: 'warning' as const, monitor: 'MITAI & Sofrecom partnership', summary: 'Opinion splitting: 42% support vs 38% oppose after Sofrecom contract renewal leak', timeAgo: '6h ago' },
+  { id: '1', type: 'Velocity Spike', severity: 'critical' as const, monitor: 'Institutional Trust & Rule of Law', summary: 'Sentiment dropped 14 pts in 4h — viral thread on r/lebanon about judiciary appointments favoring political blocs', timeAgo: '2h ago' },
+  { id: '2', type: 'Polarization Shift', severity: 'warning' as const, monitor: 'MITAI Policy & Tech Partnerships', summary: 'Opinion splitting on telecom privatization: 52% support vs 15% oppose, gap widened 15 pts after leaked Ogero memo', timeAgo: '6h ago' },
 ]
 
 const ALERT_HISTORY = [
-  { date: 'Feb 21', type: 'Velocity Spike', monitor: 'Public Trust', details: 'Dropped 8 pts in 6h — viral thread on r/lebanon about data breach', status: 'resolved' as const },
-  { date: 'Feb 19', type: 'Sentiment Flip', monitor: 'MITAI & Sofrecom', details: 'Flipped from +14 to −3 after Q4 spending report delayed', status: 'resolved' as const },
-  { date: 'Feb 16', type: 'Velocity Spike', monitor: 'Public Trust', details: 'Volume surged 4.2× — parliament voted down transparency bill', status: 'dismissed' as const },
-  { date: 'Feb 12', type: 'Polarization', monitor: 'Digital Transform.', details: 'Digital ID debate — privacy camp vs efficiency camp gap widened 20 pts', status: 'resolved' as const },
-  { date: 'Feb 8', type: 'Sentiment Flip', monitor: 'Infrastructure', details: 'Majority shifted positive after Beirut-Tripoli fiber milestone announced', status: 'expired' as const },
+  { date: 'Feb 21', type: 'Velocity Spike', monitor: 'Institutional Trust', details: 'Dropped 8 pts in 6h — August 4 Justice account thread reached 12,400 engagements on judiciary obstruction', status: 'resolved' as const },
+  { date: 'Feb 19', type: 'Sentiment Flip', monitor: 'MITAI & Tech Policy', details: 'Flipped from +14 to −3 after 68% of gov employees surveyed said their ministry is "not ready" for digital transformation', status: 'resolved' as const },
+  { date: 'Feb 16', type: 'Velocity Spike', monitor: 'Institutional Trust', details: 'Volume surged 4.2× — Information International poll: only 11% of Lebanese trust public institutions (6% among 18-30)', status: 'dismissed' as const },
+  { date: 'Feb 12', type: 'Polarization', monitor: 'Digital Government', details: 'Biometric ID debate: privacy camp vs efficiency camp gap widened 20 pts after Amnesty flagged missing data retention policy', status: 'resolved' as const },
+  { date: 'Feb 8', type: 'Sentiment Flip', monitor: 'Digital Government', details: 'Majority shifted positive after MITAI land registry pilot discovered 340 duplicate registrations in Metn district', status: 'expired' as const },
 ]
 
 interface AlertRule { id: string; monitor: string; type: string; threshold: string; channel: string; active: boolean }
 
 const INITIAL_RULES: AlertRule[] = [
-  { id: '1', monitor: 'Public Trust', type: 'Velocity Spike', threshold: '2.0×', channel: 'Email', active: true },
-  { id: '2', monitor: 'MITAI & Sofrecom', type: 'Sentiment Flip', threshold: '—', channel: 'Email + Slack Webhook', active: true },
+  { id: '1', monitor: 'Institutional Trust', type: 'Velocity Spike', threshold: '2.0×', channel: 'Email', active: true },
+  { id: '2', monitor: 'MITAI & Tech Policy', type: 'Sentiment Flip', threshold: '—', channel: 'Email + Slack Webhook', active: true },
+  { id: '3', monitor: 'Digital Government', type: 'Polarization Shift', threshold: '15 pts', channel: 'Email', active: true },
 ]
 
 const SEV_DOT = { critical: 'bg-red-500', warning: 'bg-amber-500' }
@@ -65,7 +66,7 @@ export default function AlertsPage() {
                 <Select value={newRule.monitor} onValueChange={(v) => setNewRule((p) => ({ ...p, monitor: v }))}>
                   <SelectTrigger className="rounded-[10px] text-[13px]"><SelectValue placeholder="Select" /></SelectTrigger>
                   <SelectContent>
-                    {['Public Trust', 'MITAI & Sofrecom', 'Digital Transform.', 'Infrastructure', 'Economic Recovery'].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
+                    {['Institutional Trust', 'MITAI & Tech Policy', 'Digital Government'].map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}
                   </SelectContent>
                 </Select>
               </div>

@@ -15,8 +15,8 @@ import {
   getSentimentLabel,
   type VoiceDetail,
 } from '@/components/dashboard/ui'
+import { MOCK_VOICES as GLOBAL_VOICES, MOCK_POLLS, type MockVoice } from '@/lib/mock-enterprise-data'
 
-const RANGES = ['24h', '7d', '30d', '90d'] as const
 const RANGE_DAYS: Record<string, number> = { '24h': 24, '7d': 7, '30d': 30, '90d': 90 }
 
 function rng(base: number, n: number): number[] {
@@ -33,21 +33,31 @@ function genLabels(n: number, isHourly?: boolean) {
   })
 }
 
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.floor(hours / 24)}d ago`
+}
+
 const topicData = [
-  { label: 'Digital Transformation', pct: 68, color: '#22c55e' },
-  { label: 'MITAI Initiatives', pct: 58, color: '#3b82f6' },
-  { label: 'Infrastructure', pct: 61, color: '#06b6d4' },
-  { label: 'Tech Talent', pct: 55, color: '#8b5cf6' },
-  { label: 'Economic Recovery', pct: 52, color: '#f59e0b' },
-  { label: 'Public Institutions', pct: 44, color: '#ef4444' },
-  { label: 'Diaspora Trust', pct: 39, color: '#ec4899' },
+  { label: 'Electricity & Power', pct: 31, color: '#ef4444' },
+  { label: 'Institutional Trust', pct: 28, color: '#f97316' },
+  { label: 'Judiciary & Rule of Law', pct: 19, color: '#eab308' },
+  { label: 'Biometric ID & E-Gov', pct: 62, color: '#22c55e' },
+  { label: 'Telecom & Connectivity', pct: 64, color: '#3b82f6' },
+  { label: 'Land Registry', pct: 71, color: '#8b5cf6' },
+  { label: 'Decentralization', pct: 58, color: '#06b6d4' },
+  { label: 'IMF & Fiscal Reform', pct: 56, color: '#f59e0b' },
 ]
 
 const platformData = [
-  { label: 'Reddit', pct: 34, color: '#f97316' },
-  { label: 'X', pct: 28, color: '#3b82f6' },
+  { label: 'Reddit', pct: 38, color: '#f97316' },
+  { label: 'X', pct: 26, color: '#3b82f6' },
   { label: 'News', pct: 22, color: '#64748b' },
-  { label: 'Forums', pct: 16, color: '#8b5cf6' },
+  { label: 'Forums', pct: 14, color: '#8b5cf6' },
 ]
 
 const geoData = [
@@ -59,21 +69,49 @@ const geoData = [
 
 const PLATFORM_ICONS: Record<string, string> = { Reddit: '🟠', X: '𝕏', News: '📰', Forums: '💬' }
 
-const topVoices = [
-  { id: 'tv1', platform: 'Reddit', author: 'u/beirut_dev', content: "The digital ID project sounds promising but who trusts a government that couldn't secure voter data?", fullContent: "The digital ID project sounds promising in theory, but the same government that couldn't secure the voter registration database in 2024 now wants us to trust them with biometric data? We need an independent cybersecurity audit before a single citizen enrolls. Look at Estonia's X-Road — they had years of infrastructure building before digital ID. We're skipping steps.", engagement: 847, sentiment: 31, handle: 'r/lebanon', stance: 'Critical' as const, topic: 'Digital Trust', keywords: ['cybersecurity', 'biometrics', 'digital ID'] },
-  { id: 'tv2', platform: 'X', author: '@TechLebanon', content: 'MITAI Accelerator Batch 3: 12 startups, $4.2M raised, 3 with international clients...', fullContent: "MITAI Accelerator Batch 3 results are in: 12 Lebanese startups, $4.2M raised collectively, 3 with international clients already. This is what happens when you let engineers run tech programs instead of politicians. Real output, not just press conferences and photo ops.", engagement: 1203, sentiment: 81, handle: '@TechLebanon', stance: 'Supportive' as const, topic: 'MITAI', keywords: ['accelerator', 'startups', 'investment'] },
-  { id: 'tv3', platform: 'News', author: "L'Orient Today", content: "Only 12% of gov agencies meet MITAI's minimum IT staffing requirements...", fullContent: "Lebanon's digital transformation hinges on a workforce crisis: only 12% of government agencies meet the minimum IT staffing requirements outlined in MITAI's 2026 roadmap, according to a leaked internal assessment obtained by L'Orient Today. The ministry acknowledged the gap but pointed to its new Code for Lebanon program as a long-term fix.", engagement: 5420, sentiment: 48, handle: 'today.lorientlejour.com', stance: 'Neutral' as const, topic: 'Digital Infrastructure', keywords: ['staffing', 'workforce', 'readiness'] },
-  { id: 'tv4', platform: 'Forums', author: 'PolicyAnalyst_ME', content: "The question isn't whether Lebanon needs digital infra — it's whether the political class will let it happen.", fullContent: "The question isn't whether Lebanon needs digital infrastructure — every country does. The question is whether the same sectarian power-sharing system that paralyzed every previous reform will allow MITAI to actually execute. The minister has good intentions, but the committee system will water everything down into a compromise that satisfies everyone politically and achieves nothing technically.", engagement: 312, sentiment: 42, handle: 'mideastforum.org', stance: 'Divided' as const, topic: 'Political Will', keywords: ['sectarianism', 'reform', 'execution'] },
-  { id: 'tv5', platform: 'X', author: '@DrMayaKhoury', content: 'Code for Lebanon graduated 23 engineers, all employed locally at 3× public sector salary...', fullContent: "Code for Lebanon just graduated its first cohort: 23 software engineers, all employed locally, average salary 3× the public sector. Small scale? Yes. But proof that retention programs work when designed by people who understand the tech labor market, not bureaucrats.", engagement: 892, sentiment: 81, handle: '@DrMayaKhoury', stance: 'Supportive' as const, topic: 'Tech Talent', keywords: ['retention', 'engineering', 'employment'] },
-]
+const topVoices = GLOBAL_VOICES
+  .slice()
+  .sort((a, b) => b.engagement - a.engagement)
+  .slice(0, 10)
 
 const MONITOR_TRENDS = [
-  { id: 'mon-3', title: 'Public Trust', sentiment: 41, delta: -12, color: '#ef4444', href: '/dashboard/monitors/mon-3', spark: rng(41, 30) },
-  { id: 'mon-5', title: 'Economic Recovery', sentiment: 52, delta: 2, color: '#f59e0b', href: '/dashboard/monitors/mon-5', spark: rng(52, 30) },
-  { id: 'mon-1', title: 'Digital Transform.', sentiment: 64, delta: 3, color: '#22c55e', href: '/dashboard/monitors/mon-1', spark: rng(64, 30) },
-  { id: 'mon-4', title: 'Infrastructure', sentiment: 39, delta: -3, color: '#3b82f6', href: '/dashboard/monitors/mon-4', spark: rng(39, 30) },
-  { id: 'mon-2', title: 'MITAI & Sofrecom', sentiment: 58, delta: -7, color: '#8b5cf6', href: '/dashboard/monitors/mon-2', spark: rng(58, 30) },
+  { id: 'mon-3', title: 'Institutional Trust & Rule of Law', sentiment: 24, delta: -14, color: '#ef4444', href: '/dashboard/monitors/mon-3', spark: rng(24, 30) },
+  { id: 'mon-1', title: 'Digital Government & E-Services', sentiment: 66, delta: 3, color: '#22c55e', href: '/dashboard/monitors/mon-1', spark: rng(66, 30) },
+  { id: 'mon-2', title: 'MITAI Policy & Tech Partnerships', sentiment: 58, delta: -2, color: '#8b5cf6', href: '/dashboard/monitors/mon-2', spark: rng(58, 30) },
 ]
+
+function enrichVoice(v: MockVoice): VoiceDetail {
+  return {
+    id: v.id,
+    platform: v.platform,
+    source: v.handle,
+    author: v.platform === 'Reddit' ? `u/${v.author}` : v.platform === 'X' ? v.handle : v.author,
+    time: timeAgo(v.posted_at),
+    fullText: v.content,
+    stance: v.stance,
+    sentiment: v.sentiment,
+    topic: v.topic,
+    keywords: v.topic.toLowerCase().split(/\s+/).slice(0, 3),
+    threadTitle: v.subreddit ? `${v.subreddit} discussion thread` : undefined,
+    replies: Math.floor(v.engagement * 0.15),
+    upvotes: v.engagement,
+    engagementRank: v.engagement > 1000 ? `Top ${Math.max(1, Math.floor(5000 / v.engagement))}% for this topic` : undefined,
+    linkedPolls: MOCK_POLLS
+      .filter((p) => p.question.toLowerCase().includes(v.topic.toLowerCase().split(' ')[0] ?? ''))
+      .slice(0, 2)
+      .map((p) => ({ id: p.id, question: p.question })),
+    originalUrl: v.platform === 'Reddit'
+      ? `https://reddit.com/r/lebanon/comments/1k${v.id}`
+      : v.platform === 'X'
+        ? `https://x.com/${v.handle.replace('@', '')}/status/189345678901234`
+        : v.platform === 'News'
+          ? `https://${v.handle}/article/298${v.id.replace('v', '')}`
+          : `https://${v.handle}/thread/${v.id.replace('v', '')}`,
+  }
+}
+
+const totalVoices = MOCK_POLLS.reduce((s, p) => s + p.voices, 0)
+const avgSentiment = Math.round(MOCK_POLLS.reduce((s, p) => s + p.sentiment, 0) / MOCK_POLLS.length)
 
 export default function AnalyticsPage() {
   const [range, setRange] = useState('30d')
@@ -90,31 +128,6 @@ export default function AnalyticsPage() {
     { data: rng(20, days), color: '#94a3b8', label: 'Neutral' },
   ]
 
-  function openVoice(v: typeof topVoices[0]) {
-    setVoiceSheet({
-      id: v.id,
-      platform: v.platform,
-      source: v.handle,
-      author: v.author,
-      time: 'Recent',
-      fullText: v.fullContent,
-      stance: v.stance,
-      sentiment: v.sentiment,
-      topic: v.topic,
-      keywords: v.keywords,
-      replies: Math.floor(v.engagement * 0.12),
-      upvotes: v.engagement,
-      engagementRank: v.engagement > 1000 ? `Top ${Math.max(1, Math.floor(5000 / v.engagement))}% for this topic` : undefined,
-      originalUrl: v.platform === 'Reddit'
-        ? 'https://reddit.com/r/lebanon/comments/1k8x2m'
-        : v.platform === 'X'
-          ? `https://x.com/${v.handle.replace('@', '')}/status/1893456789`
-          : v.platform === 'News'
-            ? `https://${v.handle}/article/298451`
-            : `https://${v.handle}/thread/47291`,
-    })
-  }
-
   return (
     <div className="flex flex-col h-full">
       <PageHeader title="Analytics">
@@ -122,10 +135,10 @@ export default function AnalyticsPage() {
       </PageHeader>
 
       <StatsBar items={[
-        { label: 'Polls', value: '8' },
-        { label: 'Voices', value: '4,040' },
-        { label: 'Avg Sentiment', value: '54' },
-        { label: 'Alerts', value: '3' },
+        { label: 'Polls', value: MOCK_POLLS.length },
+        { label: 'Voices', value: totalVoices.toLocaleString() },
+        { label: 'Avg Sentiment', value: avgSentiment },
+        { label: 'Monitors', value: '3' },
       ]} />
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
@@ -224,10 +237,10 @@ export default function AnalyticsPage() {
           </div>
         </div>
 
-        {/* Top Voices */}
+        {/* Top Voices — all 10 highest engagement */}
         <div className="rounded-[12px] border border-gray-100 overflow-hidden">
           <div className="px-4 py-2.5 border-b border-gray-100">
-            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Top Voices</span>
+            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Top Voices — by Engagement</span>
           </div>
           <table className="w-full">
             <thead>
@@ -244,11 +257,11 @@ export default function AnalyticsPage() {
                 <tr
                   key={v.id}
                   className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors cursor-pointer"
-                  onClick={() => openVoice(v)}
+                  onClick={() => setVoiceSheet(enrichVoice(v))}
                 >
                   <td className="py-2 px-4 text-[12px] text-gray-600"><span className="mr-1">{PLATFORM_ICONS[v.platform]}</span>{v.platform}</td>
-                  <td className="py-2 px-2 text-[12px] font-medium text-gray-900">{v.author}</td>
-                  <td className="py-2 px-2 text-[12px] text-gray-500 max-w-[260px] truncate">{v.content}</td>
+                  <td className="py-2 px-2 text-[12px] font-medium text-gray-900">{v.platform === 'Reddit' ? `u/${v.author}` : v.platform === 'X' ? v.handle : v.author}</td>
+                  <td className="py-2 px-2 text-[12px] text-gray-500 max-w-[260px] truncate">{v.content.slice(0, 100)}…</td>
                   <td className="py-2 px-2 text-right text-[12px] tabular-nums text-gray-400">{v.engagement.toLocaleString()}</td>
                   <td className="py-2 px-3 text-right">
                     <span className="flex items-center justify-end gap-1.5">

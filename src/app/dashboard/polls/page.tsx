@@ -36,6 +36,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog'
+import { MOCK_POLLS, MOCK_VOICES as GLOBAL_VOICES, type MockVoice } from '@/lib/mock-enterprise-data'
 
 interface PollOption { name: string; pct: number; color: string }
 interface Poll {
@@ -51,64 +52,90 @@ function rng(b: number, n: number): number[] {
   return a
 }
 
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.floor(hours / 24)}d ago`
+}
+
 const OPT_COLORS = ['#22c55e', '#eab308', '#ef4444', '#3b82f6', '#8b5cf6']
 
-const POLLS: Poll[] = [
-  { id: 'mp-001', question: "Is MITAI delivering on its digital transformation promise?", category: 'GOV', region: 'Lebanon', sentiment: 58, voices: 423, velocity: 2.4, delta: -7, starred: true, created: '2d ago', options: [{ name: 'Yes, real progress is happening', pct: 34, color: '#22c55e' }, { name: 'Too early to judge', pct: 41, color: '#eab308' }, { name: 'No, just rhetoric', pct: 25, color: '#ef4444' }], keywords: ['MITAI', 'digital', 'reform'], spark: rng(58, 12) },
-  { id: 'mp-002', question: 'Should Lebanon adopt a national digital ID system?', category: 'TECH', region: 'Lebanon', sentiment: 71, voices: 189, velocity: 1.2, delta: 4, starred: false, created: '3d ago', options: [{ name: 'Yes, urgently needed', pct: 45, color: '#22c55e' }, { name: 'Only with privacy safeguards', pct: 38, color: '#eab308' }, { name: 'No — surveillance risk', pct: 17, color: '#ef4444' }], keywords: ['digital ID', 'privacy', 'biometrics'], spark: rng(71, 12) },
-  { id: 'mp-003', question: 'Do you trust Lebanese public institutions to protect your data?', category: 'GOV', region: 'Lebanon', sentiment: 44, voices: 892, velocity: 3.1, delta: -12, starred: true, created: '5d ago', options: [{ name: 'More than before', pct: 18, color: '#22c55e' }, { name: 'Same distrust as always', pct: 35, color: '#eab308' }, { name: 'Less than ever', pct: 47, color: '#ef4444' }], keywords: ['trust', 'data protection', 'institutions'], spark: rng(44, 12) },
-  { id: 'mp-004', question: 'Is the Sofrecom-MITAI partnership benefiting ordinary citizens?', category: 'TECH', region: 'Lebanon', sentiment: 63, voices: 312, velocity: 1.5, delta: 2, starred: false, created: '4d ago', options: [{ name: 'Yes — real technical expertise', pct: 42, color: '#22c55e' }, { name: 'Skeptical but hopeful', pct: 35, color: '#eab308' }, { name: 'Another MoU that leads nowhere', pct: 23, color: '#ef4444' }], keywords: ['Sofrecom', 'partnership', 'execution'], spark: rng(63, 12) },
-  { id: 'mp-005', question: 'Should the government prioritize AI over fixing electricity and internet?', category: 'ECON', region: 'Lebanon', sentiment: 51, voices: 567, velocity: 1.8, delta: -3, starred: false, created: '6d ago', options: [{ name: 'AI first — leapfrog', pct: 22, color: '#3b82f6' }, { name: 'Fix the basics first', pct: 51, color: '#eab308' }, { name: 'Invest in both', pct: 27, color: '#22c55e' }], keywords: ['AI', 'electricity', 'infrastructure'], spark: rng(51, 12) },
-  { id: 'mp-006', question: 'Is Code for Lebanon actually reducing brain drain?', category: 'TECH', region: 'Lebanon', sentiment: 55, voices: 234, velocity: 1.1, delta: 1, starred: false, created: '7d ago', options: [{ name: 'Creating local opportunities', pct: 31, color: '#22c55e' }, { name: 'Too small to matter', pct: 44, color: '#eab308' }, { name: 'Brain drain is unstoppable', pct: 25, color: '#ef4444' }], keywords: ['talent', 'brain drain', 'retention'], spark: rng(55, 12) },
-  { id: 'mp-007', question: "Does the Lebanese diaspora trust the government's reform agenda?", category: 'POL', region: 'Diaspora', sentiment: 39, voices: 1045, velocity: 2.1, delta: -5, starred: true, created: '3d ago', options: [{ name: 'Cautiously optimistic', pct: 23, color: '#22c55e' }, { name: 'Same promises, different gov', pct: 45, color: '#eab308' }, { name: 'Completely lost trust', pct: 32, color: '#ef4444' }], keywords: ['diaspora', 'remittances', 'accountability'], spark: rng(39, 12) },
-  { id: 'mp-008', question: "Is Lebanon's National Broadband Plan achievable by 2028?", category: 'INFRA', region: 'Lebanon', sentiment: 48, voices: 378, velocity: 1.4, delta: -2, starred: false, created: '8d ago', options: [{ name: 'Ambitious but achievable', pct: 28, color: '#22c55e' }, { name: 'Good vision, bad execution risk', pct: 48, color: '#eab308' }, { name: 'Completely unrealistic', pct: 24, color: '#ef4444' }], keywords: ['broadband', 'fiber optic', 'connectivity'], spark: rng(48, 12) },
-]
+const POLL_TOPIC_MAP: Record<string, string[]> = {
+  'mp-001': ['Biometric ID'],
+  'mp-002': ['Institutional Trust'],
+  'mp-003': ['IMF Reform'],
+  'mp-004': ['Electricity'],
+  'mp-005': ['Telecom'],
+  'mp-006': ['Judiciary'],
+  'mp-007': ['Land Registry'],
+  'mp-008': ['Decentralization'],
+}
 
-const MOCK_VOICES: Voice[] = [
-  { platform: 'Reddit', source: 'u/beirut_dev', time: '12m ago', text: "The digital ID project sounds promising but the same government that couldn't secure the voter registration database now wants biometric data? We need an independent cybersecurity audit first.", stance: 'Critical', topic: 'Digital Trust' },
-  { platform: 'X', source: '@TechLebanon', time: '28m ago', text: 'MITAI Accelerator Batch 3: 12 startups, $4.2M raised, 3 with international clients. Real output, not press conferences.', stance: 'Supportive', topic: 'MITAI' },
-  { platform: 'News', source: "L'Orient Today", time: '45m ago', text: "Only 12% of government agencies meet minimum IT staffing requirements in MITAI's 2026 roadmap, per leaked internal assessment.", stance: 'Neutral', topic: 'Digital Infrastructure' },
-]
+const POLL_KEYWORDS: Record<string, string[]> = {
+  'mp-001': ['biometric', 'digital ID', 'privacy', 'Aadhaar', 'MITAI'],
+  'mp-002': ['trust', 'institutions', 'data protection', 'government'],
+  'mp-003': ['IMF', 'reform', 'banking', 'BDL', 'capital controls'],
+  'mp-004': ['electricity', 'EDL', 'generator', 'solar', 'power'],
+  'mp-005': ['Ogero', 'telecom', 'privatization', '5G', 'internet'],
+  'mp-006': ['judiciary', 'Bitar', 'explosion', 'independence', 'accountability'],
+  'mp-007': ['land', 'cadastral', 'property', 'registry', 'Ottoman'],
+  'mp-008': ['decentralization', 'municipal', 'Beirut', 'autonomy'],
+}
 
-const VOICE_DETAILS: Record<string, VoiceDetail> = {
-  'u/beirut_dev': {
-    id: 'vd-1', platform: 'Reddit', source: 'r/lebanon', author: 'u/beirut_dev', time: '12m ago',
-    fullText: "The digital ID project sounds promising in theory, but the same government that couldn't secure the voter registration database in 2024 now wants us to trust them with biometric data? We need an independent cybersecurity audit before a single citizen enrolls. Look at Estonia's X-Road — they had years of infrastructure building before they launched digital ID. We're skipping steps and it's going to backfire.",
-    stance: 'Critical', sentiment: 31, topic: 'Digital Trust',
-    keywords: ['cybersecurity', 'biometrics', 'digital ID'],
-    threadTitle: 'MITAI Digital ID Rollout — Should We Be Worried?',
-    replies: 47, upvotes: 847, engagementRank: 'Top 3% for this topic',
-    linkedPolls: [
-      { id: 'mp-002', question: 'Should Lebanon adopt a national digital ID system?' },
-      { id: 'mp-003', question: 'Do you trust Lebanese public institutions to protect your data?' },
-    ],
-    originalUrl: 'https://reddit.com/r/lebanon/comments/1k8x2m/mitai_digital_id_rollout_should_we_be_worried',
-  },
-  '@TechLebanon': {
-    id: 'vd-2', platform: 'X', source: '@TechLebanon', author: 'TechLebanon', time: '28m ago',
-    fullText: "MITAI Accelerator Batch 3 results are in: 12 Lebanese startups, $4.2M raised collectively, 3 with international clients already. This is what happens when you let engineers run tech programs instead of politicians. Real output, not just press conferences and photo ops.",
-    stance: 'Supportive', sentiment: 81, topic: 'MITAI',
-    keywords: ['accelerator', 'startups', 'investment'],
-    replies: 89, upvotes: 1203, engagementRank: 'Top 1% for this topic',
-    linkedPolls: [{ id: 'mp-001', question: "Is MITAI delivering on its digital transformation promise?" }],
-    originalUrl: 'https://x.com/TechLebanon/status/1893456789012345678',
-  },
-  "L'Orient Today": {
-    id: 'vd-3', platform: 'News', source: 'today.lorientlejour.com', author: "L'Orient Today", time: '45m ago',
-    fullText: "Lebanon's digital transformation hinges on a workforce crisis: only 12% of government agencies meet the minimum IT staffing requirements outlined in MITAI's 2026 roadmap, according to a leaked internal assessment obtained by L'Orient Today. The ministry acknowledged the gap but pointed to its new Code for Lebanon program as a long-term fix. Critics say the timeline is unrealistic.",
-    stance: 'Neutral', sentiment: 48, topic: 'Digital Infrastructure',
-    keywords: ['staffing', 'workforce', 'digital readiness'],
-    linkedPolls: [
-      { id: 'mp-001', question: "Is MITAI delivering on its digital transformation promise?" },
-      { id: 'mp-008', question: "Is Lebanon's National Broadband Plan achievable by 2028?" },
-    ],
-    originalUrl: 'https://today.lorientlejour.com/article/298451/mitai-faces-workforce-crisis.html',
-  },
+const POLLS: Poll[] = MOCK_POLLS.map((mp) => ({
+  id: mp.id,
+  question: mp.question,
+  category: mp.category,
+  region: mp.region,
+  sentiment: mp.sentiment,
+  voices: mp.voices,
+  velocity: mp.velocity,
+  delta: mp.delta_24h,
+  starred: mp.velocity >= 2.5 || mp.sentiment <= 30,
+  created: timeAgo(mp.created_at),
+  options: mp.options.map((o, i) => ({ name: o.name, pct: o.percentage, color: OPT_COLORS[i % OPT_COLORS.length]! })),
+  keywords: POLL_KEYWORDS[mp.id] ?? [],
+  spark: rng(mp.sentiment, 12),
+}))
+
+function enrichVoice(v: MockVoice): VoiceDetail {
+  const topicPolls = MOCK_POLLS
+    .filter((p) => POLL_TOPIC_MAP[p.id]?.some((t) => v.topic === t))
+    .slice(0, 2)
+    .map((p) => ({ id: p.id, question: p.question }))
+
+  return {
+    id: v.id,
+    platform: v.platform,
+    source: v.handle,
+    author: v.platform === 'Reddit' ? `u/${v.author}` : v.platform === 'X' ? v.handle : v.author,
+    time: timeAgo(v.posted_at),
+    fullText: v.content,
+    stance: v.stance,
+    sentiment: v.sentiment,
+    topic: v.topic,
+    keywords: v.topic.toLowerCase().split(/\s+/).slice(0, 3),
+    threadTitle: v.subreddit ? `${v.subreddit} discussion thread` : undefined,
+    replies: Math.floor(v.engagement * 0.15),
+    upvotes: v.engagement,
+    engagementRank: v.engagement > 1000 ? `Top ${Math.max(1, Math.floor(5000 / v.engagement))}% for this topic` : undefined,
+    linkedPolls: topicPolls.length > 0 ? topicPolls : undefined,
+    originalUrl: v.platform === 'Reddit'
+      ? `https://reddit.com/r/lebanon/comments/1k${v.id}`
+      : v.platform === 'X'
+        ? `https://x.com/${v.handle.replace('@', '')}/status/189345678901234`
+        : v.platform === 'News'
+          ? `https://${v.handle}/article/298${v.id.replace('v', '')}`
+          : `https://${v.handle}/thread/${v.id.replace('v', '')}`,
+  }
 }
 
 const CATEGORIES = ['All', 'GOV', 'TECH', 'ECON', 'POL', 'INFRA'] as const
 const REGIONS = ['All', 'Lebanon', 'Diaspora'] as const
-const MONITORS_LIST = ['Public Trust', 'MITAI Sentiment', 'Digital Transformation', 'Infrastructure', 'Economic Recovery']
+const MONITORS_LIST = ['Digital Government & E-Services', 'MITAI Policy & Tech Partnerships', 'Institutional Trust & Rule of Law']
 
 function matchSentiment(s: number, r: string) { if (r === 'All') return true; if (r === 'Low') return s < 40; if (r === 'Mid') return s >= 40 && s <= 70; return s > 70 }
 
@@ -138,6 +165,13 @@ export default function AllPollsPage() {
     if (!matchSentiment(p.sentiment, sentRange)) return false
     return true
   }), [polls, search, cat, region, sentRange])
+
+  const relevantVoices = useMemo(() => {
+    if (!selected) return []
+    const topics = POLL_TOPIC_MAP[selected.id]
+    if (!topics) return []
+    return GLOBAL_VOICES.filter((v) => topics.some((t) => v.topic === t))
+  }, [selected])
 
   function toggleStar(id: string) { setPolls((prev) => prev.map((p) => p.id === id ? { ...p, starred: !p.starred } : p)) }
 
@@ -169,11 +203,6 @@ export default function AllPollsPage() {
     setPolls((prev) => [newPoll, ...prev])
     setPushOpen(false)
     setNewQ(''); setNewOptions(['', '', '']); setNewCat('GOV'); setNewRegion('Lebanon'); setNewMonitor('')
-  }
-
-  function openVoiceDetail(v: Voice) {
-    const detail = VOICE_DETAILS[v.source]
-    if (detail) setVoiceSheet(detail)
   }
 
   return (
@@ -440,9 +469,20 @@ export default function AllPollsPage() {
                   </section>
 
                   <section>
-                    <SectionHeader label="Recent Voices" />
-                    {MOCK_VOICES.slice(0, 3).map((v, i) => (
-                      <VoiceCard key={i} voice={v} onClick={() => openVoiceDetail(v)} />
+                    <SectionHeader label={`Voices (${relevantVoices.length})`} />
+                    {relevantVoices.map((v) => (
+                      <VoiceCard
+                        key={v.id}
+                        voice={{
+                          platform: v.platform,
+                          source: v.handle,
+                          time: timeAgo(v.posted_at),
+                          text: v.content,
+                          stance: v.stance,
+                          topic: v.topic,
+                        }}
+                        onClick={() => setVoiceSheet(enrichVoice(v))}
+                      />
                     ))}
                   </section>
 

@@ -45,11 +45,9 @@ interface Monitor {
 }
 
 const MONITORS: Monitor[] = [
-  { id: 'mon-1', title: "Public confidence in Lebanon's digital transformation", polls: 3, voices: 847, sentiment: 64, delta: 3, velocity: 1.2, platforms: ['Reddit', 'X', 'News'], spark: rng(64, 12), color: '#22c55e' },
-  { id: 'mon-2', title: 'Sentiment toward MITAI & Sofrecom partnership', polls: 5, voices: 1203, sentiment: 58, delta: -7, velocity: 1.8, platforms: ['X', 'News', 'Reddit'], spark: rng(58, 12), color: '#8b5cf6' },
-  { id: 'mon-3', title: 'Trust in Lebanese public institutions', polls: 4, voices: 2341, sentiment: 41, delta: -12, velocity: 3.1, platforms: ['Reddit', 'X', 'News', 'Forums'], spark: rng(41, 12), color: '#ef4444' },
-  { id: 'mon-4', title: 'Infrastructure & National Broadband Plan', polls: 3, voices: 567, sentiment: 39, delta: -3, velocity: 1.4, platforms: ['Reddit', 'News'], spark: rng(39, 12), color: '#3b82f6' },
-  { id: 'mon-5', title: 'Economic recovery & fiscal reform outlook', polls: 4, voices: 891, sentiment: 52, delta: 2, velocity: 1.1, platforms: ['X', 'News', 'Forums'], spark: rng(52, 12), color: '#f59e0b' },
+  { id: 'mon-1', title: 'Digital Government & E-Services', polls: 2, voices: 2070, sentiment: 66, delta: 3, velocity: 1.5, platforms: ['Reddit', 'X', 'News', 'Forums'], spark: rng(66, 12), color: '#22c55e' },
+  { id: 'mon-2', title: 'MITAI Policy & Tech Partnerships', polls: 1, voices: 987, sentiment: 58, delta: -2, velocity: 1.5, platforms: ['X', 'News', 'Reddit'], spark: rng(58, 12), color: '#8b5cf6' },
+  { id: 'mon-3', title: 'Institutional Trust & Rule of Law', polls: 2, voices: 3757, sentiment: 24, delta: -14, velocity: 3.4, platforms: ['Reddit', 'X', 'News', 'Forums'], spark: rng(24, 12), color: '#ef4444' },
 ]
 
 const PLATFORM_OPTIONS = ['Reddit', 'X', 'News', 'YouTube', 'Forums'] as const

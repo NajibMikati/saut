@@ -28,6 +28,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
+import { MOCK_VOICES as GLOBAL_VOICES, MOCK_POLLS, type MockVoice } from '@/lib/mock-enterprise-data'
 
 function rng(base: number, n: number): number[] {
   const a: number[] = []; let v = base
@@ -42,104 +43,88 @@ function genLabels(n: number) {
   })
 }
 
+function timeAgo(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const minutes = Math.floor(diff / 60000)
+  if (minutes < 60) return `${minutes}m ago`
+  const hours = Math.floor(minutes / 60)
+  if (hours < 24) return `${hours}h ago`
+  return `${Math.floor(hours / 24)}d ago`
+}
+
 interface MonitorDetail {
-  id: string; title: string; status: 'active' | 'paused'; createdAt: string; pollsTracked: number; color: string
+  id: string; title: string; status: 'active' | 'paused'; createdAt: string; color: string
 }
 
 const MONITORS_MAP: Record<string, MonitorDetail> = {
-  'mon-1': { id: 'mon-1', title: "Public confidence in Lebanon's digital transformation", status: 'active', createdAt: '2026-01-15', pollsTracked: 3, color: '#22c55e' },
-  'mon-2': { id: 'mon-2', title: 'Sentiment toward MITAI & Sofrecom partnership', status: 'active', createdAt: '2026-02-01', pollsTracked: 5, color: '#8b5cf6' },
-  'mon-3': { id: 'mon-3', title: 'Trust in Lebanese public institutions', status: 'active', createdAt: '2025-12-20', pollsTracked: 4, color: '#ef4444' },
-  'mon-4': { id: 'mon-4', title: 'Infrastructure & National Broadband Plan', status: 'active', createdAt: '2026-01-10', pollsTracked: 3, color: '#3b82f6' },
-  'mon-5': { id: 'mon-5', title: 'Economic recovery & fiscal reform outlook', status: 'active', createdAt: '2026-02-05', pollsTracked: 4, color: '#f59e0b' },
+  'mon-1': { id: 'mon-1', title: 'Digital Government & E-Services', status: 'active', createdAt: '2026-01-15', color: '#22c55e' },
+  'mon-2': { id: 'mon-2', title: 'MITAI Policy & Tech Partnerships', status: 'active', createdAt: '2026-02-01', color: '#8b5cf6' },
+  'mon-3': { id: 'mon-3', title: 'Institutional Trust & Rule of Law', status: 'active', createdAt: '2025-12-20', color: '#ef4444' },
+}
+
+const MONITOR_POLL_IDS: Record<string, string[]> = {
+  'mon-1': ['mp-001', 'mp-007'],
+  'mon-2': ['mp-005'],
+  'mon-3': ['mp-002', 'mp-006'],
+}
+
+const MONITOR_VOICE_TOPICS: Record<string, string[]> = {
+  'mon-1': ['Biometric ID', 'Land Registry', 'MITAI Policy'],
+  'mon-2': ['Telecom', 'MITAI Policy'],
+  'mon-3': ['Institutional Trust', 'Judiciary'],
 }
 
 interface TrackedPoll { name: string; sentiment: number; voices: number; change24h: number; velocity: number; spark: number[] }
 
-const TRACKED_POLLS: Record<string, TrackedPoll[]> = {
-  'mon-1': [
-    { name: 'Should Lebanon adopt a national digital ID system?', sentiment: 71, voices: 189, change24h: 4, velocity: 1.2, spark: rng(71, 10) },
-    { name: 'Should the government prioritize AI over fixing electricity?', sentiment: 51, voices: 567, change24h: -3, velocity: 1.8, spark: rng(51, 10) },
-    { name: "Is Lebanon's National Broadband Plan achievable by 2028?", sentiment: 48, voices: 378, change24h: -2, velocity: 1.4, spark: rng(48, 10) },
-  ],
-  'mon-2': [
-    { name: 'Is MITAI delivering on its digital transformation promise?', sentiment: 58, voices: 423, change24h: -7, velocity: 2.4, spark: rng(58, 10) },
-    { name: 'Is the Sofrecom-MITAI partnership benefiting ordinary citizens?', sentiment: 63, voices: 312, change24h: 2, velocity: 1.5, spark: rng(63, 10) },
-    { name: 'Is Code for Lebanon actually reducing brain drain?', sentiment: 55, voices: 234, change24h: 1, velocity: 1.1, spark: rng(55, 10) },
-    { name: 'MITAI accelerator program effectiveness', sentiment: 71, voices: 187, change24h: 0.3, velocity: 0.8, spark: rng(71, 10) },
-    { name: 'Gov tech hiring transparency', sentiment: 44, voices: 161, change24h: -2.0, velocity: 1.5, spark: rng(44, 10) },
-  ],
-  'mon-3': [
-    { name: 'Do you trust Lebanese public institutions to protect your data?', sentiment: 44, voices: 892, change24h: -12, velocity: 3.1, spark: rng(44, 10) },
-    { name: "Does the Lebanese diaspora trust the government's reform agenda?", sentiment: 39, voices: 1045, change24h: -5, velocity: 2.1, spark: rng(39, 10) },
-    { name: 'Judiciary independence and accountability', sentiment: 38, voices: 612, change24h: -1.2, velocity: 1.5, spark: rng(38, 10) },
-    { name: 'Anti-corruption enforcement progress', sentiment: 29, voices: 339, change24h: -8.3, velocity: 3.4, spark: rng(29, 10) },
-  ],
+function getTrackedPolls(monitorId: string): TrackedPoll[] {
+  const pollIds = MONITOR_POLL_IDS[monitorId] ?? []
+  return MOCK_POLLS
+    .filter((p) => pollIds.includes(p.id))
+    .map((p) => ({
+      name: p.question,
+      sentiment: p.sentiment,
+      voices: p.voices,
+      change24h: p.delta_24h,
+      velocity: p.velocity,
+      spark: rng(p.sentiment, 10),
+    }))
 }
 
-const MONITOR_VOICES: Record<string, Voice[]> = {
-  'mon-1': [
-    { platform: 'Reddit', source: 'u/beirut_dev', time: '12m ago', text: "The digital ID project sounds promising but who trusts a government that couldn't secure voter data? We need an independent cybersecurity audit.", stance: 'Critical', topic: 'Digital Trust' },
-    { platform: 'X', source: '@DrMayaKhoury', time: '2h ago', text: 'Code for Lebanon graduated 23 engineers, all employed locally at 3× public sector salary. Small but real proof.', stance: 'Supportive', topic: 'Tech Talent' },
-    { platform: 'News', source: "L'Orient Today", time: '45m ago', text: "Only 12% of gov agencies meet MITAI's minimum IT staffing requirements per leaked internal assessment.", stance: 'Neutral', topic: 'Digital Infrastructure' },
-  ],
-  'mon-2': [
-    { platform: 'X', source: '@TechLebanon', time: '28m ago', text: 'MITAI Accelerator Batch 3: 12 startups, $4.2M raised, 3 with international clients. Real output.', stance: 'Supportive', topic: 'MITAI' },
-    { platform: 'Reddit', source: 'u/reform_skeptic', time: '1.5h ago', text: "Siniora's Paris III, Hariri's CEDRE, now MITAI. Same playbook: announce, fund, hire consultants, produce report, nothing changes.", stance: 'Critical', topic: 'Public Trust' },
-    { platform: 'News', source: 'The Daily Star', time: '5h ago', text: "MITAI published its complete Q1 2026 spending report — first Lebanese gov body to do so voluntarily. Praised by Transparency International.", stance: 'Supportive', topic: 'Transparency' },
-  ],
-  'mon-3': [
-    { platform: 'Reddit', source: 'u/reform_skeptic', time: '1.5h ago', text: "I've lived through every 'new era' since 2005. The playbook never changes. Wake me up when there's an actual audited result.", stance: 'Critical', topic: 'Public Trust' },
-    { platform: 'X', source: '@LebDiaspora', time: '4h ago', text: "$7.2B in annual remittances, zero transparency. Show receipts, not PowerPoints.", stance: 'Critical', topic: 'Diaspora Trust' },
-    { platform: 'Forums', source: 'PolicyAnalyst_ME', time: '3h ago', text: "The question isn't whether Lebanon needs reform — it's whether the sectarian system will let MITAI actually execute.", stance: 'Divided', topic: 'Political Will' },
-  ],
+function getMonitorVoices(monitorId: string): MockVoice[] {
+  const topics = MONITOR_VOICE_TOPICS[monitorId] ?? []
+  return GLOBAL_VOICES.filter((v) => topics.some((t) => v.topic === t))
 }
 
-const VOICE_DETAILS: Record<string, VoiceDetail> = {
-  'u/beirut_dev': {
-    id: 'mvd-1', platform: 'Reddit', source: 'r/lebanon', author: 'u/beirut_dev', time: '12m ago',
-    fullText: "The digital ID project sounds promising in theory, but the same government that couldn't secure the voter registration database in 2024 now wants us to trust them with biometric data? We need an independent cybersecurity audit before a single citizen enrolls. Look at Estonia's X-Road — they had years of infrastructure before digital ID. We're skipping steps.",
-    stance: 'Critical', sentiment: 31, topic: 'Digital Trust',
-    keywords: ['cybersecurity', 'biometrics', 'digital ID'],
-    threadTitle: 'MITAI Digital ID Rollout — Should We Be Worried?',
-    replies: 47, upvotes: 847, engagementRank: 'Top 3% for this topic',
-    linkedPolls: [
-      { id: 'mp-002', question: 'Should Lebanon adopt a national digital ID system?' },
-      { id: 'mp-003', question: 'Do you trust Lebanese public institutions to protect your data?' },
-    ],
-    originalUrl: 'https://reddit.com/r/lebanon/comments/1k8x2m/mitai_digital_id_rollout_should_we_be_worried',
-  },
-  'u/reform_skeptic': {
-    id: 'mvd-2', platform: 'Reddit', source: 'r/lebanon', author: 'u/reform_skeptic', time: '1.5h ago',
-    fullText: "I've lived through every 'new era' since 2005. Siniora's Paris III, Hariri's CEDRE, now MITAI's digital transformation. The playbook is always the same: announce, get international funding, hire French consultants, produce a report, nothing changes on the ground. Wake me up when there's an actual audited result that affects my daily life.",
-    stance: 'Critical', sentiment: 18, topic: 'Public Trust',
-    keywords: ['reform', 'accountability', 'execution'],
-    threadTitle: 'Same promises, different acronym',
-    replies: 89, upvotes: 634, engagementRank: 'Top 3% for this topic',
-    linkedPolls: [{ id: 'mp-003', question: 'Do you trust Lebanese public institutions to protect your data?' }],
-    originalUrl: 'https://reddit.com/r/lebanon/comments/1k7f4n/same_promises_different_acronym_mitai_edition',
-  },
-  '@TechLebanon': {
-    id: 'mvd-3', platform: 'X', source: '@TechLebanon', author: 'TechLebanon', time: '28m ago',
-    fullText: "MITAI Accelerator Batch 3 results are in: 12 Lebanese startups, $4.2M raised collectively, 3 with international clients already. This is what happens when you let engineers run tech programs instead of politicians. Real output, not press conferences.",
-    stance: 'Supportive', sentiment: 81, topic: 'MITAI',
-    keywords: ['accelerator', 'startups', 'investment'],
-    replies: 89, upvotes: 1203, engagementRank: 'Top 1% for this topic',
-    linkedPolls: [{ id: 'mp-001', question: "Is MITAI delivering on its digital transformation promise?" }],
-    originalUrl: 'https://x.com/TechLebanon/status/1893456789012345678',
-  },
-  '@LebDiaspora': {
-    id: 'mvd-4', platform: 'X', source: '@LebDiaspora', author: 'Lebanese Diaspora Network', time: '4h ago',
-    fullText: "$7.2B in annual remittances from the diaspora. Zero transparency on how it's spent. The new 'diaspora engagement portal' is nice PR but until there's an independent audit of public spending, we're not investing in government programs. Show receipts, not PowerPoints.",
-    stance: 'Critical', sentiment: 25, topic: 'Diaspora Trust',
-    keywords: ['remittances', 'transparency', 'accountability'],
-    replies: 312, upvotes: 2100, engagementRank: 'Top 1% for this topic',
-    linkedPolls: [{ id: 'mp-007', question: "Does the Lebanese diaspora trust the government's reform agenda?" }],
-    originalUrl: 'https://x.com/LebDiaspora/status/1892987654321098765',
-  },
+function enrichVoice(v: MockVoice): VoiceDetail {
+  return {
+    id: v.id,
+    platform: v.platform,
+    source: v.handle,
+    author: v.platform === 'Reddit' ? `u/${v.author}` : v.platform === 'X' ? v.handle : v.author,
+    time: timeAgo(v.posted_at),
+    fullText: v.content,
+    stance: v.stance,
+    sentiment: v.sentiment,
+    topic: v.topic,
+    keywords: v.topic.toLowerCase().split(/\s+/).slice(0, 3),
+    threadTitle: v.subreddit ? `${v.subreddit} discussion thread` : undefined,
+    replies: Math.floor(v.engagement * 0.15),
+    upvotes: v.engagement,
+    engagementRank: v.engagement > 1000 ? `Top ${Math.max(1, Math.floor(5000 / v.engagement))}% for this topic` : undefined,
+    linkedPolls: MOCK_POLLS
+      .filter((p) => p.question.toLowerCase().includes(v.topic.toLowerCase().split(' ')[0] ?? ''))
+      .slice(0, 2)
+      .map((p) => ({ id: p.id, question: p.question })),
+    originalUrl: v.platform === 'Reddit'
+      ? `https://reddit.com/r/lebanon/comments/1k${v.id}`
+      : v.platform === 'X'
+        ? `https://x.com/${v.handle.replace('@', '')}/status/189345678901234`
+        : v.platform === 'News'
+          ? `https://${v.handle}/article/298${v.id.replace('v', '')}`
+          : `https://${v.handle}/thread/${v.id.replace('v', '')}`,
+  }
 }
 
-const RANGES = ['7d', '30d', '90d'] as const
 const RANGE_DAYS: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 }
 
 interface PageProps { params: Promise<{ id: string }> }
@@ -150,9 +135,9 @@ export default function MonitorDetailPage({ params }: PageProps) {
   const [alertChannel, setAlertChannel] = useState('email')
   const [voiceSheet, setVoiceSheet] = useState<VoiceDetail | null>(null)
 
-  const monitor = MONITORS_MAP[id] ?? { id, title: 'Unknown Monitor', status: 'active' as const, createdAt: '—', pollsTracked: 0, color: '#94a3b8' }
-  const polls = TRACKED_POLLS[id] ?? []
-  const voices = MONITOR_VOICES[id] ?? MONITOR_VOICES['mon-1']!
+  const monitor = MONITORS_MAP[id] ?? { id, title: 'Unknown Monitor', status: 'active' as const, createdAt: '—', color: '#94a3b8' }
+  const polls = getTrackedPolls(id)
+  const voices = getMonitorVoices(id)
   const days = RANGE_DAYS[range] ?? 30
   const labels = genLabels(days)
 
@@ -164,17 +149,12 @@ export default function MonitorDetailPage({ params }: PageProps) {
     ? polls.slice(0, 4).map((p) => ({
         data: rng(p.sentiment, days),
         color: ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444'][polls.indexOf(p) % 4]!,
-        label: p.name.length > 25 ? p.name.slice(0, 25) + '…' : p.name,
+        label: p.name.length > 35 ? p.name.slice(0, 35) + '…' : p.name,
       }))
     : [
         { data: rng(55, days), color: '#22c55e', label: 'Supportive' },
         { data: rng(25, days), color: '#ef4444', label: 'Critical' },
       ]
-
-  function openVoice(v: Voice) {
-    const detail = VOICE_DETAILS[v.source]
-    if (detail) setVoiceSheet(detail)
-  }
 
   return (
     <div className="flex flex-col h-full">
@@ -194,7 +174,7 @@ export default function MonitorDetailPage({ params }: PageProps) {
       </PageHeader>
 
       <StatsBar items={[
-        { label: 'Polls', value: monitor.pollsTracked },
+        { label: 'Polls', value: polls.length },
         { label: 'Voices', value: totalVoices.toLocaleString() },
         { label: 'Avg Sentiment', value: avgSentiment },
         { label: 'Active Alerts', value: activeAlerts },
@@ -244,12 +224,23 @@ export default function MonitorDetailPage({ params }: PageProps) {
           </table>
         </div>
 
-        {/* Recent voices */}
+        {/* Recent voices — all from this monitor's topics */}
         <div className="rounded-[12px] border border-gray-100 p-4">
-          <SectionHeader label="Recent Voices" />
+          <SectionHeader label={`Recent Voices (${voices.length})`} />
           <div className="space-y-0">
-            {voices.map((v, i) => (
-              <VoiceCard key={i} voice={v} onClick={() => openVoice(v)} />
+            {voices.map((v) => (
+              <VoiceCard
+                key={v.id}
+                voice={{
+                  platform: v.platform,
+                  source: v.handle,
+                  time: timeAgo(v.posted_at),
+                  text: v.content,
+                  stance: v.stance,
+                  topic: v.topic,
+                }}
+                onClick={() => setVoiceSheet(enrichVoice(v))}
+              />
             ))}
           </div>
         </div>
