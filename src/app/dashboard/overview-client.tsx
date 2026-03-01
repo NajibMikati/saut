@@ -71,7 +71,11 @@ function enrichVoice(v: MockVoice, polls: MockPoll[]): VoiceDetail {
     upvotes: v.engagement,
     engagementRank: v.engagement > 1000 ? `Top ${Math.max(1, Math.floor(5000 / v.engagement))}% for this topic` : undefined,
     linkedPolls: topicPolls.length > 0 ? topicPolls : undefined,
-    originalUrl: v.platform === 'Reddit' ? 'https://reddit.com/r/lebanon' : v.platform === 'X' ? `https://x.com/${v.handle.replace('@', '')}` : `https://${v.handle}`,
+    originalUrl: v.platform === 'Reddit'
+      ? `https://reddit.com/r/lebanon/comments/1k${v.id}`
+      : v.platform === 'X'
+        ? `https://x.com/${v.handle.replace('@', '')}/status/189345678901234`
+        : `https://${v.handle}/article/298${v.id}`,
   }
 }
 

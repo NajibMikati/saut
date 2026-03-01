@@ -54,52 +54,55 @@ function rng(b: number, n: number): number[] {
 const OPT_COLORS = ['#22c55e', '#eab308', '#ef4444', '#3b82f6', '#8b5cf6']
 
 const POLLS: Poll[] = [
-  { id: 'mp-001', question: "Is MITAI effective at driving Lebanon's digital transformation?", category: 'GOV', region: 'Lebanon', sentiment: 58, voices: 423, velocity: 2.4, delta: -7, starred: true, created: '2d ago', options: [{ name: 'Yes, real progress', pct: 34, color: '#22c55e' }, { name: 'Too early to tell', pct: 41, color: '#eab308' }, { name: 'No, just rhetoric', pct: 25, color: '#ef4444' }], keywords: ['MITAI', 'digital', 'reform'], spark: rng(58, 12) },
-  { id: 'mp-002', question: 'Should Lebanon fast-track digital ID implementation?', category: 'TECH', region: 'Lebanon', sentiment: 71, voices: 189, velocity: 1.2, delta: 4, starred: false, created: '3d ago', options: [{ name: 'Yes, urgently needed', pct: 45, color: '#22c55e' }, { name: 'With safeguards', pct: 38, color: '#eab308' }, { name: 'No, privacy risk', pct: 17, color: '#ef4444' }], keywords: ['digital ID', 'privacy'], spark: rng(71, 12) },
-  { id: 'mp-003', question: 'Do you trust Lebanese public institutions in 2026?', category: 'GOV', region: 'Lebanon', sentiment: 44, voices: 892, velocity: 3.1, delta: -12, starred: true, created: '5d ago', options: [{ name: 'More than before', pct: 18, color: '#22c55e' }, { name: 'Same as always', pct: 35, color: '#eab308' }, { name: 'Less than ever', pct: 47, color: '#ef4444' }], keywords: ['trust', 'institutions'], spark: rng(44, 12) },
-  { id: 'mp-004', question: 'Is the Sofrecom-MITAI partnership good for Lebanon?', category: 'TECH', region: 'Lebanon', sentiment: 63, voices: 312, velocity: 1.5, delta: 2, starred: false, created: '4d ago', options: [{ name: 'Yes, expertise', pct: 42, color: '#22c55e' }, { name: 'Skeptical', pct: 35, color: '#eab308' }, { name: 'Another MoU', pct: 23, color: '#ef4444' }], keywords: ['Sofrecom', 'partnership'], spark: rng(63, 12) },
-  { id: 'mp-005', question: 'Should Lebanon prioritize AI over basic infrastructure?', category: 'ECON', region: 'Lebanon', sentiment: 51, voices: 567, velocity: 1.8, delta: -3, starred: false, created: '6d ago', options: [{ name: 'AI first', pct: 22, color: '#3b82f6' }, { name: 'Fix basics', pct: 51, color: '#eab308' }, { name: 'Do both', pct: 27, color: '#22c55e' }], keywords: ['AI', 'infrastructure'], spark: rng(51, 12) },
-  { id: 'mp-006', question: 'Is Code for Lebanon effective at retaining tech talent?', category: 'TECH', region: 'Lebanon', sentiment: 55, voices: 234, velocity: 1.1, delta: 1, starred: false, created: '7d ago', options: [{ name: 'Great initiative', pct: 31, color: '#22c55e' }, { name: 'Too small', pct: 44, color: '#eab308' }, { name: 'Brain drain unstoppable', pct: 25, color: '#ef4444' }], keywords: ['talent', 'brain drain'], spark: rng(55, 12) },
-  { id: 'mp-007', question: "Do diaspora Lebanese trust the new government's reforms?", category: 'POL', region: 'Diaspora', sentiment: 39, voices: 1045, velocity: 2.1, delta: -5, starred: true, created: '3d ago', options: [{ name: 'Cautiously optimistic', pct: 23, color: '#22c55e' }, { name: 'Same promises', pct: 45, color: '#eab308' }, { name: 'Lost trust', pct: 32, color: '#ef4444' }], keywords: ['diaspora', 'reform'], spark: rng(39, 12) },
-  { id: 'mp-008', question: "Is Lebanon's National Digital Infrastructure plan realistic?", category: 'INFRA', region: 'Lebanon', sentiment: 48, voices: 378, velocity: 1.4, delta: -2, starred: false, created: '8d ago', options: [{ name: 'Ambitious achievable', pct: 28, color: '#22c55e' }, { name: 'Good vision bad exec', pct: 48, color: '#eab308' }, { name: 'Unrealistic', pct: 24, color: '#ef4444' }], keywords: ['infrastructure', 'planning'], spark: rng(48, 12) },
+  { id: 'mp-001', question: "Is MITAI delivering on its digital transformation promise?", category: 'GOV', region: 'Lebanon', sentiment: 58, voices: 423, velocity: 2.4, delta: -7, starred: true, created: '2d ago', options: [{ name: 'Yes, real progress is happening', pct: 34, color: '#22c55e' }, { name: 'Too early to judge', pct: 41, color: '#eab308' }, { name: 'No, just rhetoric', pct: 25, color: '#ef4444' }], keywords: ['MITAI', 'digital', 'reform'], spark: rng(58, 12) },
+  { id: 'mp-002', question: 'Should Lebanon adopt a national digital ID system?', category: 'TECH', region: 'Lebanon', sentiment: 71, voices: 189, velocity: 1.2, delta: 4, starred: false, created: '3d ago', options: [{ name: 'Yes, urgently needed', pct: 45, color: '#22c55e' }, { name: 'Only with privacy safeguards', pct: 38, color: '#eab308' }, { name: 'No — surveillance risk', pct: 17, color: '#ef4444' }], keywords: ['digital ID', 'privacy', 'biometrics'], spark: rng(71, 12) },
+  { id: 'mp-003', question: 'Do you trust Lebanese public institutions to protect your data?', category: 'GOV', region: 'Lebanon', sentiment: 44, voices: 892, velocity: 3.1, delta: -12, starred: true, created: '5d ago', options: [{ name: 'More than before', pct: 18, color: '#22c55e' }, { name: 'Same distrust as always', pct: 35, color: '#eab308' }, { name: 'Less than ever', pct: 47, color: '#ef4444' }], keywords: ['trust', 'data protection', 'institutions'], spark: rng(44, 12) },
+  { id: 'mp-004', question: 'Is the Sofrecom-MITAI partnership benefiting ordinary citizens?', category: 'TECH', region: 'Lebanon', sentiment: 63, voices: 312, velocity: 1.5, delta: 2, starred: false, created: '4d ago', options: [{ name: 'Yes — real technical expertise', pct: 42, color: '#22c55e' }, { name: 'Skeptical but hopeful', pct: 35, color: '#eab308' }, { name: 'Another MoU that leads nowhere', pct: 23, color: '#ef4444' }], keywords: ['Sofrecom', 'partnership', 'execution'], spark: rng(63, 12) },
+  { id: 'mp-005', question: 'Should the government prioritize AI over fixing electricity and internet?', category: 'ECON', region: 'Lebanon', sentiment: 51, voices: 567, velocity: 1.8, delta: -3, starred: false, created: '6d ago', options: [{ name: 'AI first — leapfrog', pct: 22, color: '#3b82f6' }, { name: 'Fix the basics first', pct: 51, color: '#eab308' }, { name: 'Invest in both', pct: 27, color: '#22c55e' }], keywords: ['AI', 'electricity', 'infrastructure'], spark: rng(51, 12) },
+  { id: 'mp-006', question: 'Is Code for Lebanon actually reducing brain drain?', category: 'TECH', region: 'Lebanon', sentiment: 55, voices: 234, velocity: 1.1, delta: 1, starred: false, created: '7d ago', options: [{ name: 'Creating local opportunities', pct: 31, color: '#22c55e' }, { name: 'Too small to matter', pct: 44, color: '#eab308' }, { name: 'Brain drain is unstoppable', pct: 25, color: '#ef4444' }], keywords: ['talent', 'brain drain', 'retention'], spark: rng(55, 12) },
+  { id: 'mp-007', question: "Does the Lebanese diaspora trust the government's reform agenda?", category: 'POL', region: 'Diaspora', sentiment: 39, voices: 1045, velocity: 2.1, delta: -5, starred: true, created: '3d ago', options: [{ name: 'Cautiously optimistic', pct: 23, color: '#22c55e' }, { name: 'Same promises, different gov', pct: 45, color: '#eab308' }, { name: 'Completely lost trust', pct: 32, color: '#ef4444' }], keywords: ['diaspora', 'remittances', 'accountability'], spark: rng(39, 12) },
+  { id: 'mp-008', question: "Is Lebanon's National Broadband Plan achievable by 2028?", category: 'INFRA', region: 'Lebanon', sentiment: 48, voices: 378, velocity: 1.4, delta: -2, starred: false, created: '8d ago', options: [{ name: 'Ambitious but achievable', pct: 28, color: '#22c55e' }, { name: 'Good vision, bad execution risk', pct: 48, color: '#eab308' }, { name: 'Completely unrealistic', pct: 24, color: '#ef4444' }], keywords: ['broadband', 'fiber optic', 'connectivity'], spark: rng(48, 12) },
 ]
 
 const MOCK_VOICES: Voice[] = [
-  { platform: 'Reddit', source: 'u/cedar_dev', time: '2h ago', text: "The digital transformation strategy finally addresses the infrastructure gap we've been complaining about.", stance: 'Supportive', topic: 'Digital Transform.' },
-  { platform: 'X', source: '@bey_tech', time: '4h ago', text: 'MITAI accelerator batch 3 just dropped impressive numbers. 12 startups, $4M raised.', stance: 'Supportive', topic: 'MITAI' },
-  { platform: 'News', source: "L'Orient Today", time: '6h ago', text: 'Public institutions remain critically understaffed in IT departments.', stance: 'Critical', topic: 'Public Trust' },
+  { platform: 'Reddit', source: 'u/beirut_dev', time: '12m ago', text: "The digital ID project sounds promising but the same government that couldn't secure the voter registration database now wants biometric data? We need an independent cybersecurity audit first.", stance: 'Critical', topic: 'Digital Trust' },
+  { platform: 'X', source: '@TechLebanon', time: '28m ago', text: 'MITAI Accelerator Batch 3: 12 startups, $4.2M raised, 3 with international clients. Real output, not press conferences.', stance: 'Supportive', topic: 'MITAI' },
+  { platform: 'News', source: "L'Orient Today", time: '45m ago', text: "Only 12% of government agencies meet minimum IT staffing requirements in MITAI's 2026 roadmap, per leaked internal assessment.", stance: 'Neutral', topic: 'Digital Infrastructure' },
 ]
 
 const VOICE_DETAILS: Record<string, VoiceDetail> = {
-  'u/cedar_dev': {
-    id: 'vd-1', platform: 'Reddit', source: 'r/lebanon', author: 'u/cedar_dev', time: '2h ago',
-    fullText: "The digital transformation strategy finally addresses the infrastructure gap we've been complaining about for years. The fiber backbone project connecting Beirut to Tripoli is 78% complete, and the new data centers in Zahle are already operational. For the first time, it feels like there's actual execution behind the promises.",
-    stance: 'Supportive', sentiment: 72, topic: 'Digital Transform.',
-    keywords: ['infrastructure', 'fiber', 'data centers'],
-    threadTitle: 'MITAI Digital Infrastructure Update Thread',
-    replies: 47, upvotes: 312, engagementRank: 'Top 5% for this topic',
-    linkedPolls: [{ id: 'mp-001', question: "Is MITAI effective at driving Lebanon's digital transformation?" }],
-    originalUrl: 'https://reddit.com/r/lebanon',
+  'u/beirut_dev': {
+    id: 'vd-1', platform: 'Reddit', source: 'r/lebanon', author: 'u/beirut_dev', time: '12m ago',
+    fullText: "The digital ID project sounds promising in theory, but the same government that couldn't secure the voter registration database in 2024 now wants us to trust them with biometric data? We need an independent cybersecurity audit before a single citizen enrolls. Look at Estonia's X-Road — they had years of infrastructure building before they launched digital ID. We're skipping steps and it's going to backfire.",
+    stance: 'Critical', sentiment: 31, topic: 'Digital Trust',
+    keywords: ['cybersecurity', 'biometrics', 'digital ID'],
+    threadTitle: 'MITAI Digital ID Rollout — Should We Be Worried?',
+    replies: 47, upvotes: 847, engagementRank: 'Top 3% for this topic',
+    linkedPolls: [
+      { id: 'mp-002', question: 'Should Lebanon adopt a national digital ID system?' },
+      { id: 'mp-003', question: 'Do you trust Lebanese public institutions to protect your data?' },
+    ],
+    originalUrl: 'https://reddit.com/r/lebanon/comments/1k8x2m/mitai_digital_id_rollout_should_we_be_worried',
   },
-  '@bey_tech': {
-    id: 'vd-2', platform: 'X', source: '@bey_tech', author: '@bey_tech', time: '4h ago',
-    fullText: 'MITAI accelerator batch 3 just dropped impressive numbers. 12 startups, $4M raised collectively, and 3 already have international clients. The program is actually producing results, not just photo ops. This is what happens when you let techies run tech programs instead of politicians.',
+  '@TechLebanon': {
+    id: 'vd-2', platform: 'X', source: '@TechLebanon', author: 'TechLebanon', time: '28m ago',
+    fullText: "MITAI Accelerator Batch 3 results are in: 12 Lebanese startups, $4.2M raised collectively, 3 with international clients already. This is what happens when you let engineers run tech programs instead of politicians. Real output, not just press conferences and photo ops.",
     stance: 'Supportive', sentiment: 81, topic: 'MITAI',
     keywords: ['accelerator', 'startups', 'investment'],
-    replies: 23, upvotes: 1203, engagementRank: 'Top 2% for this topic',
-    linkedPolls: [{ id: 'mp-004', question: 'Is the Sofrecom-MITAI partnership good for Lebanon?' }],
-    originalUrl: 'https://x.com/bey_tech',
+    replies: 89, upvotes: 1203, engagementRank: 'Top 1% for this topic',
+    linkedPolls: [{ id: 'mp-001', question: "Is MITAI delivering on its digital transformation promise?" }],
+    originalUrl: 'https://x.com/TechLebanon/status/1893456789012345678',
   },
   "L'Orient Today": {
-    id: 'vd-3', platform: 'News', source: 'lorienttoday.com', author: "L'Orient Today", time: '6h ago',
-    fullText: "Public institutions remain critically understaffed in IT departments, with only 12% of government agencies meeting the minimum digital readiness standards set by MITAI's 2026 roadmap. The gap between policy ambition and operational capacity continues to widen.",
-    stance: 'Critical', sentiment: 31, topic: 'Public Trust',
-    keywords: ['staffing', 'digital readiness', 'capacity'],
+    id: 'vd-3', platform: 'News', source: 'today.lorientlejour.com', author: "L'Orient Today", time: '45m ago',
+    fullText: "Lebanon's digital transformation hinges on a workforce crisis: only 12% of government agencies meet the minimum IT staffing requirements outlined in MITAI's 2026 roadmap, according to a leaked internal assessment obtained by L'Orient Today. The ministry acknowledged the gap but pointed to its new Code for Lebanon program as a long-term fix. Critics say the timeline is unrealistic.",
+    stance: 'Neutral', sentiment: 48, topic: 'Digital Infrastructure',
+    keywords: ['staffing', 'workforce', 'digital readiness'],
     linkedPolls: [
-      { id: 'mp-003', question: 'Do you trust Lebanese public institutions in 2026?' },
-      { id: 'mp-001', question: "Is MITAI effective at driving Lebanon's digital transformation?" },
+      { id: 'mp-001', question: "Is MITAI delivering on its digital transformation promise?" },
+      { id: 'mp-008', question: "Is Lebanon's National Broadband Plan achievable by 2028?" },
     ],
-    originalUrl: 'https://lorienttoday.com',
+    originalUrl: 'https://today.lorientlejour.com/article/298451/mitai-faces-workforce-crisis.html',
   },
 }
 

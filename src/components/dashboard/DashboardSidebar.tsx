@@ -37,10 +37,10 @@ const TOOLS = [
 ]
 
 const MONITORS = [
-  { label: 'Public Trust', href: '/dashboard/monitors/mon-003', value: 41, color: '#ef4444' },
-  { label: 'Economic Recovery', href: '/dashboard/monitors/mon-005', value: 52, color: '#f59e0b' },
-  { label: 'Digital Transform.', href: '/dashboard/monitors/mon-001', value: 64, color: '#22c55e' },
-  { label: 'Infrastructure', href: '/dashboard/monitors/mon-008', value: 39, color: '#3b82f6' },
+  { label: 'Public Trust', href: '/dashboard/monitors/mon-3', value: 41, color: '#ef4444' },
+  { label: 'MITAI & Sofrecom', href: '/dashboard/monitors/mon-2', value: 58, color: '#f59e0b' },
+  { label: 'Digital Transform.', href: '/dashboard/monitors/mon-1', value: 64, color: '#22c55e' },
+  { label: 'Infrastructure', href: '/dashboard/monitors/mon-4', value: 39, color: '#3b82f6' },
 ]
 
 interface Props {

@@ -48,73 +48,94 @@ interface MonitorDetail {
 
 const MONITORS_MAP: Record<string, MonitorDetail> = {
   'mon-1': { id: 'mon-1', title: "Public confidence in Lebanon's digital transformation", status: 'active', createdAt: '2026-01-15', pollsTracked: 3, color: '#22c55e' },
-  'mon-2': { id: 'mon-2', title: 'Sentiment toward MITAI initiatives', status: 'active', createdAt: '2026-02-01', pollsTracked: 5, color: '#f59e0b' },
+  'mon-2': { id: 'mon-2', title: 'Sentiment toward MITAI & Sofrecom partnership', status: 'active', createdAt: '2026-02-01', pollsTracked: 5, color: '#8b5cf6' },
   'mon-3': { id: 'mon-3', title: 'Trust in Lebanese public institutions', status: 'active', createdAt: '2025-12-20', pollsTracked: 4, color: '#ef4444' },
-  'mon-4': { id: 'mon-4', title: 'Infrastructure spending priorities', status: 'active', createdAt: '2026-01-10', pollsTracked: 3, color: '#3b82f6' },
-  'mon-5': { id: 'mon-5', title: 'Economic recovery and outlook', status: 'active', createdAt: '2026-02-05', pollsTracked: 4, color: '#f59e0b' },
+  'mon-4': { id: 'mon-4', title: 'Infrastructure & National Broadband Plan', status: 'active', createdAt: '2026-01-10', pollsTracked: 3, color: '#3b82f6' },
+  'mon-5': { id: 'mon-5', title: 'Economic recovery & fiscal reform outlook', status: 'active', createdAt: '2026-02-05', pollsTracked: 4, color: '#f59e0b' },
 }
 
 interface TrackedPoll { name: string; sentiment: number; voices: number; change24h: number; velocity: number; spark: number[] }
 
 const TRACKED_POLLS: Record<string, TrackedPoll[]> = {
   'mon-1': [
-    { name: 'Digital ID rollout approval', sentiment: 68, voices: 312, change24h: 2.1, velocity: 1.0, spark: rng(68, 10) },
-    { name: 'E-government portal satisfaction', sentiment: 61, voices: 289, change24h: -0.4, velocity: 1.3, spark: rng(61, 10) },
-    { name: 'Cybersecurity readiness perception', sentiment: 55, voices: 246, change24h: 4.7, velocity: 0.9, spark: rng(55, 10) },
+    { name: 'Should Lebanon adopt a national digital ID system?', sentiment: 71, voices: 189, change24h: 4, velocity: 1.2, spark: rng(71, 10) },
+    { name: 'Should the government prioritize AI over fixing electricity?', sentiment: 51, voices: 567, change24h: -3, velocity: 1.8, spark: rng(51, 10) },
+    { name: "Is Lebanon's National Broadband Plan achievable by 2028?", sentiment: 48, voices: 378, change24h: -2, velocity: 1.4, spark: rng(48, 10) },
   ],
   'mon-2': [
-    { name: 'MITAI funding transparency', sentiment: 52, voices: 401, change24h: -3.2, velocity: 1.8, spark: rng(52, 10) },
-    { name: 'AI regulation awareness', sentiment: 64, voices: 298, change24h: 1.8, velocity: 1.0, spark: rng(64, 10) },
-    { name: 'Tech education investment', sentiment: 71, voices: 187, change24h: 0.3, velocity: 0.8, spark: rng(71, 10) },
-    { name: 'Innovation hub impact', sentiment: 49, voices: 156, change24h: -5.1, velocity: 2.6, spark: rng(49, 10) },
-    { name: 'Digital skills gap concern', sentiment: 44, voices: 161, change24h: -2.0, velocity: 1.5, spark: rng(44, 10) },
+    { name: 'Is MITAI delivering on its digital transformation promise?', sentiment: 58, voices: 423, change24h: -7, velocity: 2.4, spark: rng(58, 10) },
+    { name: 'Is the Sofrecom-MITAI partnership benefiting ordinary citizens?', sentiment: 63, voices: 312, change24h: 2, velocity: 1.5, spark: rng(63, 10) },
+    { name: 'Is Code for Lebanon actually reducing brain drain?', sentiment: 55, voices: 234, change24h: 1, velocity: 1.1, spark: rng(55, 10) },
+    { name: 'MITAI accelerator program effectiveness', sentiment: 71, voices: 187, change24h: 0.3, velocity: 0.8, spark: rng(71, 10) },
+    { name: 'Gov tech hiring transparency', sentiment: 44, voices: 161, change24h: -2.0, velocity: 1.5, spark: rng(44, 10) },
   ],
   'mon-3': [
-    { name: 'Parliament approval rating', sentiment: 31, voices: 892, change24h: -4.6, velocity: 3.1, spark: rng(31, 10) },
-    { name: 'Judiciary independence trust', sentiment: 38, voices: 612, change24h: -1.2, velocity: 1.5, spark: rng(38, 10) },
-    { name: 'Municipal services satisfaction', sentiment: 52, voices: 498, change24h: 0.8, velocity: 1.0, spark: rng(52, 10) },
-    { name: 'Anti-corruption progress', sentiment: 29, voices: 339, change24h: -8.3, velocity: 3.4, spark: rng(29, 10) },
+    { name: 'Do you trust Lebanese public institutions to protect your data?', sentiment: 44, voices: 892, change24h: -12, velocity: 3.1, spark: rng(44, 10) },
+    { name: "Does the Lebanese diaspora trust the government's reform agenda?", sentiment: 39, voices: 1045, change24h: -5, velocity: 2.1, spark: rng(39, 10) },
+    { name: 'Judiciary independence and accountability', sentiment: 38, voices: 612, change24h: -1.2, velocity: 1.5, spark: rng(38, 10) },
+    { name: 'Anti-corruption enforcement progress', sentiment: 29, voices: 339, change24h: -8.3, velocity: 3.4, spark: rng(29, 10) },
   ],
 }
 
 const MONITOR_VOICES: Record<string, Voice[]> = {
   'mon-1': [
-    { platform: 'Reddit', source: 'u/cedar_dev', time: '2h ago', text: "The digital transformation strategy finally addresses the infrastructure gap we've been complaining about.", stance: 'Supportive', topic: 'Digital Transform.' },
-    { platform: 'X', source: '@infra_lb', time: '5h ago', text: 'New fiber backbone connecting Beirut-Tripoli corridor 78% complete.', stance: 'Supportive', topic: 'Infrastructure' },
-    { platform: 'News', source: 'The Daily Star', time: '8h ago', text: 'E-government portal sees 340% increase in adoption following UX overhaul.', stance: 'Neutral', topic: 'E-Government' },
+    { platform: 'Reddit', source: 'u/beirut_dev', time: '12m ago', text: "The digital ID project sounds promising but who trusts a government that couldn't secure voter data? We need an independent cybersecurity audit.", stance: 'Critical', topic: 'Digital Trust' },
+    { platform: 'X', source: '@DrMayaKhoury', time: '2h ago', text: 'Code for Lebanon graduated 23 engineers, all employed locally at 3× public sector salary. Small but real proof.', stance: 'Supportive', topic: 'Tech Talent' },
+    { platform: 'News', source: "L'Orient Today", time: '45m ago', text: "Only 12% of gov agencies meet MITAI's minimum IT staffing requirements per leaked internal assessment.", stance: 'Neutral', topic: 'Digital Infrastructure' },
   ],
   'mon-2': [
-    { platform: 'X', source: '@bey_tech', time: '4h ago', text: 'MITAI accelerator batch 3 just dropped impressive numbers. 12 startups, $4M raised.', stance: 'Supportive', topic: 'MITAI' },
-    { platform: 'Reddit', source: 'u/skeptic_lb', time: '6h ago', text: "Where's the transparency report on MITAI spending? We were promised quarterly updates.", stance: 'Critical', topic: 'Transparency' },
-    { platform: 'News', source: "L'Orient Today", time: '12h ago', text: "MITAI announces expanded partnership with Sofrecom for Phase 2 of digital infrastructure plan.", stance: 'Neutral', topic: 'Partnership' },
+    { platform: 'X', source: '@TechLebanon', time: '28m ago', text: 'MITAI Accelerator Batch 3: 12 startups, $4.2M raised, 3 with international clients. Real output.', stance: 'Supportive', topic: 'MITAI' },
+    { platform: 'Reddit', source: 'u/reform_skeptic', time: '1.5h ago', text: "Siniora's Paris III, Hariri's CEDRE, now MITAI. Same playbook: announce, fund, hire consultants, produce report, nothing changes.", stance: 'Critical', topic: 'Public Trust' },
+    { platform: 'News', source: 'The Daily Star', time: '5h ago', text: "MITAI published its complete Q1 2026 spending report — first Lebanese gov body to do so voluntarily. Praised by Transparency International.", stance: 'Supportive', topic: 'Transparency' },
   ],
   'mon-3': [
-    { platform: 'Reddit', source: 'u/reform_now_lb', time: '1h ago', text: "Every government since 2019 has promised digital reform. We've seen zero results.", stance: 'Critical', topic: 'Public Trust' },
-    { platform: 'X', source: '@diaspora_lb', time: '3h ago', text: 'We want to believe in reform, but every time we send money home, it disappears into the same system.', stance: 'Critical', topic: 'Diaspora Trust' },
-    { platform: 'Forums', source: 'anon_policy', time: '7h ago', text: "The question isn't whether Lebanon needs reform—it's whether the current political class will let it succeed.", stance: 'Divided', topic: 'Political Will' },
+    { platform: 'Reddit', source: 'u/reform_skeptic', time: '1.5h ago', text: "I've lived through every 'new era' since 2005. The playbook never changes. Wake me up when there's an actual audited result.", stance: 'Critical', topic: 'Public Trust' },
+    { platform: 'X', source: '@LebDiaspora', time: '4h ago', text: "$7.2B in annual remittances, zero transparency. Show receipts, not PowerPoints.", stance: 'Critical', topic: 'Diaspora Trust' },
+    { platform: 'Forums', source: 'PolicyAnalyst_ME', time: '3h ago', text: "The question isn't whether Lebanon needs reform — it's whether the sectarian system will let MITAI actually execute.", stance: 'Divided', topic: 'Political Will' },
   ],
 }
 
 const VOICE_DETAILS: Record<string, VoiceDetail> = {
-  'u/cedar_dev': {
-    id: 'mvd-1', platform: 'Reddit', source: 'r/lebanon', author: 'u/cedar_dev', time: '2h ago',
-    fullText: "The digital transformation strategy finally addresses the infrastructure gap we've been complaining about for years. The fiber backbone project connecting Beirut to Tripoli is 78% complete, and the new data centers in Zahle are already operational.",
-    stance: 'Supportive', sentiment: 72, topic: 'Digital Transform.',
-    keywords: ['infrastructure', 'fiber', 'data centers'],
-    threadTitle: 'MITAI Digital Infrastructure Update Thread',
-    replies: 47, upvotes: 312, engagementRank: 'Top 5% for this topic',
-    linkedPolls: [{ id: 'mp-001', question: "Is MITAI effective at driving Lebanon's digital transformation?" }],
-    originalUrl: 'https://reddit.com/r/lebanon',
+  'u/beirut_dev': {
+    id: 'mvd-1', platform: 'Reddit', source: 'r/lebanon', author: 'u/beirut_dev', time: '12m ago',
+    fullText: "The digital ID project sounds promising in theory, but the same government that couldn't secure the voter registration database in 2024 now wants us to trust them with biometric data? We need an independent cybersecurity audit before a single citizen enrolls. Look at Estonia's X-Road — they had years of infrastructure before digital ID. We're skipping steps.",
+    stance: 'Critical', sentiment: 31, topic: 'Digital Trust',
+    keywords: ['cybersecurity', 'biometrics', 'digital ID'],
+    threadTitle: 'MITAI Digital ID Rollout — Should We Be Worried?',
+    replies: 47, upvotes: 847, engagementRank: 'Top 3% for this topic',
+    linkedPolls: [
+      { id: 'mp-002', question: 'Should Lebanon adopt a national digital ID system?' },
+      { id: 'mp-003', question: 'Do you trust Lebanese public institutions to protect your data?' },
+    ],
+    originalUrl: 'https://reddit.com/r/lebanon/comments/1k8x2m/mitai_digital_id_rollout_should_we_be_worried',
   },
-  'u/reform_now_lb': {
-    id: 'mvd-2', platform: 'Reddit', source: 'r/lebanon', author: 'u/reform_now_lb', time: '1h ago',
-    fullText: "Every government since 2019 has promised digital reform. We've seen zero results. Why would MITAI be different? The same people are running the show, just with newer PowerPoint slides. Show us audited results, not press conferences.",
+  'u/reform_skeptic': {
+    id: 'mvd-2', platform: 'Reddit', source: 'r/lebanon', author: 'u/reform_skeptic', time: '1.5h ago',
+    fullText: "I've lived through every 'new era' since 2005. Siniora's Paris III, Hariri's CEDRE, now MITAI's digital transformation. The playbook is always the same: announce, get international funding, hire French consultants, produce a report, nothing changes on the ground. Wake me up when there's an actual audited result that affects my daily life.",
     stance: 'Critical', sentiment: 18, topic: 'Public Trust',
-    keywords: ['reform', 'trust', 'accountability'],
-    threadTitle: 'Another empty promise from the government',
+    keywords: ['reform', 'accountability', 'execution'],
+    threadTitle: 'Same promises, different acronym',
     replies: 89, upvotes: 634, engagementRank: 'Top 3% for this topic',
-    linkedPolls: [{ id: 'mp-003', question: 'Do you trust Lebanese public institutions in 2026?' }],
-    originalUrl: 'https://reddit.com/r/lebanon',
+    linkedPolls: [{ id: 'mp-003', question: 'Do you trust Lebanese public institutions to protect your data?' }],
+    originalUrl: 'https://reddit.com/r/lebanon/comments/1k7f4n/same_promises_different_acronym_mitai_edition',
+  },
+  '@TechLebanon': {
+    id: 'mvd-3', platform: 'X', source: '@TechLebanon', author: 'TechLebanon', time: '28m ago',
+    fullText: "MITAI Accelerator Batch 3 results are in: 12 Lebanese startups, $4.2M raised collectively, 3 with international clients already. This is what happens when you let engineers run tech programs instead of politicians. Real output, not press conferences.",
+    stance: 'Supportive', sentiment: 81, topic: 'MITAI',
+    keywords: ['accelerator', 'startups', 'investment'],
+    replies: 89, upvotes: 1203, engagementRank: 'Top 1% for this topic',
+    linkedPolls: [{ id: 'mp-001', question: "Is MITAI delivering on its digital transformation promise?" }],
+    originalUrl: 'https://x.com/TechLebanon/status/1893456789012345678',
+  },
+  '@LebDiaspora': {
+    id: 'mvd-4', platform: 'X', source: '@LebDiaspora', author: 'Lebanese Diaspora Network', time: '4h ago',
+    fullText: "$7.2B in annual remittances from the diaspora. Zero transparency on how it's spent. The new 'diaspora engagement portal' is nice PR but until there's an independent audit of public spending, we're not investing in government programs. Show receipts, not PowerPoints.",
+    stance: 'Critical', sentiment: 25, topic: 'Diaspora Trust',
+    keywords: ['remittances', 'transparency', 'accountability'],
+    replies: 312, upvotes: 2100, engagementRank: 'Top 1% for this topic',
+    linkedPolls: [{ id: 'mp-007', question: "Does the Lebanese diaspora trust the government's reform agenda?" }],
+    originalUrl: 'https://x.com/LebDiaspora/status/1892987654321098765',
   },
 }
 
