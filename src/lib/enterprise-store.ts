@@ -23,6 +23,13 @@ export async function getWorkspace(userId: string): Promise<Workspace | null> {
   return (data as Workspace) ?? null
 }
 
+export async function getWorkspaceByOrg(clerkOrgId: string): Promise<Workspace | null> {
+  if (!(await tableExists('workspaces'))) return MOCK_WORKSPACE
+  const supabase = createServiceClient()
+  const { data } = await supabase.from('workspaces').select('*').eq('clerk_org_id', clerkOrgId).single()
+  return (data as Workspace) ?? null
+}
+
 export async function createWorkspace(ws: Omit<Workspace, 'id' | 'created_at'>): Promise<Workspace> {
   if (!(await tableExists('workspaces'))) return MOCK_WORKSPACE
   const supabase = createServiceClient()

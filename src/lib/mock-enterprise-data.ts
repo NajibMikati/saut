@@ -11,6 +11,7 @@ export const MOCK_WORKSPACE: Workspace = {
   secondary_regions: ['Middle East', 'Global'],
   logo_url: null,
   tier: 'enterprise',
+  clerk_org_id: null,
   created_at: '2026-02-15T10:00:00Z',
 }
 
@@ -31,6 +32,7 @@ export const MOCK_MONITORS: Monitor[] = [
     regions: ['Lebanon', 'Diaspora'],
     keywords: ['biometric ID', 'digital ID', 'land registry', 'cadastral', 'e-government', 'Service Lebanon'],
     is_active: true,
+    color: '#22c55e',
     created_at: '2026-01-15T10:00:00Z',
   },
   {
@@ -42,6 +44,7 @@ export const MOCK_MONITORS: Monitor[] = [
     regions: ['Lebanon', 'Middle East'],
     keywords: ['MITAI', 'Sofrecom', 'Code for Lebanon', 'accelerator', 'telecom', 'Ogero', '5G'],
     is_active: true,
+    color: '#8b5cf6',
     created_at: '2026-02-01T10:00:00Z',
   },
   {
@@ -53,6 +56,7 @@ export const MOCK_MONITORS: Monitor[] = [
     regions: ['Lebanon', 'Diaspora'],
     keywords: ['trust', 'corruption', 'judiciary', 'Bitar', 'accountability', 'transparency', 'parliament'],
     is_active: true,
+    color: '#ef4444',
     created_at: '2025-12-20T10:00:00Z',
   },
 ]
@@ -68,12 +72,14 @@ export const MOCK_ALERT_EVENTS: AlertEvent[] = [
     triggered_at: new Date(Date.now() - 2 * 60 * 60 * 1000).toISOString(),
     data: { type: 'velocity_spike', monitor: 'Institutional Trust & Rule of Law', sentiment_drop: 14, velocity: 3.4, window_hours: 4, confidence: 93 },
     delivered: true,
+    status: 'active' as const,
   },
   {
     id: 'evt-002', alert_id: 'alert-002', poll_id: null,
     triggered_at: new Date(Date.now() - 6 * 60 * 60 * 1000).toISOString(),
     data: { type: 'polarization_shift', monitor: 'MITAI Policy & Tech Partnerships', support_pct: 42, oppose_pct: 38, gap_change: 15, window_hours: 12 },
     delivered: true,
+    status: 'active' as const,
   },
 ]
 

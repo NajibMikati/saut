@@ -7,6 +7,7 @@ export interface Workspace {
   secondary_regions: string[]
   logo_url: string | null
   tier: string
+  clerk_org_id: string | null
   created_at: string
 }
 
@@ -44,6 +45,7 @@ export interface Monitor {
   regions: string[]
   keywords: string[]
   is_active: boolean
+  color: string
   created_at: string
 }
 
@@ -84,6 +86,15 @@ export interface AlertEvent {
   triggered_at: string
   data: Record<string, unknown> | null
   delivered: boolean
+  status: 'active' | 'resolved' | 'dismissed'
+}
+
+export interface WorkspaceMember {
+  id: string
+  workspace_id: string
+  clerk_user_id: string
+  role: 'admin' | 'viewer'
+  created_at: string
 }
 
 export interface OnboardingData {

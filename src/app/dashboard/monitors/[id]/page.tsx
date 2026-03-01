@@ -1,6 +1,6 @@
 'use client'
 
-import React, { useState } from 'react'
+import React, { useState, useMemo } from 'react'
 import Link from 'next/link'
 import { ArrowLeft, Plus, Save } from 'lucide-react'
 import {
@@ -15,8 +15,6 @@ import {
   SectionHeader,
   StatsBar,
   TimePills,
-  getSentimentLabel,
-  type Voice,
   type VoiceDetail,
 } from '@/components/dashboard/ui'
 import { Input } from '@/components/ui/input'
@@ -28,7 +26,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/select'
-import { MOCK_VOICES as GLOBAL_VOICES, MOCK_POLLS, type MockVoice } from '@/lib/mock-enterprise-data'
+import { useMonitorDetail, type OverviewVoice } from '@/hooks/useDashboard'
 
 function rng(base: number, n: number): number[] {
   const a: number[] = []; let v = base
@@ -52,76 +50,21 @@ function timeAgo(dateStr: string): string {
   return `${Math.floor(hours / 24)}d ago`
 }
 
-interface MonitorDetail {
-  id: string; title: string; status: 'active' | 'paused'; createdAt: string; color: string
-}
-
-const MONITORS_MAP: Record<string, MonitorDetail> = {
-  'mon-1': { id: 'mon-1', title: 'Digital Government & E-Services', status: 'active', createdAt: '2026-01-15', color: '#22c55e' },
-  'mon-2': { id: 'mon-2', title: 'MITAI Policy & Tech Partnerships', status: 'active', createdAt: '2026-02-01', color: '#8b5cf6' },
-  'mon-3': { id: 'mon-3', title: 'Institutional Trust & Rule of Law', status: 'active', createdAt: '2025-12-20', color: '#ef4444' },
-}
-
-const MONITOR_POLL_IDS: Record<string, string[]> = {
-  'mon-1': ['mp-001', 'mp-007'],
-  'mon-2': ['mp-005'],
-  'mon-3': ['mp-002', 'mp-006'],
-}
-
-const MONITOR_VOICE_TOPICS: Record<string, string[]> = {
-  'mon-1': ['Biometric ID', 'Land Registry', 'MITAI Policy'],
-  'mon-2': ['Telecom', 'MITAI Policy'],
-  'mon-3': ['Institutional Trust', 'Judiciary'],
-}
-
-interface TrackedPoll { name: string; sentiment: number; voices: number; change24h: number; velocity: number; spark: number[] }
-
-function getTrackedPolls(monitorId: string): TrackedPoll[] {
-  const pollIds = MONITOR_POLL_IDS[monitorId] ?? []
-  return MOCK_POLLS
-    .filter((p) => pollIds.includes(p.id))
-    .map((p) => ({
-      name: p.question,
-      sentiment: p.sentiment,
-      voices: p.voices,
-      change24h: p.delta_24h,
-      velocity: p.velocity,
-      spark: rng(p.sentiment, 10),
-    }))
-}
-
-function getMonitorVoices(monitorId: string): MockVoice[] {
-  const topics = MONITOR_VOICE_TOPICS[monitorId] ?? []
-  return GLOBAL_VOICES.filter((v) => topics.some((t) => v.topic === t))
-}
-
-function enrichVoice(v: MockVoice): VoiceDetail {
+function enrichVoice(v: OverviewVoice): VoiceDetail {
   return {
     id: v.id,
     platform: v.platform,
-    source: v.handle,
-    author: v.platform === 'Reddit' ? `u/${v.author}` : v.platform === 'X' ? v.handle : v.author,
-    time: timeAgo(v.posted_at),
-    fullText: v.content,
+    source: v.author,
+    author: v.author,
+    time: timeAgo(v.time),
+    fullText: v.text,
     stance: v.stance,
-    sentiment: v.sentiment,
-    topic: v.topic,
-    keywords: v.topic.toLowerCase().split(/\s+/).slice(0, 3),
-    threadTitle: v.subreddit ? `${v.subreddit} discussion thread` : undefined,
+    sentiment: 50,
+    topic: '',
+    keywords: [],
     replies: Math.floor(v.engagement * 0.15),
     upvotes: v.engagement,
-    engagementRank: v.engagement > 1000 ? `Top ${Math.max(1, Math.floor(5000 / v.engagement))}% for this topic` : undefined,
-    linkedPolls: MOCK_POLLS
-      .filter((p) => p.question.toLowerCase().includes(v.topic.toLowerCase().split(' ')[0] ?? ''))
-      .slice(0, 2)
-      .map((p) => ({ id: p.id, question: p.question })),
-    originalUrl: v.platform === 'Reddit'
-      ? `https://reddit.com/r/lebanon/comments/1k${v.id}`
-      : v.platform === 'X'
-        ? `https://x.com/${v.handle.replace('@', '')}/status/189345678901234`
-        : v.platform === 'News'
-          ? `https://${v.handle}/article/298${v.id.replace('v', '')}`
-          : `https://${v.handle}/thread/${v.id.replace('v', '')}`,
+    originalUrl: v.url ?? undefined,
   }
 }
 
@@ -129,27 +72,48 @@ const RANGE_DAYS: Record<string, number> = { '7d': 7, '30d': 30, '90d': 90 }
 
 interface PageProps { params: Promise<{ id: string }> }
 
+function LoadingSkeleton() {
+  return (
+    <div className="animate-pulse flex flex-col h-full">
+      <div className="h-14 border-b border-gray-100 px-6 flex items-center">
+        <div className="h-5 w-48 bg-gray-100 rounded-lg" />
+      </div>
+      <div className="flex gap-4 px-6 py-3 border-b border-gray-100">
+        {Array.from({ length: 5 }).map((_, i) => (
+          <div key={i} className="flex-1 h-10 bg-gray-50 rounded-lg" />
+        ))}
+      </div>
+      <div className="flex-1 px-6 py-4 space-y-5">
+        <div className="h-[220px] bg-gray-50 rounded-[12px]" />
+        <div className="h-40 bg-gray-50 rounded-[12px]" />
+      </div>
+    </div>
+  )
+}
+
 export default function MonitorDetailPage({ params }: PageProps) {
   const { id } = React.use(params)
   const [range, setRange] = useState<string>('30d')
   const [alertChannel, setAlertChannel] = useState('email')
   const [voiceSheet, setVoiceSheet] = useState<VoiceDetail | null>(null)
 
-  const monitor = MONITORS_MAP[id] ?? { id, title: 'Unknown Monitor', status: 'active' as const, createdAt: '—', color: '#94a3b8' }
-  const polls = getTrackedPolls(id)
-  const voices = getMonitorVoices(id)
+  const { data, isLoading } = useMonitorDetail(id, range)
+
   const days = RANGE_DAYS[range] ?? 30
-  const labels = genLabels(days)
+  const labels = useMemo(() => genLabels(days), [days])
+
+  if (isLoading || !data) return <LoadingSkeleton />
+
+  const { monitor, polls, voices } = data
 
   const totalVoices = polls.reduce((s, p) => s + p.voices, 0)
   const avgSentiment = polls.length > 0 ? Math.round(polls.reduce((s, p) => s + p.sentiment, 0) / polls.length) : 0
-  const activeAlerts = polls.filter((p) => p.velocity >= 2.5).length
 
   const chartLines = polls.length > 0
-    ? polls.slice(0, 4).map((p) => ({
+    ? polls.slice(0, 4).map((p, i) => ({
         data: rng(p.sentiment, days),
-        color: ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444'][polls.indexOf(p) % 4]!,
-        label: p.name.length > 35 ? p.name.slice(0, 35) + '…' : p.name,
+        color: ['#22c55e', '#3b82f6', '#f59e0b', '#ef4444'][i % 4]!,
+        label: p.question.length > 35 ? p.question.slice(0, 35) + '…' : p.question,
       }))
     : [
         { data: rng(55, days), color: '#22c55e', label: 'Supportive' },
@@ -163,12 +127,9 @@ export default function MonitorDetailPage({ params }: PageProps) {
           <Link href="/dashboard/monitors" className="text-[12px] text-gray-400 hover:text-gray-600 transition-colors flex items-center gap-1">
             <ArrowLeft size={13} /> Monitors
           </Link>
-          <span
-            className="w-[8px] h-[8px] rounded-full flex-shrink-0"
-            style={{ background: monitor.color }}
-          />
-          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${monitor.status === 'active' ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-500'}`}>
-            {monitor.status}
+          <span className="w-[8px] h-[8px] rounded-full flex-shrink-0" style={{ background: monitor.color }} />
+          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold ${monitor.is_active ? 'bg-emerald-50 text-emerald-600' : 'bg-gray-100 text-gray-500'}`}>
+            {monitor.is_active ? 'active' : 'paused'}
           </span>
         </div>
       </PageHeader>
@@ -177,20 +138,16 @@ export default function MonitorDetailPage({ params }: PageProps) {
         { label: 'Polls', value: polls.length },
         { label: 'Voices', value: totalVoices.toLocaleString() },
         { label: 'Avg Sentiment', value: avgSentiment },
-        { label: 'Active Alerts', value: activeAlerts },
-        { label: 'Created', value: monitor.createdAt },
       ]} />
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
         <TimePills value={range} onChange={setRange} options={['7d', '30d', '90d']} />
 
-        {/* Chart — one line per poll */}
         <div className="rounded-[12px] border border-gray-100 p-4">
           <SectionHeader label="Sentiment Over Time — All Polls" />
           <AreaChartSVG lines={chartLines} labels={labels} height={220} />
         </div>
 
-        {/* Tracked polls */}
         <div className="rounded-[12px] border border-gray-100 overflow-hidden">
           <div className="px-4 py-2.5 border-b border-gray-100 flex items-center justify-between">
             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Tracked Polls</span>
@@ -205,26 +162,23 @@ export default function MonitorDetailPage({ params }: PageProps) {
                 <th className="py-2 px-2 w-[110px]">Sentiment</th>
                 <th className="py-2 px-2 text-right w-20">Voices</th>
                 <th className="py-2 px-2 text-center w-14">Δ 24h</th>
-                <th className="py-2 px-2 text-center w-16">Vel</th>
                 <th className="py-2 px-2 w-[60px]" />
               </tr>
             </thead>
             <tbody>
               {polls.map((p) => (
-                <tr key={p.name} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
-                  <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900 max-w-[300px] truncate">{p.name}</td>
+                <tr key={p.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
+                  <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900 max-w-[300px] truncate">{p.question}</td>
                   <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
                   <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
-                  <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.change24h} /></td>
-                  <td className="py-2.5 px-2 text-center"><VelocityBadge value={p.velocity} /></td>
-                  <td className="py-2.5 px-2"><Sparkline data={p.spark} /></td>
+                  <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.delta_24h} /></td>
+                  <td className="py-2.5 px-2"><Sparkline data={rng(p.sentiment, 10)} /></td>
                 </tr>
               ))}
             </tbody>
           </table>
         </div>
 
-        {/* Recent voices — all from this monitor's topics */}
         <div className="rounded-[12px] border border-gray-100 p-4">
           <SectionHeader label={`Recent Voices (${voices.length})`} />
           <div className="space-y-0">
@@ -233,11 +187,11 @@ export default function MonitorDetailPage({ params }: PageProps) {
                 key={v.id}
                 voice={{
                   platform: v.platform,
-                  source: v.handle,
-                  time: timeAgo(v.posted_at),
-                  text: v.content,
+                  source: v.author,
+                  time: timeAgo(v.time),
+                  text: v.text,
                   stance: v.stance,
-                  topic: v.topic,
+                  topic: '',
                 }}
                 onClick={() => setVoiceSheet(enrichVoice(v))}
               />
@@ -245,7 +199,6 @@ export default function MonitorDetailPage({ params }: PageProps) {
           </div>
         </div>
 
-        {/* Alert config */}
         <div className="rounded-[12px] border border-gray-100 p-4">
           <SectionHeader label="Alert Configuration" />
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mt-2">

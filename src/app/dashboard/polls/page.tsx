@@ -181,9 +181,11 @@ export default function AllPollsPage() {
     const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = `${poll.id}.${fmt}`; a.click()
   }
 
-  function handlePublish() {
+  async function handlePublish() {
     const validOpts = newOptions.filter((o) => o.trim())
     if (!newQ.trim() || validOpts.length < 2) return
+
+    // Optimistic local update
     const newPoll: Poll = {
       id: `mp-${String(Date.now()).slice(-4)}`,
       question: newQ,
@@ -203,6 +205,24 @@ export default function AllPollsPage() {
     setPolls((prev) => [newPoll, ...prev])
     setPushOpen(false)
     setNewQ(''); setNewOptions(['', '', '']); setNewCat('GOV'); setNewRegion('Lebanon'); setNewMonitor('')
+
+    // Fire-and-forget API call
+    try {
+      await fetch('/api/dashboard/polls/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          question: newQ,
+          options: validOpts,
+          category: newCat,
+          region: newRegion,
+          monitorId: newMonitor || undefined,
+          setAlert: velocityAlert,
+        }),
+      })
+    } catch {
+      // Silently handle — poll already shown optimistically
+    }
   }
 
   return (

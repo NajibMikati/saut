@@ -16,6 +16,7 @@ import {
   type VoiceDetail,
 } from '@/components/dashboard/ui'
 import { MOCK_VOICES as GLOBAL_VOICES, MOCK_POLLS, type MockVoice } from '@/lib/mock-enterprise-data'
+import { useOverview, type OverviewPoll } from '@/hooks/useDashboard'
 
 const RANGE_DAYS: Record<string, number> = { '24h': 24, '7d': 7, '30d': 30, '90d': 90 }
 
@@ -110,13 +111,16 @@ function enrichVoice(v: MockVoice): VoiceDetail {
   }
 }
 
-const totalVoices = MOCK_POLLS.reduce((s, p) => s + p.voices, 0)
-const avgSentiment = Math.round(MOCK_POLLS.reduce((s, p) => s + p.sentiment, 0) / MOCK_POLLS.length)
-
 export default function AnalyticsPage() {
   const [range, setRange] = useState('30d')
   const [view, setView] = useState<'aggregate' | 'by-monitor'>('aggregate')
   const [voiceSheet, setVoiceSheet] = useState<VoiceDetail | null>(null)
+
+  const { data: overviewData } = useOverview(range)
+  const livePolls = overviewData?.polls
+  const totalVoices = livePolls ? livePolls.reduce((s, p) => s + p.voices, 0) : MOCK_POLLS.reduce((s, p) => s + p.voices, 0)
+  const avgSentiment = livePolls ? (livePolls.length > 0 ? Math.round(livePolls.reduce((s, p) => s + p.sentiment, 0) / livePolls.length) : 0) : Math.round(MOCK_POLLS.reduce((s, p) => s + p.sentiment, 0) / MOCK_POLLS.length)
+  const monitorCount = overviewData?.stats?.monitors ?? 3
 
   const days = RANGE_DAYS[range] ?? 30
   const isHourly = range === '24h'
@@ -135,10 +139,10 @@ export default function AnalyticsPage() {
       </PageHeader>
 
       <StatsBar items={[
-        { label: 'Polls', value: MOCK_POLLS.length },
+        { label: 'Polls', value: livePolls?.length ?? MOCK_POLLS.length },
         { label: 'Voices', value: totalVoices.toLocaleString() },
         { label: 'Avg Sentiment', value: avgSentiment },
-        { label: 'Monitors', value: '3' },
+        { label: 'Monitors', value: String(monitorCount) },
       ]} />
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
