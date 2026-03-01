@@ -10,7 +10,7 @@ import { SparklineChart } from './SparklineChart'
 import { DynamicBadge } from './LiveBadge'
 import { KeywordChips } from './KeywordChips'
 import { SentimentScore } from './SentimentScore'
-import { Badge } from '@/components/ui/Badge'
+import { Badge } from '@/components/ui/badge'
 
 interface PollCardEnterpriseProps {
   poll: Poll
@@ -50,12 +50,12 @@ export function PollCardEnterprise({
           <div className="flex items-start justify-between gap-3">
             <div className="flex items-center gap-2 min-w-0">
               {poll.is_live && <DynamicBadge />}
-              {poll.status === 'private' && <Badge variant="enterprise">PRIVATE</Badge>}
+              {poll.status === 'private' && <Badge variant="outline">PRIVATE</Badge>}
               <h3 className="font-semibold text-text tracking-tight line-clamp-2 text-sm">
                 {poll.topic}
               </h3>
             </div>
-            <Badge variant="enterprise">ENTERPRISE</Badge>
+            <Badge variant="outline">ENTERPRISE</Badge>
           </div>
 
           <PieChart options={options} size="compact" />

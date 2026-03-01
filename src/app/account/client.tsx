@@ -2,8 +2,8 @@
 
 import type { Tier } from '@/types'
 import { TIER_LIMITS, PLANS } from '@/lib/constants'
-import { Badge } from '@/components/ui/Badge'
-import { Button } from '@/components/ui/Button'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
 
 interface AccountClientProps {
   tier: Tier
@@ -24,7 +24,7 @@ export function AccountClient({ tier }: AccountClientProps): React.ReactElement 
         <div className="rounded-2xl bg-card border border-border p-6 space-y-4">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-medium text-text/80">Current Plan</h2>
-            <Badge variant={tier === 'pro' ? 'pro' : tier === 'enterprise' ? 'enterprise' : 'default'}>
+            <Badge variant={tier === 'pro' ? 'secondary' : tier === 'enterprise' ? 'default' : 'outline'}>
               {plan.name}
             </Badge>
           </div>
@@ -34,7 +34,7 @@ export function AccountClient({ tier }: AccountClientProps): React.ReactElement 
             </p>
           )}
           {tier === 'free' && (
-            <Button variant="pro" className="w-full">Upgrade to Pro — $9/mo</Button>
+            <Button variant="default" className="w-full">Upgrade to Pro — $9/mo</Button>
           )}
           {tier === 'pro' && (
             <Button variant="secondary" className="w-full">Manage Subscription</Button>

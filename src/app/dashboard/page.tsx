@@ -1,46 +1,36 @@
-import type { Metadata } from 'next'
-import { getUserId, getTier } from '@/lib/auth'
-import { getDashboardStats, getWatchlistPolls, getAllPolls, getAllOptions, getTrends } from '@/lib/poll-store'
-import { DashboardClient } from './client'
-import { DashboardAuth } from './auth'
-
-export const metadata: Metadata = {
-  title: 'Dashboard — SAUT',
-  description: 'Sentiment intelligence dashboard. Monitor, analyze, and export poll data in real time.',
-}
+import { Suspense } from 'react'
+import { OverviewClient } from './overview-client'
+import { MOCK_POLLS, MOCK_MONITORS, MOCK_VOICES, MOCK_ALERT_EVENTS, generateTrendData } from '@/lib/mock-enterprise-data'
 
 export const dynamic = 'force-dynamic'
 
-export default async function DashboardPage() {
-  const userId = await getUserId()
-  if (!userId) return <DashboardAuth />
+export default function DashboardOverview() {
+  const stats = {
+    activeMonitors: MOCK_MONITORS.filter((m) => m.is_active).length,
+    trackedPolls: MOCK_POLLS.length,
+    totalVoices: MOCK_POLLS.reduce((sum, p) => sum + p.voices, 0),
+    avgSentiment: Math.round(MOCK_POLLS.reduce((sum, p) => sum + p.sentiment, 0) / MOCK_POLLS.length),
+  }
 
-  const tier = await getTier()
+  const topMovers = [...MOCK_POLLS]
+    .sort((a, b) => Math.abs(b.delta_24h) - Math.abs(a.delta_24h))
+    .slice(0, 5)
 
-  const [stats, watchlistData, allPolls, allOptions] = await Promise.all([
-    getDashboardStats(userId),
-    getWatchlistPolls(userId),
-    getAllPolls(),
-    getAllOptions(),
-  ])
-
-  const trendPromises = allPolls.slice(0, 30).map((p) => getTrends(p.id).then((t) => [p.id, t] as const))
-  const trendEntries = await Promise.all(trendPromises)
-  const allTrendsMap: Record<string, Awaited<ReturnType<typeof getTrends>>> = {}
-  for (const [id, trends] of trendEntries) {
-    allTrendsMap[id] = trends
+  const trendDataMap: Record<string, ReturnType<typeof generateTrendData>> = {}
+  for (const p of topMovers) {
+    trendDataMap[p.id] = generateTrendData(p.sentiment, 14)
   }
 
   return (
-    <DashboardClient
-      tier={tier}
-      stats={stats}
-      watchlistPolls={watchlistData.polls}
-      watchlistOptions={watchlistData.optionsMap}
-      watchlistTrends={watchlistData.trendsMap}
-      allPolls={allPolls}
-      allOptions={allOptions}
-      allTrends={allTrendsMap}
-    />
+    <Suspense>
+      <OverviewClient
+        stats={stats}
+        topMovers={topMovers}
+        trendDataMap={trendDataMap}
+        monitors={MOCK_MONITORS}
+        alertEvents={MOCK_ALERT_EVENTS}
+        voices={MOCK_VOICES}
+      />
+    </Suspense>
   )
 }

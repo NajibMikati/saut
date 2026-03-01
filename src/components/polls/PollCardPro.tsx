@@ -11,7 +11,7 @@ import { QuoteCarousel } from './QuoteCarousel'
 import { DynamicBadge } from './LiveBadge'
 import { KeywordChips } from './KeywordChips'
 import { SentimentScore } from './SentimentScore'
-import { Badge } from '@/components/ui/Badge'
+import { Badge } from '@/components/ui/badge'
 
 interface PollCardProProps {
   poll: Poll
@@ -61,7 +61,7 @@ export function PollCardPro({
                 {poll.topic}
               </h3>
             </div>
-            <Badge variant="pro">PRO</Badge>
+            <Badge variant="secondary">PRO</Badge>
           </div>
 
           <div className="flex items-center gap-1 text-xs text-muted">

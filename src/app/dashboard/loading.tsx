@@ -1,31 +1,28 @@
+import { Skeleton } from '@/components/ui/skeleton'
+
 export default function DashboardLoading() {
   return (
-    <div className="flex h-screen bg-bg">
-      <aside className="hidden lg:flex w-64 border-r border-border flex-col">
-        <div className="px-5 py-5 border-b border-border">
-          <div className="h-7 w-24 animate-pulse rounded bg-border" />
-        </div>
-        <div className="px-3 py-4 space-y-2">
-          {Array.from({ length: 4 }).map((_, i) => (
-            <div key={i} className="h-9 animate-pulse rounded-lg bg-border" />
+    <div className="space-y-6 p-6">
+      <div className="space-y-2">
+        <Skeleton className="h-8 w-[320px]" />
+        <Skeleton className="h-4 w-[240px]" />
+      </div>
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+        {Array.from({ length: 4 }).map((_, i) => (
+          <div key={i} className="rounded-xl border bg-card p-6">
+            <Skeleton className="h-4 w-24 mb-3" />
+            <Skeleton className="h-8 w-16" />
+          </div>
+        ))}
+      </div>
+      <div className="rounded-xl border bg-card p-6">
+        <Skeleton className="h-5 w-48 mb-4" />
+        <div className="space-y-3">
+          {Array.from({ length: 5 }).map((_, i) => (
+            <Skeleton key={i} className="h-12 w-full" />
           ))}
         </div>
-      </aside>
-      <main className="flex-1 overflow-y-auto p-8">
-        <div className="max-w-6xl mx-auto space-y-6">
-          <div className="h-8 w-48 animate-pulse rounded bg-border" />
-          <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-24 animate-pulse rounded-xl bg-card border border-border" />
-            ))}
-          </div>
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {Array.from({ length: 4 }).map((_, i) => (
-              <div key={i} className="h-64 animate-pulse rounded-xl bg-card border border-border" />
-            ))}
-          </div>
-        </div>
-      </main>
+      </div>
     </div>
   )
 }

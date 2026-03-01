@@ -13,7 +13,7 @@ import { SentimentScore } from './SentimentScore'
 import { GeoBreakdown } from './GeoBreakdown'
 import { DynamicBadge } from './LiveBadge'
 import { TierGate } from '@/components/ui/TierGate'
-import { Badge } from '@/components/ui/Badge'
+import { Badge } from '@/components/ui/badge'
 
 interface PollExpandedProps {
   poll: Poll
@@ -45,7 +45,7 @@ export function PollExpanded({
       <div className="space-y-2">
         <div className="flex items-center gap-3">
           {poll.is_live && <DynamicBadge />}
-          {poll.status === 'private' && <Badge variant="enterprise">PRIVATE</Badge>}
+          {poll.status === 'private' && <Badge variant="outline">PRIVATE</Badge>}
         </div>
         <h1 className="text-2xl font-semibold tracking-tight text-text md:text-3xl">
           {poll.topic}

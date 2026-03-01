@@ -5,7 +5,7 @@ import Link from 'next/link'
 import type { Poll, PollOption } from '@/types'
 import { POLL_COLORS } from '@/lib/constants'
 import { cn, formatDelta, deltaColor, formatNumber, computeVoiceScore, getDebateTemp } from '@/lib/utils'
-import { Badge } from '@/components/ui/Badge'
+import { Badge } from '@/components/ui/badge'
 
 interface PollCardProps {
   poll: Poll
@@ -29,7 +29,7 @@ export function PollCard({ poll, options }: PollCardProps): React.ReactElement {
         <div className="bg-card rounded-2xl border border-border p-5 space-y-4 h-full">
           {/* Category + Dynamic + Debate Temp */}
           <div className="flex items-center gap-2">
-            <Badge variant="accent">{poll.category}</Badge>
+            <Badge variant="secondary">{poll.category}</Badge>
             {poll.is_live && (
               <span className="flex items-center gap-1 text-xs font-medium text-muted">
                 <motion.span
