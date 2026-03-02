@@ -4,6 +4,7 @@ import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar'
 import { CommandMenu } from '@/components/dashboard/CommandMenu'
 import { getWorkspace } from '@/lib/enterprise-store'
 import { getMonitors, getPolls } from '@/lib/dashboard/queries'
+import { ensureSeedData } from '@/lib/dashboard/seed'
 import { MOCK_ENTERPRISE_EMAIL, MOCK_WORKSPACE } from '@/lib/mock-enterprise-data'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
@@ -15,6 +16,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
     (user.publicMetadata?.tier as string) === 'enterprise'
 
   if (!isEnterprise) redirect('/')
+
+  // Auto-seed demo data if the DB is empty
+  try { await ensureSeedData() } catch { /* tables may not exist */ }
 
   const workspace = await getWorkspace(user.id)
 
