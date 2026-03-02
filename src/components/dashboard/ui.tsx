@@ -490,7 +490,7 @@ export function VoiceDetailSheet({
           )}
 
           <div className="flex items-center gap-2 pt-1">
-            {voice.originalUrl && (
+            {voice.originalUrl && !voice.originalUrl.includes('reddit.com/r/') && (
               <a
                 href={voice.originalUrl}
                 target="_blank"
