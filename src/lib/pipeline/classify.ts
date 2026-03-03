@@ -1,7 +1,7 @@
-import Anthropic from '@anthropic-ai/sdk'
+import OpenAI from 'openai'
 import type { ScrapedPost, Classification, PollInfo } from './types'
 
-const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
+const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
 
 export async function classifyBatch(
   posts: ScrapedPost[],
@@ -21,10 +21,13 @@ export async function classifyBatch(
       .join('\n\n')
 
     try {
-      const res = await anthropic.messages.create({
-        model: 'claude-sonnet-4-20250514',
-        max_tokens: 2000,
-        system: `You are a sentiment classification engine for Lebanese public opinion analysis.
+      const res = await openai.chat.completions.create({
+        model: 'gpt-4o-mini',
+        temperature: 0.3,
+        messages: [
+          {
+            role: 'system',
+            content: `You are a sentiment classification engine for Lebanese public opinion analysis.
 For each post, determine:
 1. Which poll it most relates to (poll_id). Use "none" if unrelated.
 2. Stance: "Supportive", "Critical", "Neutral", or "Divided"
@@ -33,7 +36,7 @@ For each post, determine:
 5. Confidence 0-1
 6. 2-4 keywords
 Respond ONLY with a JSON array. No markdown fences, no explanation.`,
-        messages: [
+          },
           {
             role: 'user',
             content: `POLLS:\n${pollCtx}\n\nPOSTS:\n${postsCtx}\n\nReturn JSON array: [{ index, pollId, stance, sentiment, matchedOption, confidence, keywords }]`,
@@ -41,7 +44,7 @@ Respond ONLY with a JSON array. No markdown fences, no explanation.`,
         ],
       })
 
-      const text = res.content[0]?.type === 'text' ? res.content[0].text : ''
+      const text = res.choices[0]?.message?.content ?? ''
       const cleaned = text.replace(/```json|```/g, '').trim()
       const classifications: Array<{
         index: number
@@ -71,7 +74,7 @@ Respond ONLY with a JSON array. No markdown fences, no explanation.`,
       console.error(`[Classify] Batch ${i}-${i + BATCH} failed:`, e)
     }
 
-    if (i + BATCH < posts.length) await new Promise((r) => setTimeout(r, 1000))
+    if (i + BATCH < posts.length) await new Promise((r) => setTimeout(r, 500))
   }
 
   return results
