@@ -1,6 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server'
-import { scrapeReddit } from './scrape-reddit'
-import { scrapeNews } from './scrape-news'
+import { scrapeAll } from './scrape'
 import { classifyBatch } from './classify'
 import { ingestVoices } from './ingest'
 import { updatePollStats } from './update-stats'
@@ -39,6 +38,7 @@ export async function runPipeline() {
     }),
   )
 
+  // Extract search keywords from poll topics
   const keywords = [
     ...new Set(
       polls.flatMap((p) =>
@@ -53,18 +53,15 @@ export async function runPipeline() {
 
   console.log(`[Pipeline] ${polls.length} polls, ${keywords.length} keywords`)
 
-  const [redditPosts, newsPosts] = await Promise.all([
-    scrapeReddit(keywords, 30),
-    scrapeNews(keywords, 15),
-  ])
-
-  const allPosts = [...redditPosts, ...newsPosts]
-  console.log(`[Pipeline] Scraped ${redditPosts.length} Reddit + ${newsPosts.length} News = ${allPosts.length}`)
+  // Use API Direct (same as B2C trending-check) for Twitter, Reddit, Forums, News
+  const allPosts = await scrapeAll(keywords, { social: 30, news: 15 })
+  console.log(`[Pipeline] Scraped ${allPosts.length} posts via API Direct`)
 
   if (allPosts.length === 0) {
     return { polls: polls.length, scraped: 0, inserted: 0, skipped: 0 }
   }
 
+  // Classify with GPT-4o-mini (same model as B2C)
   const classifications = await classifyBatch(allPosts, pollsWithOpts)
   console.log(`[Pipeline] Classified ${classifications.size}`)
 
