@@ -1,6 +1,6 @@
 import { runPipeline } from '@/lib/pipeline/run-pipeline'
 
-export const maxDuration = 120
+export const maxDuration = 300
 
 export async function GET(req: Request) {
   const authHeader = req.headers.get('authorization')

@@ -6,7 +6,7 @@ export async function updatePollStats(pollIds: string[]) {
   for (const pollId of pollIds) {
     const { data: voices } = await supabase
       .from('poll_voices')
-      .select('stance, engagement')
+      .select('stance, engagement, content')
       .eq('poll_id', pollId)
 
     if (!voices || voices.length === 0) continue
@@ -15,11 +15,12 @@ export async function updatePollStats(pollIds: string[]) {
       .from('poll_options')
       .select('id, name')
       .eq('poll_id', pollId)
-      .order('percentage', { ascending: false })
 
     if (!options || options.length === 0) continue
 
     const total = voices.length
+
+    // Count stances
     const stanceCounts: Record<string, number> = {}
     for (const v of voices) stanceCounts[v.stance] = (stanceCounts[v.stance] ?? 0) + 1
 
@@ -32,19 +33,21 @@ export async function updatePollStats(pollIds: string[]) {
       (supportive * 80 + neutral * 50 + divided * 40 + critical * 20) / total,
     )
 
-    // Delta: compare last 24h vs previous 24h
+    // 24h delta
     const now = new Date()
     const h24 = new Date(now.getTime() - 24 * 3600_000)
     const h48 = new Date(now.getTime() - 48 * 3600_000)
 
     const { data: recent } = await supabase
-      .from('poll_voices').select('stance').eq('poll_id', pollId).gte('posted_at', h24.toISOString())
+      .from('poll_voices').select('stance')
+      .eq('poll_id', pollId).gte('posted_at', h24.toISOString())
     const { data: prev } = await supabase
-      .from('poll_voices').select('stance').eq('poll_id', pollId).gte('posted_at', h48.toISOString()).lt('posted_at', h24.toISOString())
+      .from('poll_voices').select('stance')
+      .eq('poll_id', pollId).gte('posted_at', h48.toISOString()).lt('posted_at', h24.toISOString())
 
     const delta = +(sentimentOf(recent ?? []) - sentimentOf(prev ?? [])).toFixed(1)
 
-    // Distribute percentages across options based on stance mapping
+    // Distribute percentages: supportive → option 0, critical → last, rest split middle
     for (let i = 0; i < options.length; i++) {
       let pct: number
       if (i === 0) pct = Math.round((supportive / total) * 100)
@@ -59,17 +62,19 @@ export async function updatePollStats(pollIds: string[]) {
       }).eq('id', options[i]!.id)
     }
 
-    // Snapshot to poll_trends
-    for (const opt of options) {
-      await supabase.from('poll_trends').insert({
-        poll_id: pollId,
-        option_name: opt.name,
-        percentage: options.indexOf(opt) === 0
-          ? Math.round((supportive / total) * 100)
-          : Math.round((critical / total) * 100),
-        snapshot_at: now.toISOString(),
-      })
-    }
+    // Snapshot trends
+    const trendRows = options.map((opt, i) => ({
+      poll_id: pollId,
+      option_name: opt.name,
+      percentage: i === 0
+        ? Math.round((supportive / total) * 100)
+        : i === options.length - 1
+          ? Math.round((critical / total) * 100)
+          : Math.round(((neutral + divided) / total) * 100 / Math.max(1, options.length - 2)),
+      snapshot_at: now.toISOString(),
+    }))
+
+    await supabase.from('poll_trends').insert(trendRows)
   }
 }
 

@@ -1,39 +1,37 @@
 import { createServiceClient } from '@/lib/supabase/server'
-import type { ScrapedPost, Classification } from './types'
+import type { ClassifiedVoice } from './types'
 
-export async function ingestVoices(
-  posts: ScrapedPost[],
-  classifications: Map<string, Classification>,
-) {
+export async function ingestVoices(voices: ClassifiedVoice[]) {
   const supabase = createServiceClient()
   let inserted = 0
   let skipped = 0
 
-  for (const post of posts) {
-    const cls = classifications.get(post.externalId)
-    if (!cls) { skipped++; continue }
+  // Batch upsert in chunks to reduce round-trips
+  const CHUNK = 50
+  for (let i = 0; i < voices.length; i += CHUNK) {
+    const chunk = voices.slice(i, i + CHUNK)
+    const rows = chunk.map((v) => ({
+      poll_id: v.pollId,
+      platform: v.post.platform,
+      author_name: v.post.authorName,
+      author_handle: v.post.authorHandle,
+      content: v.post.content,
+      stance: v.stance,
+      engagement: v.post.engagement,
+      external_id: v.post.externalId,
+      external_url: v.post.externalUrl,
+      posted_at: v.post.postedAt,
+    }))
 
-    const { error } = await supabase.from('poll_voices').upsert(
-      {
-        poll_id: cls.pollId,
-        platform: post.platform,
-        author_name: post.authorName,
-        author_handle: post.authorHandle,
-        content: post.content,
-        stance: cls.stance,
-        engagement: post.engagement,
-        external_id: post.externalId,
-        external_url: post.externalUrl,
-        posted_at: post.postedAt,
-      },
-      { onConflict: 'external_id' },
-    )
+    const { error, count } = await supabase
+      .from('poll_voices')
+      .upsert(rows, { onConflict: 'external_id', count: 'exact' })
 
     if (error) {
-      console.error(`[Ingest] ${post.externalId}:`, error.message)
-      skipped++
+      console.error(`[Ingest] Chunk ${i} failed:`, error.message)
+      skipped += chunk.length
     } else {
-      inserted++
+      inserted += count ?? chunk.length
     }
   }
 
