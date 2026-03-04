@@ -8,25 +8,31 @@ async function getScraper(): Promise<Scraper | null> {
   if (_scraper) return _scraper
   if (_initFailed) return null
 
-  const cookiesJson = process.env.TWITTER_COOKIES
-  if (!cookiesJson) {
-    console.warn('[X] TWITTER_COOKIES not set — skipping')
-    _initFailed = true
-    return null
-  }
-
   try {
     const scraper = new Scraper()
-    const cookies = JSON.parse(cookiesJson)
-    await scraper.setCookies(cookies)
 
-    if (!(await scraper.isLoggedIn())) {
-      console.error('[X] Cookie auth failed')
-      _initFailed = true
-      return null
+    const cookiesJson = process.env.TWITTER_COOKIES
+    if (cookiesJson) {
+      try {
+        const raw: { name: string; value: string; domain?: string; path?: string }[] = JSON.parse(cookiesJson)
+        const cookieStrings = raw.map(
+          (c) => `${c.name}=${c.value}; Domain=${c.domain ?? '.x.com'}; Path=${c.path ?? '/'}`,
+        )
+        await scraper.setCookies(cookieStrings)
+
+        if (await scraper.isLoggedIn()) {
+          console.log('[X] Authenticated via cookies')
+          _scraper = scraper
+          return scraper
+        }
+        console.warn('[X] Cookie auth failed, trying guest...')
+      } catch (e) {
+        console.warn('[X] Cookie parse error:', (e as Error).message)
+      }
     }
 
-    console.log('[X] Authenticated')
+    // Guest mode fallback
+    console.log('[X] Using guest mode')
     _scraper = scraper
     return scraper
   } catch (e) {
@@ -38,7 +44,7 @@ async function getScraper(): Promise<Scraper | null> {
 
 export async function scrapeTwitterForPoll(
   queries: string[],
-  limit = 30,
+  limit = 40,
 ): Promise<ScrapedPost[]> {
   const scraper = await getScraper()
   if (!scraper) return []
@@ -49,39 +55,64 @@ export async function scrapeTwitterForPoll(
 
   for (const query of queries) {
     try {
-      let count = 0
-      const it = scraper.searchTweets(query, perQuery, SearchMode.Latest)
-
-      for await (const tweet of it) {
-        if (!tweet.text || tweet.text.length < 25) continue
-        const id = tweet.id ?? ''
-        if (!id || seen.has(id)) continue
-        seen.add(id)
-
-        const handle = tweet.username ?? tweet.userId ?? 'anon'
-
-        posts.push({
-          externalId: `x_${id}`,
-          platform: 'X',
-          authorName: tweet.name ?? handle,
-          authorHandle: `@${handle}`,
-          content: tweet.text.slice(0, 1000),
-          engagement: (tweet.likes ?? 0) + (tweet.retweets ?? 0) + (tweet.replies ?? 0),
-          externalUrl: `https://x.com/${handle}/status/${id}`,
-          postedAt: tweet.timeParsed?.toISOString() ?? new Date().toISOString(),
-        })
-
-        count++
-        if (count >= perQuery) break
-      }
+      const tweets = await withTimeout(
+        collectTweets(scraper, query, perQuery, seen),
+        15000,
+      )
+      posts.push(...tweets)
     } catch (e) {
-      console.warn(`[X] Query "${query}" failed:`, (e as Error).message?.slice(0, 80))
+      const msg = (e as Error).message?.slice(0, 60) ?? ''
+      if (msg !== 'timeout') {
+        console.warn(`[X] "${query.slice(0, 25)}" error: ${msg}`)
+      }
     }
   }
 
+  if (posts.length > 0) {
+    console.log(`[X] ${posts.length} tweets`)
+  }
   return posts
 }
 
-export function isTwitterReady(): boolean {
-  return !!process.env.TWITTER_COOKIES && !_initFailed
+async function collectTweets(
+  scraper: Scraper,
+  query: string,
+  limit: number,
+  seen: Set<string>,
+): Promise<ScrapedPost[]> {
+  const results: ScrapedPost[] = []
+  const it = scraper.searchTweets(query, limit, SearchMode.Latest)
+
+  for await (const tweet of it) {
+    if (!tweet.text || tweet.text.length < 25) continue
+    const id = tweet.id ?? ''
+    if (!id || seen.has(id)) continue
+    seen.add(id)
+
+    const handle = tweet.username ?? tweet.userId ?? 'anon'
+
+    results.push({
+      externalId: `x_${id}`,
+      platform: 'X',
+      authorName: tweet.name ?? handle,
+      authorHandle: `@${handle}`,
+      content: tweet.text.slice(0, 1000),
+      engagement: (tweet.likes ?? 0) + (tweet.retweets ?? 0) + (tweet.replies ?? 0),
+      externalUrl: `https://x.com/${handle}/status/${id}`,
+      postedAt: tweet.timeParsed?.toISOString() ?? new Date().toISOString(),
+    })
+
+    if (results.length >= limit) break
+  }
+
+  return results
+}
+
+function withTimeout<T>(promise: Promise<T>, ms: number): Promise<T> {
+  return new Promise((resolve, reject) => {
+    const timer = setTimeout(() => reject(new Error('timeout')), ms)
+    promise
+      .then((v) => { clearTimeout(timer); resolve(v) })
+      .catch((e) => { clearTimeout(timer); reject(e) })
+  })
 }

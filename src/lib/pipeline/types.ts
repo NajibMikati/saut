@@ -23,7 +23,8 @@ export interface PollWithOptions {
   topic: string
   category: string | null
   options: { id: string; name: string }[]
-  searchQueries: string[]
+  twitterQueries: string[]
+  redditQueries: string[]
 }
 
 export interface PipelineResult {
