@@ -13,7 +13,7 @@ export async function classifyForPoll(
   poll: PollWithOptions,
 ): Promise<ClassifiedVoice[]> {
   const voices: ClassifiedVoice[] = []
-  const BATCH = 15
+  const BATCH = 25
 
   const optionList = poll.options.map((o) => `"${o.name}"`).join(', ')
 
@@ -80,7 +80,7 @@ Respond ONLY with a JSON array. No markdown, no explanation.`,
       console.error(`[Classify] Poll "${poll.id}" batch ${i} failed:`, e)
     }
 
-    if (i + BATCH < posts.length) await new Promise((r) => setTimeout(r, 300))
+    if (i + BATCH < posts.length) await new Promise((r) => setTimeout(r, 100))
   }
 
   return voices

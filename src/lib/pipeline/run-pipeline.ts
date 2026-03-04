@@ -1,22 +1,18 @@
 import { createServiceClient } from '@/lib/supabase/server'
-import { scrapeForPoll } from './scrape'
+import { scrapeVoices } from './scrape-free'
 import { classifyForPoll, generateSearchQueries } from './classify'
 import { ingestVoices } from './ingest'
 import { updatePollStats } from './update-stats'
 import type { PollWithOptions, ClassifiedVoice, PipelineResult } from './types'
 
-/**
- * Enterprise pipeline: for each active Lebanese poll, scrape targeted posts,
- * classify per-poll with GPT-4o-mini, ingest into poll_voices, and update stats.
- *
- * Uses the same API Direct + OpenAI stack as the B2C trending-check.
- */
+const POLL_CONCURRENCY = 4 // No API Direct bottleneck → run polls in parallel
+const SCRAPE_LIMITS = { twitter: 40, reddit: 60 }
+
 export async function runPipeline(): Promise<PipelineResult> {
   const supabase = createServiceClient()
   const t0 = Date.now()
-  console.log('[Pipeline] Starting poll-centric run...')
+  console.log('[Pipeline] Starting in-house voice pipeline...')
 
-  // 1. Fetch all active Lebanese polls with their options
   const { data: polls } = await supabase
     .from('polls')
     .select('id, topic, category, region')
@@ -24,11 +20,11 @@ export async function runPipeline(): Promise<PipelineResult> {
     .eq('is_live', true)
 
   if (!polls || polls.length === 0) {
-    console.log('[Pipeline] No active Lebanese polls found')
-    return { polls: 0, scraped: 0, classified: 0, inserted: 0, skipped: 0, updatedPolls: 0, durationSeconds: 0, perPoll: {} }
+    console.log('[Pipeline] No active Lebanese polls')
+    return empty()
   }
 
-  // 2. Load options for each poll + generate search queries via GPT
+  // Load options + generate queries in parallel for ALL polls at once
   const pollsReady: PollWithOptions[] = await Promise.all(
     polls.map(async (p) => {
       const [{ data: opts }, queries] = await Promise.all([
@@ -39,33 +35,29 @@ export async function runPipeline(): Promise<PipelineResult> {
     }),
   )
 
-  console.log(`[Pipeline] ${pollsReady.length} polls ready:`)
-  for (const p of pollsReady) {
-    console.log(`  → ${p.id}: queries=[${p.searchQueries.join(', ')}]`)
-  }
+  console.log(`[Pipeline] ${pollsReady.length} polls loaded, starting scrape+classify...`)
 
-  // 3. For each poll: scrape → classify → collect
+  // Process polls in parallel batches
   let totalScraped = 0
   let totalClassified = 0
   const allVoices: ClassifiedVoice[] = []
   const perPoll: PipelineResult['perPoll'] = {}
 
-  // Process 2 polls at a time to respect rate limits
-  const CONCURRENCY = 2
-  for (let i = 0; i < pollsReady.length; i += CONCURRENCY) {
-    const batch = pollsReady.slice(i, i + CONCURRENCY)
+  for (let i = 0; i < pollsReady.length; i += POLL_CONCURRENCY) {
+    const batch = pollsReady.slice(i, i + POLL_CONCURRENCY)
 
     const batchResults = await Promise.all(
       batch.map(async (poll) => {
-        console.log(`[Pipeline] Scraping for "${poll.id}"...`)
-        const posts = await scrapeForPoll(poll.searchQueries)
-        console.log(`[Pipeline]   "${poll.id}": ${posts.length} posts scraped`)
+        const tag = poll.id.slice(0, 25)
+        console.log(`[Pipeline] [${tag}] Scraping...`)
 
-        if (posts.length === 0) return { poll, posts: [], voices: [] }
+        const posts = await scrapeVoices(poll.searchQueries, SCRAPE_LIMITS)
+        console.log(`[Pipeline] [${tag}] ${posts.length} posts`)
 
-        console.log(`[Pipeline] Classifying ${posts.length} posts for "${poll.id}"...`)
+        if (posts.length === 0) return { poll, posts: [], voices: [] as ClassifiedVoice[] }
+
         const voices = await classifyForPoll(posts, poll)
-        console.log(`[Pipeline]   "${poll.id}": ${voices.length} classified as relevant`)
+        console.log(`[Pipeline] [${tag}] ${voices.length} relevant`)
 
         return { poll, posts, voices }
       }),
@@ -79,26 +71,24 @@ export async function runPipeline(): Promise<PipelineResult> {
     }
   }
 
-  console.log(`[Pipeline] Total: ${totalScraped} scraped, ${totalClassified} classified`)
+  console.log(`[Pipeline] Totals: ${totalScraped} scraped, ${totalClassified} classified`)
 
-  // 4. Ingest all classified voices in one pass
+  // Ingest all voices
   const { inserted, skipped } = allVoices.length > 0
     ? await ingestVoices(allVoices)
     : { inserted: 0, skipped: 0 }
-  console.log(`[Pipeline] Ingested: ${inserted} inserted, ${skipped} skipped`)
+  console.log(`[Pipeline] Ingested: ${inserted} new, ${skipped} skipped`)
 
-  // Track per-poll insertions
-  const insertedByPoll: Record<string, number> = {}
-  for (const v of allVoices) insertedByPoll[v.pollId] = (insertedByPoll[v.pollId] ?? 0) + 1
-  for (const [pid, count] of Object.entries(insertedByPoll)) {
-    if (perPoll[pid]) perPoll[pid].inserted = count
+  for (const v of allVoices) {
+    const entry = perPoll[v.pollId]
+    if (entry) entry.inserted++
   }
 
-  // 5. Update stats for affected polls
+  // Update stats for polls that got new voices
   const affectedPolls = [...new Set(allVoices.map((v) => v.pollId))]
   if (affectedPolls.length > 0) {
     await updatePollStats(affectedPolls)
-    console.log(`[Pipeline] Updated stats for ${affectedPolls.length} polls`)
+    console.log(`[Pipeline] Stats updated for ${affectedPolls.length} polls`)
   }
 
   const dur = +((Date.now() - t0) / 1000).toFixed(1)
@@ -114,4 +104,8 @@ export async function runPipeline(): Promise<PipelineResult> {
     durationSeconds: dur,
     perPoll,
   }
+}
+
+function empty(): PipelineResult {
+  return { polls: 0, scraped: 0, classified: 0, inserted: 0, skipped: 0, updatedPolls: 0, durationSeconds: 0, perPoll: {} }
 }
