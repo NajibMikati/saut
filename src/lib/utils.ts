@@ -37,6 +37,24 @@ export function getDebateTemp(options: { percentage: number }[]): { label: strin
   return null
 }
 
+const ARABIC_RANGE = /[\u0600-\u06FF\u0750-\u077F\uFB50-\uFDFF\uFE70-\uFEFF]/
+
+export function isRTL(text: string): boolean {
+  const stripped = text.replace(/@\w+/g, '').replace(/https?:\/\/\S+/g, '').trim()
+  const arabicChars = (stripped.match(new RegExp(ARABIC_RANGE.source, 'g')) || []).length
+  return arabicChars > stripped.length * 0.3
+}
+
+export function detectLang(text: string): 'ar' | 'en' {
+  return isRTL(text) ? 'ar' : 'en'
+}
+
+export function formatHandle(handle: string): string {
+  if (!handle) return 'Anonymous'
+  if (handle.startsWith('@') || handle.startsWith('u/')) return handle
+  return `@${handle}`
+}
+
 export function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
   const minutes = Math.floor(diff / 60000)

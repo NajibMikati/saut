@@ -4,7 +4,7 @@ export type PollStatus = 'active' | 'expired' | 'private'
 
 export type Platform = 'reddit' | 'x' | 'linkedin' | 'forums' | 'forum' | 'youtube'
 
-export type PollCategory = 'Politics' | 'Sports' | 'Tech' | 'Culture' | 'Economics' | 'Climate' | 'Companies' | 'Trending'
+export type PollCategory = 'Politics' | 'Geopolitics' | 'Sports' | 'Tech' | 'Culture' | 'Society' | 'Economics' | 'Economy' | 'Climate' | 'Companies' | 'Governance' | 'Infrastructure' | 'Trending'
 
 export interface Poll {
   id: string

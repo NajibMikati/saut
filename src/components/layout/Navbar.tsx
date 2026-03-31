@@ -15,12 +15,17 @@ import { SearchBar } from './SearchBar'
 
 const CATEGORIES = [
   'Trending',
+  'Geopolitics',
   'Politics',
-  'Sports',
-  'Culture',
-  'Tech',
-  'Climate',
+  'Governance',
   'Economics',
+  'Economy',
+  'Society',
+  'Infrastructure',
+  'Tech',
+  'Culture',
+  'Climate',
+  'Sports',
   'Companies',
 ] as const
 
@@ -37,7 +42,7 @@ interface NavbarProps {
   onCategoryChange: (category: string) => void
   search: string
   onSearchChange: (value: string) => void
-  liveCount?: number
+  dynamicCount?: number
   trendingPolls?: TrendingPoll[]
   regions?: string[]
   activeRegion?: string
@@ -49,7 +54,7 @@ export function Navbar({
   onCategoryChange,
   search,
   onSearchChange,
-  liveCount,
+  dynamicCount,
   trendingPolls,
   regions,
   activeRegion,
@@ -80,12 +85,12 @@ export function Navbar({
             <Logo variant="full" />
           </Link>
 
-          {liveCount !== undefined && liveCount > 0 && (
+          {dynamicCount !== undefined && dynamicCount > 0 && (
             <button
-              onClick={() => onCategoryChange(activeCategory === 'Live' ? 'Trending' : 'Live')}
+              onClick={() => onCategoryChange(activeCategory === 'Dynamic' ? 'Trending' : 'Dynamic')}
               className={cn(
                 'hidden sm:flex items-center gap-1.5 text-sm font-medium transition-all cursor-pointer',
-                activeCategory === 'Live' ? 'text-blue-500' : 'text-text hover:text-blue-500'
+                activeCategory === 'Dynamic' ? 'text-blue-500' : 'text-text hover:text-blue-500'
               )}
             >
               <span className="relative flex h-2 w-2">
@@ -95,9 +100,9 @@ export function Navbar({
               DYNAMIC
               <span className={cn(
                 'rounded-full px-1.5 py-0.5 text-xs tabular-nums transition-colors',
-                activeCategory === 'Live' ? 'bg-blue-500/10 text-blue-500' : 'bg-badge text-muted'
+                activeCategory === 'Dynamic' ? 'bg-blue-500/10 text-blue-500' : 'bg-badge text-muted'
               )}>
-                {liveCount}
+                {dynamicCount}
               </span>
             </button>
           )}
@@ -187,9 +192,6 @@ export function Navbar({
             >
               <UserButton.MenuItems>
                 <UserButton.Link label="Dashboard" labelIcon={<DashboardIcon />} href="/dashboard" />
-                <UserButton.Link label="My Profile" labelIcon={<ProfileIcon />} href="/profile" />
-                <UserButton.Link label="My Votes" labelIcon={<VotesIcon />} href="/votes" />
-                <UserButton.Link label="Settings" labelIcon={<SettingsIcon />} href="/settings" />
               </UserButton.MenuItems>
             </UserButton>
           </SignedIn>
@@ -256,30 +258,3 @@ function DashboardIcon() {
   )
 }
 
-function ProfileIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" />
-      <circle cx="12" cy="7" r="4" />
-    </svg>
-  )
-}
-
-function VotesIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M18 20V10" />
-      <path d="M12 20V4" />
-      <path d="M6 20v-6" />
-    </svg>
-  )
-}
-
-function SettingsIcon() {
-  return (
-    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-      <path d="M12.22 2h-.44a2 2 0 0 0-2 2v.18a2 2 0 0 1-1 1.73l-.43.25a2 2 0 0 1-2 0l-.15-.08a2 2 0 0 0-2.73.73l-.22.38a2 2 0 0 0 .73 2.73l.15.1a2 2 0 0 1 1 1.72v.51a2 2 0 0 1-1 1.74l-.15.09a2 2 0 0 0-.73 2.73l.22.38a2 2 0 0 0 2.73.73l.15-.08a2 2 0 0 1 2 0l.43.25a2 2 0 0 1 1 1.73V20a2 2 0 0 0 2 2h.44a2 2 0 0 0 2-2v-.18a2 2 0 0 1 1-1.73l.43-.25a2 2 0 0 1 2 0l.15.08a2 2 0 0 0 2.73-.73l.22-.39a2 2 0 0 0-.73-2.73l-.15-.08a2 2 0 0 1-1-1.74v-.5a2 2 0 0 1 1-1.74l.15-.09a2 2 0 0 0 .73-2.73l-.22-.38a2 2 0 0 0-2.73-.73l-.15.08a2 2 0 0 1-2 0l-.43-.25a2 2 0 0 1-1-1.73V4a2 2 0 0 0-2-2z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  )
-}

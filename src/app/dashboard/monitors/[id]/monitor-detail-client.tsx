@@ -41,17 +41,15 @@ export function MonitorDetailClient({ monitor, polls, voices }: { monitor: Monit
 
   return (
     <div className="flex flex-col h-full">
-      <PageHeader title="">
-        <div className="flex items-center gap-3">
-          <Link href="/dashboard/monitors" className="text-gray-400 hover:text-gray-600 transition-colors"><ArrowLeft className="h-4 w-4" /></Link>
-          <span className="w-[7px] h-[7px] rounded-full" style={{ background: monitor.color }} />
-          <span className="text-[14px] font-semibold text-gray-900">{monitor.title}</span>
-          <span className="text-[12px] text-gray-400 ml-2">{monitor.description}</span>
-          <div className="ml-auto"><TimePills value={timeRange} onChange={setTimeRange} /></div>
-        </div>
-      </PageHeader>
+      <div className="sticky top-0 z-10 flex items-center gap-3 px-6 py-3.5 bg-white/80 backdrop-blur-sm border-b border-gray-100 min-w-0">
+        <Link href="/dashboard/monitors" className="text-gray-400 hover:text-gray-600 transition-colors shrink-0"><ArrowLeft className="h-4 w-4" /></Link>
+        <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: monitor.color }} />
+        <span className="text-[14px] font-semibold text-gray-900 truncate min-w-0">{monitor.title}</span>
+        <span className="text-[12px] text-gray-400 truncate min-w-0 hidden sm:inline">{monitor.description}</span>
+        <div className="ml-auto shrink-0"><TimePills value={timeRange} onChange={setTimeRange} /></div>
+      </div>
 
-      <div className="grid grid-cols-4 gap-3 px-6 py-3">
+      <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-6 py-3">
         <StatCard label="Polls Tracked" value={polls.length} />
         <StatCard label="Total Voices" value={totalVoices.toLocaleString()} />
         <StatCard label="Avg Sentiment" value={avgSentiment} />
@@ -59,16 +57,16 @@ export function MonitorDetailClient({ monitor, polls, voices }: { monitor: Monit
       </div>
 
       <div className="flex flex-1 min-h-0">
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <div className="flex-1 min-w-0 overflow-y-auto px-6 py-4 space-y-5">
           <div><SectionHeader label="Tracked Polls" />
-          <div className="rounded-[12px] border border-gray-100 overflow-hidden"><table className="w-full">
+          <div className="rounded-[12px] border border-gray-100 overflow-hidden"><table className="w-full table-fixed">
             <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
-              <th className="py-2 px-4 text-left">Poll</th><th className="py-2 px-2 w-14">Cat</th><th className="py-2 px-2 w-[100px]">Sentiment</th>
-              <th className="py-2 px-2 text-right w-16">Voices</th><th className="py-2 px-2 text-center w-14">Vel</th><th className="py-2 px-2 text-center w-14">Δ</th><th className="py-2 px-2 w-[56px]" />
+              <th className="py-2 px-4 text-left">Poll</th><th className="py-2 px-2 w-[56px]">Cat</th><th className="py-2 px-2 w-[100px]">Sentiment</th>
+              <th className="py-2 px-2 text-right w-[56px]">Voices</th><th className="py-2 px-2 text-center w-[56px]">Vel</th><th className="py-2 px-2 text-center w-[48px]">Δ</th><th className="py-2 px-2 w-[56px]" />
             </tr></thead>
             <tbody>{polls.map((p) => (
               <tr key={p.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
-                <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900 truncate max-w-[260px]">{p.question}</td>
+                <td className="py-2.5 px-4"><div className="text-[13px] font-medium text-gray-900 truncate">{p.question}</div></td>
                 <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
                 <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
                 <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
@@ -80,7 +78,7 @@ export function MonitorDetailClient({ monitor, polls, voices }: { monitor: Monit
           </table></div></div>
         </div>
 
-        <div className="w-[360px] flex-shrink-0 border-l border-gray-100 flex flex-col">
+        <div className="w-[340px] flex-shrink-0 border-l border-gray-100 flex flex-col">
           <div className="sticky top-0 px-5 py-3 bg-white/80 backdrop-blur-sm border-b border-gray-100 z-10">
             <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Recent Voices ({voices.length})</span>
           </div>
@@ -106,9 +104,9 @@ export function MonitorDetailClient({ monitor, polls, voices }: { monitor: Monit
 
 function StatCard({ label, value }: { label: string; value: string | number }) {
   return (
-    <div className="rounded-[12px] border border-gray-100 px-4 py-3">
+    <div className="rounded-[12px] border border-gray-100 px-4 py-3 min-w-0">
       <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em]">{label}</div>
-      <div className="text-[18px] font-semibold text-gray-900 mt-0.5">{value}</div>
+      <div className="text-[18px] font-semibold text-gray-900 mt-0.5 truncate">{value}</div>
     </div>
   )
 }

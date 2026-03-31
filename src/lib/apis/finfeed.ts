@@ -1,20 +1,17 @@
 /**
- * Prediction Markets integration — shows market odds alongside SAUT sentiment.
- * Uses Kalshi's free public API (no auth) for market search and odds.
- * Uses FinFeedAPI for OHLCV data when key is available.
- *
- * "SAUT 65% vs Market 58%" — shows how public sentiment compares to prediction markets.
+ * Prediction Markets — Polymarket integration via Gamma API.
+ * Shows market odds alongside SAUT sentiment.
+ * "SAUT 65% vs Polymarket 58%"
  */
 
-const FINFEED_KEY = process.env.FINFEED_API_KEY
-const KALSHI_BASE = 'https://api.elections.kalshi.com/trade-api/v2'
+const POLYMARKET_GAMMA = 'https://gamma-api.polymarket.com'
 
 export interface MarketOdds {
   title: string
   url: string
   platform: string
-  yesPrice: number       // 0-100 (percentage)
-  noPrice: number        // 0-100
+  yesPrice: number
+  noPrice: number
   volume: number
   lastUpdated: string
   status: string
@@ -24,121 +21,88 @@ export interface MarketOdds {
 export interface MarketComparison {
   sautLeadingPct: number
   marketYesPct: number
-  delta: number          // saut - market (positive = SAUT more bullish)
+  delta: number
   market: MarketOdds
 }
 
-interface KalshiMarket {
-  ticker: string
+interface GammaEvent {
+  id: string
+  slug: string
   title: string
-  subtitle?: string
-  status: string
-  yes_bid?: number
-  yes_ask?: number
-  no_bid?: number
-  no_ask?: number
-  last_price?: number
-  volume?: number
-  open_time?: string
-  close_time?: string
-  result?: string
-  event_ticker?: string
+  active: boolean
+  closed: boolean
+  volume: number
+  markets?: GammaMarket[]
 }
 
-interface KalshiMarketsResponse {
-  markets?: KalshiMarket[]
-  cursor?: string
+interface GammaMarket {
+  question: string
+  conditionId: string
+  slug: string
+  outcomePrices: string
+  volume: string
+  active: boolean
+  closed: boolean
+  lastTradePrice: number
+  bestBid: number
+  bestAsk: number
+  endDateIso?: string
 }
 
-/**
- * Search Kalshi for prediction markets related to a topic.
- * Uses the free public API — no authentication required.
- */
-export async function searchKalshiMarkets(query: string, limit = 5): Promise<MarketOdds[]> {
+interface GammaSearchResponse {
+  events?: GammaEvent[]
+  pagination?: { hasMore: boolean; totalResults: number }
+}
+
+export async function searchPolymarketMarkets(query: string, limit = 5): Promise<MarketOdds[]> {
   try {
     const params = new URLSearchParams({
-      limit: String(limit),
-      status: 'open',
+      q: query,
+      limit_per_type: String(limit),
     })
 
-    const res = await fetch(`${KALSHI_BASE}/markets?${params}`, {
-      headers: { 'Accept': 'application/json' },
+    const res = await fetch(`${POLYMARKET_GAMMA}/public-search?${params}`, {
+      headers: { Accept: 'application/json' },
       signal: AbortSignal.timeout(8000),
+      next: { revalidate: 300 },
     })
 
     if (!res.ok) {
-      console.log(`[finfeed] kalshi ${res.status}`)
+      console.log(`[finfeed] polymarket search ${res.status}`)
       return []
     }
 
-    const data = (await res.json()) as KalshiMarketsResponse
-    if (!data.markets?.length) return []
+    const data = (await res.json()) as GammaSearchResponse
+    if (!data.events?.length) return []
 
-    const queryWords = query.toLowerCase().split(/\s+/).filter((w) => w.length > 3)
+    return data.events
+      .filter((e) => !e.closed && e.active && e.markets?.length)
+      .flatMap((event) =>
+        (event.markets ?? [])
+          .filter((m) => m.active && !m.closed)
+          .map((m) => {
+            let yesPrice = 50
+            try {
+              const prices = JSON.parse(m.outcomePrices)
+              yesPrice = Math.round(parseFloat(prices[0]) * 100)
+            } catch {
+              if (m.lastTradePrice) yesPrice = Math.round(m.lastTradePrice * 100)
+            }
 
-    return data.markets
-      .filter((m) => {
-        const text = `${m.title} ${m.subtitle ?? ''}`.toLowerCase()
-        const matchCount = queryWords.filter((w) => text.includes(w)).length
-        return matchCount >= 2 || (matchCount >= 1 && queryWords.length <= 2)
-      })
-      .map((m) => ({
-        title: m.title,
-        url: `https://kalshi.com/markets/${m.event_ticker ?? m.ticker}`,
-        platform: 'Kalshi',
-        yesPrice: Math.round((m.last_price ?? m.yes_bid ?? 0) * 100),
-        noPrice: Math.round((1 - (m.last_price ?? m.yes_bid ?? 0)) * 100),
-        volume: m.volume ?? 0,
-        lastUpdated: m.close_time ?? new Date().toISOString(),
-        status: m.status,
-        ticker: m.ticker,
-      }))
-      .slice(0, limit)
-  } catch (err) {
-    console.log(`[finfeed] kalshi error:`, err)
-    return []
-  }
-}
-
-/**
- * Search Polymarket for related prediction markets.
- * Uses the public CLOB API.
- */
-export async function searchPolymarketMarkets(query: string, limit = 5): Promise<MarketOdds[]> {
-  try {
-    const res = await fetch(`https://clob.polymarket.com/markets?limit=${limit}&next_cursor=MA==`, {
-      headers: { 'Accept': 'application/json' },
-      signal: AbortSignal.timeout(8000),
-    })
-
-    if (!res.ok) return []
-
-    const data = (await res.json()) as PolymarketResponse
-    if (!data.data?.length) return []
-
-    const queryWords = query.toLowerCase().split(/\s+/).filter((w) => w.length > 3)
-
-    return data.data
-      .filter((m) => {
-        const text = `${m.question} ${m.description ?? ''}`.toLowerCase()
-        const matchCount = queryWords.filter((w) => text.includes(w)).length
-        return matchCount >= 2 || (matchCount >= 1 && queryWords.length <= 2)
-      })
-      .map((m) => {
-        const yesToken = m.tokens?.find((t) => t.outcome === 'Yes')
-        const yesPrice = yesToken?.price ? Math.round(parseFloat(yesToken.price) * 100) : 50
-        return {
-          title: m.question,
-          url: `https://polymarket.com/event/${m.condition_id}`,
-          platform: 'Polymarket',
-          yesPrice,
-          noPrice: 100 - yesPrice,
-          volume: Math.round(parseFloat(m.volume ?? '0')),
-          lastUpdated: m.end_date_iso ?? new Date().toISOString(),
-          status: m.active ? 'open' : 'closed',
-          ticker: m.condition_id,
-        }
-      })
+            return {
+              title: m.question || event.title,
+              url: `https://polymarket.com/event/${event.slug}`,
+              platform: 'Polymarket',
+              yesPrice,
+              noPrice: 100 - yesPrice,
+              volume: Math.round(parseFloat(m.volume ?? '0')),
+              lastUpdated: m.endDateIso ?? new Date().toISOString(),
+              status: 'open',
+              ticker: m.conditionId,
+            }
+          }),
+      )
+      .sort((a, b) => b.volume - a.volume)
       .slice(0, limit)
   } catch (err) {
     console.log(`[finfeed] polymarket error:`, err)
@@ -146,61 +110,98 @@ export async function searchPolymarketMarkets(query: string, limit = 5): Promise
   }
 }
 
-interface PolymarketResponse {
-  data?: PolymarketMarket[]
-  next_cursor?: string
+export async function searchKalshiMarkets(_query: string, _limit = 5): Promise<MarketOdds[]> {
+  return []
 }
 
-interface PolymarketMarket {
-  condition_id: string
-  question: string
-  description?: string
-  tokens?: { outcome: string; price: string }[]
-  volume?: string
-  active: boolean
-  end_date_iso?: string
-}
+const STOP = new Set([
+  'should', 'would', 'could', 'does', 'have', 'been', 'will', 'that',
+  'this', 'with', 'from', 'they', 'their', 'about', 'what', 'when',
+  'where', 'which', 'there', 'ever', 'actually', 'really', 'getting',
+  'being', 'more', 'than', 'into', 'your', 'just', 'also', 'only',
+  'are', 'the', 'for', 'and', 'not', 'any', 'can', 'its', 'how',
+  'global', 'better', 'worse', 'ones', 'new', 'next',
+])
 
-/**
- * Find the best matching prediction market for a poll topic.
- * Searches Kalshi (free) and Polymarket (free).
- */
-export async function findRelatedMarkets(pollQuestion: string, pollOptions: string[]): Promise<MarketOdds[]> {
-  const keywords = pollQuestion
-    .replace(/["""''?!.,:;()\[\]]/g, '')
+function extractKeywords(text: string): string[] {
+  return text
+    .replace(/["""''?!.,:;()\[\]—–\/]/g, ' ')
+    .replace(/'s\b/g, '')
     .split(/\s+/)
-    .filter((w) => w.length > 3 && !/^(should|would|could|does|have|been|will|that|this|with|from|they|their|about)$/i.test(w))
-    .slice(0, 5)
-    .join(' ')
+    .filter((w) => {
+      if (STOP.has(w.toLowerCase())) return false
+      if (/^\d{4}$/.test(w)) return false
+      if (w.length >= 2 && w === w.toUpperCase() && /[A-Z]/.test(w)) return true
+      return w.length > 2
+    })
+    .filter(Boolean)
+}
 
-  if (!keywords) return []
+function buildSearchQueries(pollQuestion: string): string[] {
+  const words = extractKeywords(pollQuestion)
+  if (!words.length) return []
 
-  const [kalshi, polymarket] = await Promise.allSettled([
-    searchKalshiMarkets(keywords),
-    searchPolymarketMarkets(keywords),
-  ])
+  const queries: string[] = []
+
+  // Primary: first 2-3 most distinctive words
+  queries.push(words.slice(0, 3).join(' '))
+
+  // Secondary: try with just the first 2 if we have 3+
+  if (words.length >= 3) {
+    queries.push(words.slice(0, 2).join(' '))
+  }
+
+  // Tertiary: if there's a proper noun (capitalized), use it alone
+  const proper = words.find((w) => w.length > 3 && w[0] === w[0]!.toUpperCase() && w !== w.toUpperCase())
+  if (proper && !queries.some((q) => q.toLowerCase() === proper.toLowerCase())) {
+    queries.push(proper)
+  }
+
+  return [...new Set(queries)]
+}
+
+function relevanceScore(pollTopic: string, marketTitle: string): number {
+  const pollWords = pollTopic.toLowerCase().replace(/[^a-z0-9 ]/g, ' ').split(/\s+/).filter((w) => w.length > 2)
+  const marketText = marketTitle.toLowerCase()
+  let matches = 0
+  for (const w of pollWords) {
+    if (marketText.includes(w)) matches++
+  }
+  return matches
+}
+
+export async function findRelatedMarkets(pollQuestion: string, _pollOptions: string[]): Promise<MarketOdds[]> {
+  const queries = buildSearchQueries(pollQuestion)
+  if (!queries.length) return []
 
   const all: MarketOdds[] = []
-  if (kalshi.status === 'fulfilled') all.push(...kalshi.value)
-  if (polymarket.status === 'fulfilled') all.push(...polymarket.value)
+  const seenTickers = new Set<string>()
 
-  console.log(`[finfeed] query="${keywords}" kalshi=${kalshi.status === 'fulfilled' ? kalshi.value.length : 'FAIL'} poly=${polymarket.status === 'fulfilled' ? polymarket.value.length : 'FAIL'}`)
+  for (const query of queries) {
+    if (all.length >= 5) break
+    const results = await searchPolymarketMarkets(query, 5)
+    for (const r of results) {
+      if (seenTickers.has(r.ticker)) continue
+      const score = relevanceScore(pollQuestion, r.title)
+      if (score >= 2) {
+        seenTickers.add(r.ticker)
+        all.push(r)
+      }
+    }
+  }
 
-  return all
+  all.sort((a, b) => b.volume - a.volume)
+
+  console.log(`[finfeed] queries=${JSON.stringify(queries)} results=${all.length}`)
+  return all.slice(0, 3)
 }
 
-/**
- * Compare SAUT poll sentiment with prediction market odds.
- * Returns a comparison object showing the delta.
- */
 export function compareWithMarket(
   sautLeadingPct: number,
   markets: MarketOdds[],
 ): MarketComparison | null {
   if (markets.length === 0) return null
-
   const best = markets.reduce((a, b) => (a.volume > b.volume ? a : b))
-
   return {
     sautLeadingPct,
     marketYesPct: best.yesPrice,
@@ -210,5 +211,5 @@ export function compareWithMarket(
 }
 
 export function isEnabled(): boolean {
-  return true // Kalshi + Polymarket are free, always available
+  return true
 }

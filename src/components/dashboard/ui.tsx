@@ -1,7 +1,8 @@
 'use client'
 
-import React from 'react'
-import { ExternalLink, Flag, FileText } from 'lucide-react'
+import React, { useState, useEffect } from 'react'
+import { ExternalLink, Flag, FileText, Globe } from 'lucide-react'
+import { isRTL } from '@/lib/utils'
 import {
   Sheet,
   SheetContent,
@@ -36,7 +37,7 @@ export function SentimentBar({ value }: { value: number }) {
         />
       </div>
       <span
-        className="text-[12px] font-mono tabular-nums font-semibold w-6 text-right"
+        className="text-[12px] font-mono tabular-nums font-semibold w-7 text-right shrink-0"
         style={{ color }}
       >
         {value}
@@ -242,19 +243,38 @@ export function DeltaBadge({ value }: { value: number }) {
 
 const catStyles: Record<string, { bg: string; text: string }> = {
   GOV: { bg: 'bg-red-50', text: 'text-red-600' },
+  Governance: { bg: 'bg-red-50', text: 'text-red-600' },
   TECH: { bg: 'bg-blue-50', text: 'text-blue-600' },
+  Technology: { bg: 'bg-blue-50', text: 'text-blue-600' },
   POL: { bg: 'bg-amber-50', text: 'text-amber-600' },
+  Politics: { bg: 'bg-amber-50', text: 'text-amber-600' },
   ECON: { bg: 'bg-violet-50', text: 'text-violet-600' },
+  Economy: { bg: 'bg-violet-50', text: 'text-violet-600' },
   INFRA: { bg: 'bg-cyan-50', text: 'text-cyan-600' },
+  Infrastructure: { bg: 'bg-cyan-50', text: 'text-cyan-600' },
   SOC: { bg: 'bg-emerald-50', text: 'text-emerald-600' },
+  Society: { bg: 'bg-emerald-50', text: 'text-emerald-600' },
   HEALTH: { bg: 'bg-pink-50', text: 'text-pink-600' },
+  Healthcare: { bg: 'bg-pink-50', text: 'text-pink-600' },
+  Geopolitics: { bg: 'bg-orange-50', text: 'text-orange-600' },
+  Security: { bg: 'bg-slate-100', text: 'text-slate-600' },
+  Environment: { bg: 'bg-lime-50', text: 'text-lime-600' },
+  Education: { bg: 'bg-indigo-50', text: 'text-indigo-600' },
+}
+
+const CAT_SHORT: Record<string, string> = {
+  Governance: 'GOV', Economy: 'ECON', Infrastructure: 'INFRA',
+  Society: 'SOC', Geopolitics: 'GEO', Technology: 'TECH',
+  Healthcare: 'HLTH', Education: 'EDU', Security: 'SEC',
+  Environment: 'ENV', Politics: 'POL',
 }
 
 export function CategoryPill({ cat }: { cat: string }) {
-  const s = catStyles[cat] || catStyles.GOV!
+  const s = catStyles[cat] || { bg: 'bg-gray-50', text: 'text-gray-600' }
+  const label = CAT_SHORT[cat] || cat
   return (
-    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide ${s.bg} ${s.text}`}>
-      {cat}
+    <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold tracking-wide whitespace-nowrap ${s.bg} ${s.text}`}>
+      {label}
     </span>
   )
 }
@@ -270,9 +290,9 @@ export function OptionBars({
     <div className="space-y-3">
       {options.map((opt, i) => (
         <div key={i}>
-          <div className="flex items-center justify-between mb-1">
-            <span className="text-[12px] text-gray-600">{opt.label}</span>
-            <span className="text-[12px] font-mono font-semibold" style={{ color: opt.color }}>
+          <div className="flex items-center justify-between gap-2 mb-1 min-w-0">
+            <span className="text-[12px] text-gray-600 truncate min-w-0">{opt.label}</span>
+            <span className="text-[12px] font-mono font-semibold shrink-0" style={{ color: opt.color }}>
               {opt.pct}%
             </span>
           </div>
@@ -311,25 +331,36 @@ export interface Voice {
 }
 
 export function VoiceCard({ voice, onClick }: { voice: Voice; onClick?: () => void }) {
+  const rtl = isRTL(voice.text)
+  const lang = rtl ? 'ar' : 'en'
   return (
     <div
       className={`py-3 border-b border-gray-100 last:border-0 ${onClick ? 'cursor-pointer hover:bg-gray-50/50 -mx-2 px-2 rounded-lg transition-colors' : ''}`}
       onClick={onClick}
     >
-      <div className="flex items-center gap-1.5 mb-1">
-        <span className="text-[11px] font-semibold text-gray-800">{voice.platform}</span>
-        <span className="text-[11px] text-gray-300">·</span>
-        <span className="text-[11px] text-gray-400">{voice.source}</span>
-        <span className="ml-auto text-[10px] font-mono text-gray-300">{voice.time}</span>
+      <div className="flex items-center gap-1.5 mb-1 min-w-0">
+        <span className="text-[11px] font-semibold text-gray-800 shrink-0">{voice.platform}</span>
+        <span className="text-[11px] text-gray-300 shrink-0">·</span>
+        <span className="text-[11px] text-gray-400 truncate min-w-0">{voice.source}</span>
+        {lang === 'ar' && (
+          <span className="text-[9px] font-semibold px-1.5 py-px rounded bg-blue-50 text-blue-500 border border-blue-100 shrink-0">عربي</span>
+        )}
+        <span className="ml-auto text-[10px] font-mono text-gray-300 shrink-0">{voice.time}</span>
       </div>
-      <p className="text-[12.5px] text-gray-600 leading-[1.55] mb-2">&ldquo;{voice.text}&rdquo;</p>
-      <div className="flex items-center gap-2">
+      <p
+        className="text-[12.5px] text-gray-600 leading-[1.55] mb-2 line-clamp-3"
+        dir={rtl ? 'rtl' : 'ltr'}
+        style={rtl ? { textAlign: 'right', fontFamily: 'var(--font-noto-arabic), sans-serif' } : undefined}
+      >
+        &ldquo;{voice.text}&rdquo;
+      </p>
+      <div className="flex items-center gap-2 min-w-0">
         <span
-          className={`text-[10px] font-medium px-2 py-[2px] rounded-full border ${stanceStyles[voice.stance] ?? stanceStyles.Neutral}`}
+          className={`text-[10px] font-medium px-2 py-[2px] rounded-full border shrink-0 ${stanceStyles[voice.stance] ?? stanceStyles.Neutral}`}
         >
           {voice.stance}
         </span>
-        <span className="text-[10px] text-gray-300">{voice.topic}</span>
+        <span className="text-[10px] text-gray-300 truncate min-w-0">{voice.topic}</span>
       </div>
     </div>
   )
@@ -354,6 +385,8 @@ export interface VoiceDetail {
   engagementRank?: string
   linkedPolls?: { id: string; question: string }[]
   originalUrl?: string
+  summary?: string
+  tag?: string
 }
 
 export function VoiceDetailSheet({
@@ -365,8 +398,59 @@ export function VoiceDetailSheet({
   open: boolean
   onOpenChange: (open: boolean) => void
 }) {
+  const [liveSummary, setLiveSummary] = useState<string | null>(null)
+  const [liveTag, setLiveTag] = useState<string | null>(null)
+  const [loading, setLoading] = useState(false)
+  const [lastId, setLastId] = useState<string | null>(null)
+
+  useEffect(() => {
+    if (!voice || !open) return
+    if (voice.id === lastId) return
+
+    setLastId(voice.id)
+
+    if (voice.summary) {
+      setLiveSummary(voice.summary)
+      setLiveTag(voice.tag ?? null)
+      return
+    }
+
+    setLiveSummary(null)
+    setLiveTag(null)
+    setLoading(true)
+
+    fetch('/api/dashboard/voice-summary', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        text: voice.fullText,
+        topic: voice.topic,
+        stance: voice.stance,
+        platform: voice.platform,
+      }),
+    })
+      .then(r => r.json())
+      .then(data => {
+        setLiveSummary(data.summary ?? null)
+        setLiveTag(data.tag ?? null)
+      })
+      .catch(() => {})
+      .finally(() => setLoading(false))
+  }, [voice, open, lastId])
+
+  useEffect(() => {
+    if (!open) {
+      setLastId(null)
+      setLiveSummary(null)
+      setLiveTag(null)
+    }
+  }, [open])
+
   if (!voice) return null
-  const sentLabel = getSentimentLabel(voice.sentiment)
+  const sStyle = stanceStyles[voice.stance] ?? stanceStyles.Neutral
+  const rtl = isRTL(voice.fullText)
+  const summary = liveSummary ?? voice.summary
+  const tag = liveTag ?? voice.tag
 
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
@@ -380,117 +464,106 @@ export function VoiceDetailSheet({
           </SheetTitle>
         </SheetHeader>
 
-        <div className="px-5 py-4 space-y-5">
+        <div className="px-5 py-4 space-y-4">
+          {/* Author + platform header */}
           <div className="flex items-center gap-1.5 text-[12px]">
             <span className="font-semibold text-gray-800">{voice.platform}</span>
-            <span className="text-gray-300">·</span>
-            <span className="text-gray-400">{voice.source}</span>
-            <span className="text-gray-300">·</span>
-            <span className="text-gray-400">{voice.author}</span>
+            <span className="text-gray-300">&middot;</span>
+            <span className="text-gray-500">{voice.author}</span>
             <span className="ml-auto text-[10px] font-mono text-gray-300">{voice.time}</span>
           </div>
 
-          <p className="text-[13px] text-gray-700 leading-[1.65] bg-gray-50 rounded-xl p-4 border border-gray-100">
-            &ldquo;{voice.fullText}&rdquo;
-          </p>
+          {/* Dissection — always show, loading state if generating */}
+          <div className="rounded-xl border border-gray-200 p-4">
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2">
+              What this voice is saying
+            </div>
+            {loading ? (
+              <div className="flex items-center gap-2 py-1">
+                <span className="w-1.5 h-1.5 rounded-full bg-gray-300 animate-pulse" />
+                <span className="text-[12px] text-gray-400">Analyzing voice...</span>
+              </div>
+            ) : summary ? (
+              <>
+                <p className="text-[13px] text-gray-800 leading-[1.6] font-medium">{summary}</p>
+                <div className="flex items-center gap-2 mt-3">
+                  {tag && (
+                    <span className={`text-[10px] font-semibold px-2 py-[2px] rounded-full border ${sStyle}`}>
+                      {tag}
+                    </span>
+                  )}
+                  <span className={`text-[10px] font-medium px-2 py-[2px] rounded-full border ${sStyle}`}>
+                    {voice.stance}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <p className="text-[12px] text-gray-400">Unable to analyze this voice.</p>
+            )}
+          </div>
 
+          {/* Original quote — secondary */}
+          <div>
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2">
+              Original Post
+            </div>
+            <p
+              className="text-[12.5px] text-gray-600 leading-[1.65] bg-gray-50 rounded-xl p-4 border border-gray-100"
+              dir={rtl ? 'rtl' : 'ltr'}
+              style={rtl ? { textAlign: 'right', fontFamily: 'var(--font-noto-arabic), sans-serif' } : undefined}
+            >
+              &ldquo;{voice.fullText}&rdquo;
+            </p>
+          </div>
+
+          {/* Classification */}
           <section>
             <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2.5">
               Classification
             </div>
             <div className="rounded-xl border border-gray-100 p-3.5 space-y-2.5">
               <Row label="Stance">
-                <span
-                  className={`px-2 py-[2px] rounded-full text-[10px] font-medium border ${stanceStyles[voice.stance] ?? stanceStyles.Neutral}`}
-                >
+                <span className={`px-2 py-[2px] rounded-full text-[10px] font-medium border ${sStyle}`}>
                   {voice.stance}
                 </span>
               </Row>
-              <Row label="Sentiment">
-                <span className="flex items-center gap-2">
-                  <span className={`text-[11px] font-medium ${sentLabel.color}`}>
-                    {sentLabel.label}
-                  </span>
-                  <span className="font-mono font-semibold text-gray-700">{voice.sentiment}</span>
-                </span>
+              <Row label="Platform">
+                <span className="text-gray-700 font-medium">{voice.platform}</span>
               </Row>
               <Row label="Topic">
-                <span className="text-gray-700 font-medium">{voice.topic}</span>
+                <span className="text-gray-700 font-medium line-clamp-2">{voice.topic}</span>
               </Row>
-              <Row label="Keywords">
-                <div className="flex gap-1 flex-wrap justify-end">
-                  {voice.keywords.map((kw) => (
-                    <span
-                      key={kw}
-                      className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500"
-                    >
-                      {kw}
-                    </span>
-                  ))}
-                </div>
-              </Row>
+              {voice.keywords.length > 0 && (
+                <Row label="Tags">
+                  <div className="flex gap-1 flex-wrap justify-end">
+                    {voice.keywords.map((kw) => (
+                      <span key={kw} className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">
+                        {kw}
+                      </span>
+                    ))}
+                  </div>
+                </Row>
+              )}
             </div>
           </section>
 
-          {(voice.threadTitle || voice.replies != null || voice.upvotes != null) && (
+          {/* Engagement */}
+          {(voice.upvotes != null && voice.upvotes > 0) && (
             <section>
               <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2.5">
-                Context
+                Engagement
               </div>
-              <div className="rounded-xl border border-gray-100 p-3.5 space-y-2">
-                {voice.threadTitle && (
-                  <Row label="Thread">
-                    <span className="text-gray-700 font-medium truncate max-w-[200px]">
-                      {voice.threadTitle}
-                    </span>
-                  </Row>
-                )}
-                <div className="flex items-center gap-3 text-[12px] text-gray-500">
-                  {voice.replies != null && (
-                    <span>
-                      Replies:{' '}
-                      <span className="font-medium text-gray-700">{voice.replies}</span>
-                    </span>
-                  )}
-                  {voice.upvotes != null && (
-                    <span>
-                      Upvotes:{' '}
-                      <span className="font-medium text-gray-700">
-                        {voice.upvotes.toLocaleString()}
-                      </span>
-                    </span>
-                  )}
+              <div className="rounded-xl border border-gray-100 p-3.5">
+                <div className="flex items-center gap-4 text-[12px] text-gray-500">
+                  <span>Interactions: <span className="font-semibold text-gray-700">{voice.upvotes.toLocaleString()}</span></span>
                 </div>
-                {voice.engagementRank && (
-                  <div className="text-[11px] text-emerald-600 font-medium">
-                    {voice.engagementRank}
-                  </div>
-                )}
               </div>
             </section>
           )}
 
-          {voice.linkedPolls && voice.linkedPolls.length > 0 && (
-            <section>
-              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2.5">
-                Linked Polls
-              </div>
-              <div className="rounded-xl border border-gray-100 overflow-hidden">
-                {voice.linkedPolls.map((poll, i) => (
-                  <div
-                    key={poll.id}
-                    className={`px-3.5 py-2.5 text-[12px] text-gray-700 ${i > 0 ? 'border-t border-gray-100' : ''} hover:bg-gray-50 transition-colors cursor-pointer`}
-                  >
-                    <span className="text-amber-500 mr-1.5">★</span>
-                    {poll.question}
-                  </div>
-                ))}
-              </div>
-            </section>
-          )}
-
-          <div className="flex items-center gap-2 pt-1">
-            {voice.originalUrl && !voice.originalUrl.includes('reddit.com/r/') && (
+          {/* Actions */}
+          <div className="flex items-center gap-2 pt-1 flex-wrap">
+            {voice.originalUrl && (
               <a
                 href={voice.originalUrl}
                 target="_blank"
@@ -504,7 +577,7 @@ export function VoiceDetailSheet({
               <Flag size={13} /> Flag
             </button>
             <button className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors">
-              <FileText size={13} /> Add to Report
+              <FileText size={13} /> Report
             </button>
           </div>
         </div>
@@ -515,9 +588,9 @@ export function VoiceDetailSheet({
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return (
-    <div className="flex items-center justify-between text-[12px]">
-      <span className="text-gray-400">{label}</span>
-      {children}
+    <div className="flex items-start justify-between gap-3 text-[12px] min-w-0">
+      <span className="text-gray-400 shrink-0">{label}</span>
+      <div className="min-w-0 text-right">{children}</div>
     </div>
   )
 }
@@ -590,7 +663,7 @@ export function EmptyState({
 
 export function StatsBar({ items }: { items: { label: string; value: string | number }[] }) {
   return (
-    <div className="flex items-center gap-6 px-5 py-2.5 bg-gray-50/60 border-b border-gray-100">
+    <div className="flex items-center flex-wrap gap-x-6 gap-y-1 px-5 py-2.5 bg-gray-50/60 border-b border-gray-100">
       {items.map((item) => (
         <div key={item.label} className="flex items-center gap-1.5">
           <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">
@@ -623,8 +696,8 @@ export function PageHeader({
   children?: React.ReactNode
 }) {
   return (
-    <div className="sticky top-0 z-10 flex items-center justify-between px-6 py-3.5 bg-white/80 backdrop-blur-sm border-b border-gray-100">
-      <h1 className="text-[14px] font-semibold text-gray-900">{title}</h1>
+    <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-6 py-3.5 bg-white/80 backdrop-blur-sm border-b border-gray-100 min-w-0">
+      {title && <h1 className="text-[14px] font-semibold text-gray-900 truncate min-w-0">{title}</h1>}
       {children}
     </div>
   )

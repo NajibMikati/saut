@@ -1,3 +1,4 @@
+import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource, getPollSources, getPollVoices, getAudioSentiment, getUserVote, getVoteCounts, getTotalVotes, getPollComments } from '@/lib/poll-store'
 import { getSeedTrends, getSeedSources, getSeedVoices, SEED_RESULTS } from '@/lib/seed'
@@ -14,6 +15,34 @@ interface PollPageProps {
   params: Promise<{ id: string }>
 }
 
+export async function generateMetadata({ params }: PollPageProps): Promise<Metadata> {
+  const { id } = await params
+  const poll = await getPollById(id)
+  if (!poll) return { title: 'Poll Not Found | Saut' }
+
+  const options = await getOptionsByPollId(id)
+  const leading = options[0]
+  const desc = leading
+    ? `${leading.name} leads at ${leading.percentage}% — ${options.length} options tracked in real time.`
+    : 'Track real-time public opinion on this question.'
+
+  return {
+    title: `${poll.topic} | Saut`,
+    description: desc,
+    openGraph: {
+      title: poll.topic,
+      description: desc,
+      type: 'article',
+      siteName: 'Saut',
+    },
+    twitter: {
+      card: 'summary_large_image',
+      title: poll.topic,
+      description: desc,
+    },
+  }
+}
+
 function buildResult(pollId: string, options: import('@/types').PollOption[]): PollResult {
   const seed = SEED_RESULTS[pollId]
   if (seed) return { ...seed, options }
@@ -23,25 +52,33 @@ function buildResult(pollId: string, options: import('@/types').PollOption[]): P
     poll_id: pollId,
     options,
     total_posts: totalPosts,
-    bot_filter_pct: Math.round(Math.random() * 5 * 10) / 10,
-    platform_breakdown: { x: 45, reddit: 35, news: 20 },
-    geo_breakdown: { US: 64, UK: 12, Canada: 8, Australia: 5, Other: 11 },
-    language_breakdown: { en: 88, es: 6, fr: 3, de: 3 },
+    bot_filter_pct: 0,
+    platform_breakdown: {},
+    geo_breakdown: {},
+    language_breakdown: {},
     last_updated: new Date().toISOString(),
   }
 }
 
-function generateSyntheticTrends(options: import('@/types').PollOption[], createdAt: string): PollTrend[] {
+function generateDeterministicTrends(options: import('@/types').PollOption[], createdAt: string): PollTrend[] {
   const trends: PollTrend[] = []
   const start = new Date(createdAt).getTime()
   const now = Date.now()
   const hourMs = 3600_000
   const hours = Math.min(48, Math.ceil((now - start) / hourMs))
 
+  // Seeded deterministic jitter based on option name
+  function seededJitter(optName: string, i: number): number {
+    let h = 0
+    for (let c = 0; c < optName.length; c++) h = ((h << 5) - h + optName.charCodeAt(c)) | 0
+    h = ((h << 5) - h + i) | 0
+    return (((h & 0x7fffffff) % 1000) / 1000 - 0.5) * 6
+  }
+
   for (let i = 0; i <= hours; i++) {
     const ts = new Date(start + i * hourMs).toISOString()
     for (const opt of options) {
-      const jitter = (Math.random() - 0.5) * 6
+      const jitter = seededJitter(opt.name, i)
       const progress = i / Math.max(hours, 1)
       trends.push({
         poll_id: '',
@@ -74,7 +111,7 @@ function timeAgoFromDate(dateStr: string | null): string {
   return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: days > 365 ? 'numeric' : undefined })
 }
 
-const VALID_CREDIBILITIES = new Set(['HIGH CREDIBILITY', 'OPINION', 'BREAKING'])
+const VALID_CREDIBILITIES = new Set(['HIGH CREDIBILITY', 'MODERATE CREDIBILITY', 'OPINION', 'BREAKING'])
 
 export default async function PollPage({ params }: PollPageProps): Promise<React.ReactElement> {
   const { id } = await params
@@ -90,7 +127,7 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     trends = seedTrends
   } else {
     const dbTrends = await getTrends(id)
-    trends = dbTrends.length > 2 ? dbTrends : generateSyntheticTrends(options, poll.created_at)
+    trends = dbTrends.length > 2 ? dbTrends : generateDeterministicTrends(options, poll.created_at)
   }
 
   const related = await getRelatedPolls(id, 3)
@@ -170,12 +207,14 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
       .map((v) => ({
         name: v.author_name,
         handle: v.author_handle,
-        avatar: v.author_avatar ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(v.author_name)}&background=111111&color=fff`,
+        avatar: v.author_avatar ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(v.author_name)}&background=111111&color=fff&size=64`,
         quote: v.content,
-        platform: v.platform as 'x' | 'reddit' | 'linkedin' | 'forum',
+        platform: v.platform.toLowerCase() as SeedVoice['platform'],
         side: v.stance.toLowerCase() === firstOption ? 'for' as const : 'against' as const,
         stance: v.stance,
         url: v.external_url ?? undefined,
+        engagement: v.engagement,
+        postedAt: v.posted_at ?? undefined,
       }))
   } else {
     voices = getSeedVoices(id)

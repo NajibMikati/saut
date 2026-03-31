@@ -29,10 +29,11 @@ export function timeAgo(dateStr: string): string {
 
 async function resolveWorkspaceId(): Promise<string | null> {
   try {
-    const { userId } = await auth()
+    const { userId, orgId } = await auth()
     if (!userId) return null
     const supabase = createServiceClient()
 
+    // 1. Direct ownership
     const { data: ws } = await supabase
       .from('workspaces')
       .select('id')
@@ -40,6 +41,7 @@ async function resolveWorkspaceId(): Promise<string | null> {
       .single()
     if (ws) return ws.id
 
+    // 2. Workspace membership
     const { data: member } = await supabase
       .from('workspace_members')
       .select('workspace_id')
@@ -47,13 +49,25 @@ async function resolveWorkspaceId(): Promise<string | null> {
       .single()
     if (member) return member.workspace_id
 
-    const { data: fallback } = await supabase
+    // 3. Clerk org match
+    if (orgId) {
+      const { data: orgWs } = await supabase
+        .from('workspaces')
+        .select('id')
+        .eq('clerk_org_id', orgId)
+        .single()
+      if (orgWs) return orgWs.id
+    }
+
+    // 4. Single-tenant fallback: if exactly one workspace exists, use it
+    //    (safe for single-org deployments; multi-tenant would have >1)
+    const { data: all } = await supabase
       .from('workspaces')
       .select('id')
-      .eq('tier', 'enterprise')
-      .limit(1)
-      .single()
-    return fallback?.id ?? null
+      .limit(2)
+    if (all && all.length === 1) return all[0]!.id
+
+    return null
   } catch {
     return null
   }
@@ -257,7 +271,7 @@ export async function getPollDetail(pollId: string) {
   const [{ data: poll }, { data: options }, { data: voices }, { data: trends }, { data: sources }] = await Promise.all([
     supabase.from('polls').select('*').eq('id', pollId).single(),
     supabase.from('poll_options').select('*').eq('poll_id', pollId).order('percentage', { ascending: false }),
-    supabase.from('poll_voices').select('id, platform, author_handle, author_name, content, stance, engagement, external_url, posted_at').eq('poll_id', pollId).order('posted_at', { ascending: false }).limit(50),
+    supabase.from('poll_voices').select('id, platform, author_handle, author_name, content, stance, engagement, external_url, posted_at').eq('poll_id', pollId).order('posted_at', { ascending: false }).limit(500),
     supabase.from('poll_trends').select('option_name, percentage, snapshot_at').eq('poll_id', pollId).order('snapshot_at', { ascending: true }),
     supabase.from('poll_sources').select('*').eq('poll_id', pollId).order('published_at', { ascending: false }).limit(10),
   ])
@@ -295,7 +309,7 @@ export async function getMonitorDetail(monitorId: string) {
   if (pollIds.length > 0) {
     const [{ data: allOpts }, { data: voiceRows }, { data: pollMeta }] = await Promise.all([
       supabase.from('poll_options').select('poll_id, name, percentage, post_count, delta_24h, sentiment_score').in('poll_id', pollIds),
-      supabase.from('poll_voices').select('id, poll_id, platform, author_name, author_handle, content, stance, engagement, external_url, posted_at').in('poll_id', pollIds).order('posted_at', { ascending: false }).limit(50),
+      supabase.from('poll_voices').select('id, poll_id, platform, author_name, author_handle, content, stance, engagement, external_url, posted_at').in('poll_id', pollIds).order('posted_at', { ascending: false }).limit(500),
       supabase.from('polls').select('id, topic, category').in('id', pollIds),
     ])
 

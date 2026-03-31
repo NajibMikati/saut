@@ -1,67 +1,88 @@
 import { createServiceClient } from '@/lib/supabase/server'
-import type { ClassifiedVoice } from './types'
+import type { ScrapedPost, Classification } from './types'
 
-const BATCH_SIZE = 50
+function wordOverlap(a: string, b: string): number {
+  const wordsA = new Set(a.toLowerCase().split(/\s+/).filter(w => w.length > 3))
+  const wordsB = new Set(b.toLowerCase().split(/\s+/).filter(w => w.length > 3))
+  if (wordsA.size === 0 || wordsB.size === 0) return 0
+  let shared = 0
+  for (const w of wordsA) if (wordsB.has(w)) shared++
+  return shared / Math.min(wordsA.size, wordsB.size)
+}
 
-export async function ingestVoices(voices: ClassifiedVoice[]) {
+export async function ingestVoices(
+  posts: ScrapedPost[],
+  classifications: Map<string, Classification>,
+) {
   const supabase = createServiceClient()
   let inserted = 0
   let skipped = 0
+  let dedupSkipped = 0
 
-  // First, fetch all existing external_ids in one query to avoid N+1
-  const externalIds = voices.map((v) => v.post.externalId).filter(Boolean)
-  const existingIds = new Set<string>()
+  const classified = posts.filter((p) => classifications.has(p.externalId))
+  const ids = classified.map((p) => p.externalId)
 
-  for (let i = 0; i < externalIds.length; i += 200) {
-    const batch = externalIds.slice(i, i + 200)
+  const existSet = new Set<string>()
+  for (let i = 0; i < ids.length; i += 200) {
+    const batch = ids.slice(i, i + 200)
+    const { data } = await supabase.from('poll_voices').select('external_id').in('external_id', batch)
+    for (const row of data ?? []) {
+      if (row.external_id) existSet.add(row.external_id)
+    }
+  }
+
+  // Load existing voice content per poll for similarity dedup
+  const pollIds = [...new Set([...classifications.values()].map(c => c.pollId))]
+  const existingContentByPoll = new Map<string, string[]>()
+  for (const pid of pollIds) {
     const { data } = await supabase
       .from('poll_voices')
-      .select('external_id')
-      .in('external_id', batch)
-
-    for (const row of data ?? []) {
-      if (row.external_id) existingIds.add(row.external_id)
-    }
+      .select('content')
+      .eq('poll_id', pid)
+      .order('posted_at', { ascending: false })
+      .limit(200)
+    existingContentByPoll.set(pid, (data ?? []).map(v => v.content))
   }
 
-  // Filter to only new voices
-  const newVoices = voices.filter((v) => {
-    if (existingIds.has(v.post.externalId)) {
-      skipped++
-      return false
-    }
-    return true
-  })
-
-  // Batch insert
-  for (let i = 0; i < newVoices.length; i += BATCH_SIZE) {
-    const batch = newVoices.slice(i, i + BATCH_SIZE)
-    const rows = batch.map((v) => ({
-      poll_id: v.pollId,
-      platform: v.post.platform,
-      author_name: v.post.authorName,
-      author_handle: v.post.authorHandle,
-      content: v.post.content,
-      stance: v.stance,
-      engagement: v.post.engagement,
-      external_id: v.post.externalId,
-      external_url: v.post.externalUrl,
-      posted_at: v.post.postedAt,
-    }))
-
-    const { error, data } = await supabase.from('poll_voices').insert(rows).select('id')
-
-    if (error) {
-      console.error(`[Ingest] Batch ${i} error:`, error.message)
-      // Fall back to individual inserts for this batch
-      for (const row of rows) {
-        const { error: e2 } = await supabase.from('poll_voices').insert(row)
-        if (e2) { skipped++ } else { inserted++ }
+  const rows = classified
+    .filter((p) => !existSet.has(p.externalId))
+    .filter((p) => {
+      const c = classifications.get(p.externalId)!
+      const existing = existingContentByPoll.get(c.pollId) ?? []
+      const tooSimilar = existing.some(e => wordOverlap(e, p.content) > 0.6)
+      if (tooSimilar) { dedupSkipped++; return false }
+      existing.push(p.content)
+      return true
+    })
+    .map((p) => {
+      const c = classifications.get(p.externalId)!
+      return {
+        poll_id: c.pollId,
+        platform: p.platform,
+        author_name: p.authorName,
+        author_handle: p.authorHandle,
+        author_avatar: p.authorAvatar ?? null,
+        content: p.content,
+        stance: c.stance,
+        engagement: p.engagement,
+        external_id: p.externalId,
+        external_url: p.externalUrl,
+        posted_at: p.postedAt,
       }
+    })
+
+  skipped = classified.length - rows.length - dedupSkipped
+
+  for (let i = 0; i < rows.length; i += 50) {
+    const batch = rows.slice(i, i + 50)
+    const { error } = await supabase.from('poll_voices').insert(batch)
+    if (error) {
+      console.error('[Ingest]', error.message)
     } else {
-      inserted += data?.length ?? rows.length
+      inserted += batch.length
     }
   }
 
-  return { inserted, skipped }
+  if (dedupSkipped > 0) console.log(`[Ingest] Content dedup: ${dedupSkipped} similar voices skipped`)
+  return { inserted, skipped: skipped + dedupSkipped }
 }

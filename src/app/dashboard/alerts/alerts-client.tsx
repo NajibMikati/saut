@@ -69,9 +69,10 @@ export function AlertsClient({ events, rules, monitorNames }: { events: Dashboar
                 <div className="space-y-1.5"><Label className="text-[13px]">Trigger Type</Label><Select defaultValue="velocity_spike"><SelectTrigger className="rounded-[10px] text-[13px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="velocity_spike">Velocity Spike</SelectItem><SelectItem value="sentiment_flip">Sentiment Flip</SelectItem><SelectItem value="polarization_shift">Polarization Shift</SelectItem></SelectContent></Select></div>
                 <div className="space-y-1.5"><Label className="text-[13px]">Monitor</Label><Select><SelectTrigger className="rounded-[10px] text-[13px]"><SelectValue placeholder="Select" /></SelectTrigger><SelectContent>{monitorNames.map((m) => <SelectItem key={m} value={m}>{m}</SelectItem>)}</SelectContent></Select></div>
                 <div className="space-y-1.5"><Label className="text-[13px]">Threshold</Label><Input type="number" placeholder="e.g. 200" className="rounded-[10px] text-[13px]" /></div>
-                <div className="flex justify-end gap-2 pt-2">
+                <div className="flex justify-end items-center gap-2 pt-2 flex-wrap">
                   <Button type="button" variant="ghost" onClick={() => setDialogOpen(false)} className="rounded-[10px] text-[13px]">Cancel</Button>
-                  <Button type="submit" className="rounded-[10px] text-[13px] bg-gray-900 hover:bg-gray-800">Create</Button>
+                  <Button type="submit" disabled className="rounded-[10px] text-[13px] bg-gray-900 hover:bg-gray-800 opacity-50 cursor-not-allowed">Create</Button>
+                  <span className="ml-2 text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Coming soon</span>
                 </div>
               </form>
             </DialogContent>

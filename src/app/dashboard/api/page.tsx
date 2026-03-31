@@ -45,7 +45,13 @@ export default function ApiKeysPage() {
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
         <div className="rounded-[12px] border border-gray-100 p-4 space-y-4">
-          <div><span className="text-[13px] font-semibold text-gray-900">Your API Keys</span><p className="text-[11px] text-gray-400">Active keys for SAUT API.</p></div>
+          <div>
+            <div className="flex items-center flex-wrap gap-x-0">
+              <span className="text-[13px] font-semibold text-gray-900">Your API Keys</span>
+              <span className="ml-2 text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Coming soon</span>
+            </div>
+            <p className="text-[11px] text-gray-400 mt-1">Preview — demo content only. Production API keys will appear here when the feature launches.</p>
+          </div>
           <div className="rounded-[10px] border border-gray-200 p-3 space-y-3">
             <div className="flex items-center gap-2">
               <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-600">Live</span>

@@ -1,6 +1,7 @@
 'use client'
 
 import { useState } from 'react'
+import { useRouter } from 'next/navigation'
 import {
   SentimentBar,
   Sparkline,
@@ -15,6 +16,7 @@ import {
   type VoiceDetail,
 } from '@/components/dashboard/ui'
 import type { DashboardPoll, DashboardVoice, DashboardAlert } from '@/lib/dashboard/queries'
+import { isRTL } from '@/lib/utils'
 
 function timeAgo(dateStr: string): string {
   const diff = Date.now() - new Date(dateStr).getTime()
@@ -40,11 +42,14 @@ interface Props {
 }
 
 export function OverviewClient({ stats, polls, sparkMap, voices, alerts }: Props) {
+  const router = useRouter()
   const [timeRange, setTimeRange] = useState('24h')
   const [voiceSheet, setVoiceSheet] = useState<VoiceDetail | null>(null)
 
   const topMovers = polls.slice(0, 6)
   const activeAlerts = alerts.filter((a) => a.status === 'active')
+  const arabicCount = voices.filter((v) => isRTL(v.text)).length
+  const englishCount = voices.length - arabicCount
 
   function openVoice(v: DashboardVoice) {
     setVoiceSheet({
@@ -95,13 +100,14 @@ export function OverviewClient({ stats, polls, sparkMap, voices, alerts }: Props
           { label: 'Monitors', value: stats.monitors },
           { label: 'Polls', value: stats.polls },
           { label: 'Voices', value: stats.voices.toLocaleString() },
+          { label: 'Arabic', value: arabicCount },
+          { label: 'English', value: englishCount },
           { label: 'Avg Sentiment', value: stats.avgSentiment },
-          { label: 'Alerts', value: stats.activeAlerts },
         ]}
       />
 
       <div className="flex flex-1 min-h-0">
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <div className="flex-1 min-w-0 overflow-y-auto px-6 py-4 space-y-5">
           {activeAlerts.length > 0 && (
             <div>
               <SectionHeader label="Active Alerts" />
@@ -131,21 +137,23 @@ export function OverviewClient({ stats, polls, sparkMap, voices, alerts }: Props
           <div>
             <SectionHeader label="Top Movers — 24h" />
             <div className="rounded-[12px] border border-gray-100 overflow-hidden">
-              <table className="w-full">
+              <table className="w-full table-fixed">
                 <thead>
                   <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
                     <th className="py-2 px-4 text-left">Poll</th>
-                    <th className="py-2 px-2 text-left w-16">Cat</th>
-                    <th className="py-2 px-2 w-[110px]">Sentiment</th>
-                    <th className="py-2 px-2 text-center w-14">Δ 24h</th>
-                    <th className="py-2 px-2 w-[60px]" />
+                    <th className="py-2 px-2 text-left w-[60px]">Cat</th>
+                    <th className="py-2 px-2 text-center w-[50px]">Voices</th>
+                    <th className="py-2 px-2 w-[100px]">Sentiment</th>
+                    <th className="py-2 px-2 text-center w-[50px]">Δ 24h</th>
+                    <th className="py-2 px-2 w-[56px]" />
                   </tr>
                 </thead>
                 <tbody>
                   {topMovers.map((poll) => (
-                    <tr key={poll.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
-                      <td className="py-2.5 px-4 text-[13px] text-gray-900 font-medium max-w-[280px] truncate">{poll.question}</td>
+                    <tr key={poll.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors cursor-pointer" onClick={() => router.push(`/dashboard/polls/${poll.id}`)}>
+                      <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 font-medium truncate">{poll.question}</div></td>
                       <td className="py-2.5 px-2"><CategoryPill cat={poll.category} /></td>
+                      <td className="py-2.5 px-2 text-center text-[12px] font-semibold text-gray-700 tabular-nums">{poll.voices}</td>
                       <td className="py-2.5 px-2"><SentimentBar value={poll.sentiment} /></td>
                       <td className="py-2.5 px-2 text-center"><DeltaBadge value={poll.delta24h} /></td>
                       <td className="py-2.5 px-2"><Sparkline data={sparkMap[poll.id] ?? []} /></td>
@@ -157,11 +165,25 @@ export function OverviewClient({ stats, polls, sparkMap, voices, alerts }: Props
           </div>
         </div>
 
-        <div className="w-[360px] flex-shrink-0 border-l border-gray-100 flex flex-col">
+        <div className="w-[340px] flex-shrink-0 border-l border-gray-100 flex flex-col">
           <div className="sticky top-0 px-5 py-3 bg-white/80 backdrop-blur-sm border-b border-gray-100 z-10">
-            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">
-              Recent Voices ({voices.length})
-            </span>
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">
+                Voice Feed ({voices.length})
+              </span>
+              <div className="flex items-center gap-1.5">
+                {arabicCount > 0 && (
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-500 border border-blue-100">
+                    عربي {arabicCount}
+                  </span>
+                )}
+                {englishCount > 0 && (
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-100">
+                    EN {englishCount}
+                  </span>
+                )}
+              </div>
+            </div>
           </div>
           <div className="flex-1 overflow-y-auto px-5">
             {voices.length === 0 ? (

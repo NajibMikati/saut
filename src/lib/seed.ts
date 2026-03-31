@@ -215,7 +215,7 @@ export const SEED_TRENDS: Record<string, PollTrend[]> = Object.fromEntries(
   })
 )
 
-export type SourceCredibility = 'HIGH CREDIBILITY' | 'OPINION' | 'BREAKING'
+export type SourceCredibility = 'HIGH CREDIBILITY' | 'MODERATE CREDIBILITY' | 'OPINION' | 'BREAKING'
 
 export interface SeedSource {
   name: string
@@ -232,10 +232,12 @@ export interface SeedVoice {
   handle: string
   avatar: string
   quote: string
-  platform: 'x' | 'reddit' | 'linkedin' | 'forum' | 'bluesky' | 'tiktok'
+  platform: 'x' | 'reddit' | 'linkedin' | 'forum' | 'bluesky' | 'tiktok' | 'hackernews' | 'news' | 'telegram'
   side: 'for' | 'against'
   stance?: string
   url?: string
+  engagement?: number
+  postedAt?: string
 }
 
 export const SEED_SOURCES: Record<string, SeedSource[]> = {

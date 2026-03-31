@@ -11,7 +11,7 @@ export default async function OverviewPage() {
   try {
     ;[polls, voices, monitors, alerts] = await Promise.all([
       getPolls(),
-      getVoices(25),
+      getVoices(200),
       getMonitors(),
       getAlertEvents(),
     ])

@@ -10,6 +10,7 @@ import { searchReddit } from '@/lib/reddit-api'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
 import { searchNewsData, searchWorldNews, searchUnsplashImage, searchPexelsImage, extractCountries, findRelatedMarkets } from '@/lib/apis'
 import { checkDuplicate } from '@/lib/dedup'
+import { isMediaOrBot, isOpinionContent } from '@/lib/pipeline/filters/account-filter'
 
 const VALID_CATEGORIES: PollCategory[] = [
   'Politics', 'Sports', 'Tech', 'Culture', 'Economics', 'Climate', 'Companies', 'Trending',
@@ -172,7 +173,11 @@ function deriveRegionFromCountries(countries: { name: string; cca2: string }[]):
   return 'Global'
 }
 
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+let _openai: OpenAI | null = null
+function getOpenAI() {
+  if (!_openai) _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  return _openai
+}
 
 interface AiPollData {
   question: string
@@ -251,7 +256,7 @@ ${articleList}
 Respond ONLY with valid JSON, no markdown:
 {"question": "...", "options": ["...", "...", "..."], "category": "...", "summary": "..."}`
 
-  const response = await openai.chat.completions.create({
+  const response = await getOpenAI().chat.completions.create({
     model: 'gpt-4o-mini',
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.9,
@@ -300,7 +305,7 @@ IMPORTANT: Use EXACT option text from above — not paraphrases or generic label
 Respond ONLY with a valid JSON array (one object per article, same order), no markdown:
 [{"relevant": true, "stance": "exact option text or Neutral", "credibility": "..."}, ...]`
 
-  const response = await openai.chat.completions.create({
+  const response = await getOpenAI().chat.completions.create({
     model: 'gpt-4o-mini',
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.3,
@@ -359,7 +364,7 @@ Be GENEROUS with relevance. A post discussing the topic counts even if the opini
 Respond ONLY with valid JSON array:
 [{"option": "exact option text", "relevant": true/false}, ...]`
 
-  const response = await openai.chat.completions.create({
+  const response = await getOpenAI().chat.completions.create({
     model: 'gpt-4o-mini',
     messages: [{ role: 'user', content: prompt }],
     temperature: 0.2,
@@ -646,25 +651,11 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       sentiment_score: 50,
     }))
 
-    const CATEGORY_FALLBACKS: Record<string, string> = {
-      Politics: 'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=1200&h=600&fit=crop&q=80',
-      Sports: 'https://images.unsplash.com/photo-1461896836934-bd45ba8c10c7?w=1200&h=600&fit=crop&q=80',
-      Tech: 'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=600&fit=crop&q=80',
-      Culture: 'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=1200&h=600&fit=crop&q=80',
-      Economics: 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1200&h=600&fit=crop&q=80',
-      Climate: 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&h=600&fit=crop&q=80',
-      Companies: 'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1200&h=600&fit=crop&q=80',
-      Trending: 'https://images.unsplash.com/photo-1504711434969-e33886168d5c?w=1200&h=600&fit=crop&q=80',
-    }
-
     const earliestArticle = articles
       .filter((a) => a.published_at)
       .sort((a, b) => new Date(a.published_at!).getTime() - new Date(b.published_at!).getTime())[0]
 
     const createdAt = earliestArticle?.published_at ?? now
-
-    // Insert poll EARLY with fallback image so concurrent requests see it in DB immediately
-    const fallbackImage = CATEGORY_FALLBACKS[category] ?? CATEGORY_FALLBACKS.Trending!
 
     const poll: Poll = {
       id: pollId,
@@ -686,7 +677,6 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       pollOptions,
       fields.source_headline ?? articles[0]?.headline ?? question,
       fields.source_url ?? articles[0]?.url,
-      fallbackImage,
     )
 
     // Use search_keywords from request if provided (from trending-check GPT), otherwise extract from question
@@ -971,6 +961,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         const text = clip(p.snippet || p.title || '')
         const handle = p.author ? p.author.replace(/^@+/, '') : 'unknown'
         if (isGarbageVoice(text, handle)) continue
+        if (isMediaOrBot(handle, p.author || '')) continue
+        if (!isOpinionContent(text)) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -991,6 +983,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
         if (isGarbageVoice(text, p.author)) continue
+        if (isMediaOrBot(p.author || '', p.author || '')) continue
+        if (!isOpinionContent(text)) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -1011,6 +1005,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         if (isTooOld(p.date)) continue
         const text = clip(p.snippet || p.title || '')
         if (isGarbageVoice(text, p.author)) continue
+        if (isMediaOrBot(p.author || '', p.author || '')) continue
+        if (!isOpinionContent(text)) continue
         const key = text.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)
@@ -1032,6 +1028,8 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
         const raw = p.selftext && p.selftext.length > 30 ? p.selftext : p.title
         const content = clip(raw)
         if (isGarbageVoice(content, p.author)) continue
+        if (isMediaOrBot(p.author, p.author)) continue
+        if (!isOpinionContent(content)) continue
         const key = content.slice(0, 80).toLowerCase().replace(/[^a-z0-9]/g, '')
         if (seen.has(key)) continue
         seen.add(key)

@@ -41,9 +41,12 @@ export function ExportClient({ polls }: Props) {
               <Label className="text-[13px]">Format</Label>
               <Select value={format} onValueChange={setFormat}><SelectTrigger className="rounded-[10px] text-[13px]"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="csv">CSV</SelectItem><SelectItem value="json">JSON</SelectItem><SelectItem value="pdf">PDF</SelectItem></SelectContent></Select>
             </div>
-            <button className="w-full flex items-center justify-center gap-1.5 py-[8px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-colors disabled:opacity-40" disabled={selected.size === 0}>
-              <FileDown size={14} />Download {selected.size > 0 ? `${selected.size} poll${selected.size > 1 ? 's' : ''}` : ''} {selected.size > 0 && <span className="text-[10px] uppercase opacity-60">{format}</span>}
-            </button>
+            <div className="flex items-center gap-2 w-full">
+              <button type="button" className="flex-1 min-w-0 flex items-center justify-center gap-1.5 py-[8px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium transition-colors opacity-50 cursor-not-allowed" disabled>
+                <FileDown size={14} />Download {selected.size > 0 ? `${selected.size} poll${selected.size > 1 ? 's' : ''}` : ''} {selected.size > 0 && <span className="text-[10px] uppercase opacity-60">{format}</span>}
+              </button>
+              <span className="ml-2 shrink-0 text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Coming soon</span>
+            </div>
           </div>
           <div className="rounded-[12px] border border-gray-100 p-4 space-y-4">
             <div className="flex items-center gap-2"><Calendar size={14} className="text-gray-400" /><span className="text-[13px] font-semibold text-gray-900">Scheduled Reports</span></div>

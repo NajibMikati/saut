@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import {
   ResponsiveContainer,
   AreaChart,
@@ -104,6 +104,8 @@ export function TrendChart({
   accentColor,
 }: TrendChartProps): React.ReactElement {
   const [range, setRange] = useState<TimeRange>('ALL')
+  const [mounted, setMounted] = useState(false)
+  useEffect(() => setMounted(true), [])
 
   const allData = useMemo(() => {
     const snapshots = [...new Set(trends.map((t) => t.snapshot_at))].sort()
@@ -141,6 +143,10 @@ export function TrendChart({
 
   const singleOption = optionNames.length === 1
   const primaryColor = accentColor ?? POLL_COLORS[0]
+
+  if (!mounted) {
+    return <div style={{ width: '100%', height }} />
+  }
 
   return (
     <div>

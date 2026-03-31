@@ -71,7 +71,7 @@ export function AnalyticsClient({ stats, polls, voices, sparkMap, catBreakdown, 
       ]} />
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
-        <div className="grid grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
           <BreakdownCard title="By Category" data={catBreakdown} max={catMax} />
           <BreakdownCard title="By Platform" data={platformBreakdown} max={platMax} />
           <BreakdownCard title="By Stance" data={stanceBreakdown} max={stanceMax} />
@@ -81,15 +81,15 @@ export function AnalyticsClient({ stats, polls, voices, sparkMap, catBreakdown, 
           <div>
             <SectionHeader label="Polls — Ranked by Velocity" />
             <div className="rounded-[12px] border border-gray-100 overflow-hidden">
-              <table className="w-full">
+              <table className="w-full table-fixed">
                 <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
-                  <th className="py-2 px-4 text-left">Poll</th><th className="py-2 px-2 w-14">Cat</th>
-                  <th className="py-2 px-2 w-[100px]">Sentiment</th><th className="py-2 px-2 text-right w-16">Voices</th>
-                  <th className="py-2 px-2 text-center w-14">Vel</th><th className="py-2 px-2 text-center w-14">Δ</th><th className="py-2 px-2 w-[56px]" />
+                  <th className="py-2 px-4 text-left">Poll</th><th className="py-2 px-2 w-[56px]">Cat</th>
+                  <th className="py-2 px-2 w-[100px]">Sentiment</th><th className="py-2 px-2 text-right w-[56px]">Voices</th>
+                  <th className="py-2 px-2 text-center w-[56px]">Vel</th><th className="py-2 px-2 text-center w-[48px]">Δ</th><th className="py-2 px-2 w-[56px]" />
                 </tr></thead>
                 <tbody>{sortedPolls.map((p) => (
                   <tr key={p.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
-                    <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900 max-w-[280px] truncate">{p.question}</td>
+                    <td className="py-2.5 px-4"><div className="text-[13px] font-medium text-gray-900 truncate">{p.question}</div></td>
                     <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
                     <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
                     <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
@@ -104,7 +104,7 @@ export function AnalyticsClient({ stats, polls, voices, sparkMap, catBreakdown, 
         ) : (
           <div>
             <SectionHeader label={`All Voices (${voices.length})`} />
-            <div className="grid grid-cols-2 gap-2">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
               {voices.map((v) => (
                 <VoiceCard key={v.id}
                   voice={{ platform: v.platform, source: v.author, time: timeAgo(v.time), text: v.text, stance: v.stance, topic: v.pollTopic }}
@@ -128,16 +128,16 @@ export function AnalyticsClient({ stats, polls, voices, sparkMap, catBreakdown, 
 function BreakdownCard({ title, data, max }: { title: string; data: Record<string, number>; max: number }) {
   const entries = Object.entries(data).sort((a, b) => b[1] - a[1])
   return (
-    <div className="rounded-[12px] border border-gray-100 p-4">
+    <div className="rounded-[12px] border border-gray-100 p-4 min-w-0">
       <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-3">{title}</h3>
       <div className="space-y-2">
         {entries.map(([label, count], i) => (
-          <div key={label} className="flex items-center gap-2">
-            <span className="text-[11px] font-medium text-gray-600 w-20 truncate capitalize">{label}</span>
-            <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden">
+          <div key={label} className="flex items-center gap-2 min-w-0">
+            <span className="text-[11px] font-medium text-gray-600 w-20 sm:w-24 shrink-0 truncate capitalize">{label}</span>
+            <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden min-w-[40px]">
               <div className="h-full rounded-full" style={{ width: `${(count / max) * 100}%`, background: BAR_COLORS[i % BAR_COLORS.length] }} />
             </div>
-            <span className="text-[10px] font-mono text-gray-400 w-8 text-right">{count}</span>
+            <span className="text-[10px] font-mono text-gray-400 w-8 text-right shrink-0">{count}</span>
           </div>
         ))}
       </div>

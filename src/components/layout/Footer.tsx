@@ -5,23 +5,14 @@ const PRODUCT_LINKS = [
   { label: 'Trending', href: '/' },
   { label: 'Categories', href: '/' },
   { label: 'Create a Poll', href: '/create' },
-  { label: 'API', href: '/api' },
 ]
 
 const ENTERPRISE_LINKS = [
   { label: 'Overview', href: '/enterprise' },
-  { label: 'Government', href: '/enterprise/government' },
-  { label: 'Media', href: '/enterprise/media' },
-  { label: 'Pricing', href: '/enterprise/pricing' },
-  { label: 'Contact Sales', href: '/enterprise/contact' },
 ]
 
 const COMPANY_LINKS = [
   { label: 'About', href: '/about' },
-  { label: 'Blog', href: '/blog' },
-  { label: 'Careers', href: '/careers' },
-  { label: 'Privacy Policy', href: '/privacy' },
-  { label: 'Terms', href: '/terms' },
 ]
 
 export function Footer(): React.ReactElement {

@@ -34,7 +34,7 @@ export default async function PollsPage() {
     spark: seededSparkline(p.id, p.sentiment, 12),
   }))
 
-  const monitorNames = monitors.map((m) => m.title)
+  const monitorList = monitors.map((m) => ({ id: m.id, title: m.title }))
 
-  return <PollsClient polls={mapped} monitorNames={monitorNames} />
+  return <PollsClient polls={mapped} monitors={monitorList} />
 }

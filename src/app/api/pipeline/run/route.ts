@@ -1,6 +1,6 @@
-import { runPipeline } from '@/lib/pipeline/run-pipeline'
+import { runPipelineForWorkspace } from '@/lib/pipeline/engine'
 
-export const maxDuration = 300
+export const maxDuration = 120
 
 export async function POST(req: Request) {
   const authHeader = req.headers.get('authorization')
@@ -9,7 +9,10 @@ export async function POST(req: Request) {
   }
 
   try {
-    const result = await runPipeline()
+    const body = await req.json().catch(() => ({}))
+    const workspaceId = body.workspaceId || process.env.DEFAULT_WORKSPACE_ID
+    if (!workspaceId) return Response.json({ error: 'No workspaceId' }, { status: 400 })
+    const result = await runPipelineForWorkspace(workspaceId)
     return Response.json(result)
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)

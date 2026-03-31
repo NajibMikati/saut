@@ -6,7 +6,11 @@ import { getAllQuestions } from '@/lib/poll-store'
 import OpenAI from 'openai'
 
 const MIN_SOCIAL_POSTS = 3
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+let _openai: OpenAI | null = null
+function getOpenAI() {
+  if (!_openai) _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+  return _openai
+}
 
 interface RegionConfig {
   label: string
@@ -225,7 +229,7 @@ Respond with ONLY a JSON array of strings, no markdown:
 ["topic 1", "topic 2", "topic 3"]`
 
   try {
-    const response = await openai.chat.completions.create({
+    const response = await getOpenAI().chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.6,
@@ -373,7 +377,7 @@ Respond ONLY with a JSON array, no markdown:
 [{"topic": "...", "search_keywords": "...", "region": "North America", "category": "Economics"}, ...]`
 
   try {
-    const response = await openai.chat.completions.create({
+    const response = await getOpenAI().chat.completions.create({
       model: 'gpt-4o-mini',
       messages: [{ role: 'user', content: prompt }],
       temperature: 0.7,

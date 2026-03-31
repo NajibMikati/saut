@@ -5,10 +5,11 @@ import Link from 'next/link'
 import { motion, AnimatePresence } from 'framer-motion'
 import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
-import { formatNumber, formatDelta, deltaColor, cn, timeAgo } from '@/lib/utils'
+import { formatNumber, formatDelta, deltaColor, cn, timeAgo, isRTL } from '@/lib/utils'
 import { POLL_COLORS } from '@/lib/constants'
 import { TrendChart } from '@/components/TrendChart'
 import { AudioSentiment } from '@/components/AudioSentiment'
+import { getTopicIcon, TopicIconBox } from '@/components/TopicIcon'
 
 interface CountryFlag {
   name: string
@@ -83,13 +84,15 @@ export function PollDetailClient({
   const [commentText, setCommentText] = useState('')
   const [isCommenting, setIsCommenting] = useState(false)
   const [showCommentBox, setShowCommentBox] = useState(false)
+  const [voteError, setVoteError] = useState<string | null>(null)
+  const [commentError, setCommentError] = useState<string | null>(null)
 
   const { options } = result
   const optionNames = options.map((o) => o.name)
   const leading = options[0]
   const totalAnalysisPosts = result.total_posts
 
-  const timeSince = useMemo(() => timeAgo(poll.created_at), [poll.created_at])
+  const timeSince = useMemo(() => timeAgo(poll.updated_at || poll.created_at), [poll.updated_at, poll.created_at])
   const hasRealVoices = voices.some((v) => v.url)
 
   useEffect(() => {
@@ -106,6 +109,7 @@ export function PollDetailClient({
       return
     }
     setIsVoting(true)
+    setVoteError(null)
     try {
       const res = await fetch('/api/polls/vote', {
         method: 'POST',
@@ -118,9 +122,11 @@ export function PollDetailClient({
         setVoteCounts(data.counts)
         setVoteTotal(data.total)
         setShowCommentBox(true)
+      } else {
+        setVoteError(data.error || 'Failed to submit vote. Please try again.')
       }
     } catch {
-      // fail silently
+      setVoteError('Network error. Please check your connection.')
     } finally {
       setIsVoting(false)
     }
@@ -148,9 +154,12 @@ export function PollDetailClient({
         }, ...prev])
         setCommentText('')
         setShowCommentBox(false)
+        setCommentError(null)
+      } else {
+        setCommentError(data.error || 'Failed to post comment.')
       }
     } catch {
-      // fail silently
+      setCommentError('Network error. Please try again.')
     } finally {
       setIsCommenting(false)
     }
@@ -200,11 +209,9 @@ export function PollDetailClient({
       <div className="mx-auto max-w-[1080px] px-4 sm:px-6">
         {/* Header */}
         <div className="pt-6 sm:pt-8 pb-2 flex items-start gap-4">
-          {poll.image_url && (
-            <div className="hidden sm:block shrink-0 w-[72px] h-[72px] rounded-xl overflow-hidden border border-border">
-              <img src={poll.image_url} alt="" className="w-full h-full object-cover" />
-            </div>
-          )}
+          <div className="hidden sm:block shrink-0">
+            <TopicIconBox icon={getTopicIcon(poll.topic, poll.category)} category={poll.category} size={72} />
+          </div>
           <h1 className="text-[24px] sm:text-[32px] font-bold leading-tight tracking-tight text-text max-w-[720px]">
             {poll.topic}
           </h1>
@@ -226,53 +233,58 @@ export function PollDetailClient({
           {/* Main */}
           <div className="flex-1 min-w-0">
             {/* Chart — THE hero */}
-            <div className="pb-4">
+            <div className="pb-4" style={{ width: '100%', minHeight: 400 }}>
               <TrendChart trends={trends} optionNames={optionNames} height={380} accentColor={OPT_COLORS[0]} />
             </div>
 
             {/* Volume / meta strip */}
-            <div className="flex items-center gap-4 pb-6 border-b border-border flex-wrap">
-              <span className="text-[13px] text-text-tertiary tabular-nums">{formatNumber(totalAnalysisPosts)} vol</span>
-              {sources.length > 0 && (
-                <span className="text-[13px] text-text-tertiary tabular-nums">{sources.length} sources</span>
-              )}
-              {voices.length > 0 && (
-                <span className="text-[13px] text-text-tertiary tabular-nums">{voices.length} voices</span>
-              )}
-              <span className="text-[13px] text-text-tertiary">Active {timeSince}</span>
+            <div className="flex items-center gap-1.5 pb-6 border-b border-border flex-wrap">
+              {[
+                { label: `${formatNumber(totalAnalysisPosts)} vol`, show: true },
+                { label: `${sources.length} sources`, show: sources.length > 0 },
+                { label: `${voices.length} voices`, show: voices.length > 0 },
+                { label: `Active ${timeSince}`, show: true },
+              ].filter(m => m.show).map((m, i) => (
+                <span key={m.label} className="flex items-center gap-1.5">
+                  {i > 0 && <span className="text-text-tertiary/30 text-[10px]">&middot;</span>}
+                  <span className="text-[12px] text-text-tertiary tabular-nums">{m.label}</span>
+                </span>
+              ))}
             </div>
 
             {/* Options */}
             <div className="py-6 border-b border-border">
-              <h2 className="text-[13px] font-semibold text-text-tertiary mb-4">Outcome</h2>
-              <div className="space-y-3">
+              <h2 className="text-[13px] font-semibold text-text-tertiary uppercase tracking-wider mb-4">Outcome</h2>
+              <div className="space-y-2.5">
                 {options.map((opt, i) => {
                   const color = OPT_COLORS[i % OPT_COLORS.length]!
                   const isLeading = i === 0
                   return (
-                    <div key={opt.name} className="flex items-center gap-4">
-                      <div className="flex items-center gap-2 min-w-[140px] sm:min-w-[180px]">
-                        <div className="h-3 w-3 rounded-sm" style={{ backgroundColor: color }} />
-                        <span className={cn('text-[15px] tabular-nums', isLeading ? 'font-bold text-text' : 'font-medium text-text-secondary')}>
-                          {opt.name}
-                        </span>
+                    <div key={opt.name}>
+                      <div className="flex items-center justify-between mb-1.5">
+                        <div className="flex items-center gap-2">
+                          <div className="h-2.5 w-2.5 rounded-sm" style={{ backgroundColor: color }} />
+                          <span className={cn('text-[14px]', isLeading ? 'font-bold text-text' : 'font-medium text-text-secondary')}>
+                            {opt.name}
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2 tabular-nums shrink-0">
+                          <span className={cn('text-[15px]', isLeading ? 'font-bold text-text' : 'font-medium text-text-secondary')}>
+                            {opt.percentage}%
+                          </span>
+                          <span className={cn('text-[11px] font-medium', deltaColor(opt.delta_24h))}>
+                            {formatDelta(opt.delta_24h)}
+                          </span>
+                        </div>
                       </div>
-                      <div className="flex-1 h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--color-border)' }}>
+                      <div className="h-2 rounded-full overflow-hidden" style={{ backgroundColor: 'var(--color-border)' }}>
                         <motion.div
                           className="h-full rounded-full"
                           style={{ backgroundColor: color }}
                           initial={{ width: 0 }}
                           animate={{ width: `${opt.percentage}%` }}
-                          transition={{ duration: 0.8, ease: 'easeOut', delay: i * 0.06 }}
+                          transition={{ duration: 0.8, ease: 'easeOut', delay: i * 0.08 }}
                         />
-                      </div>
-                      <div className="flex items-center gap-2 tabular-nums shrink-0">
-                        <span className={cn('text-[15px]', isLeading ? 'font-bold text-text' : 'font-medium text-text-secondary')}>
-                          {opt.percentage}%
-                        </span>
-                        <span className={cn('text-[11px] font-medium', deltaColor(opt.delta_24h))}>
-                          {formatDelta(opt.delta_24h)}
-                        </span>
                       </div>
                     </div>
                   )
@@ -293,47 +305,43 @@ export function PollDetailClient({
             {/* Sources */}
             {sources.length > 0 && (
               <div className="py-6 border-b border-border">
-                <div className="flex items-center justify-between mb-4">
-                  <h2 className="text-[13px] font-semibold text-text-tertiary">
-                    Sources <span className="text-text-tertiary/60 ml-1">{sources.length}</span>
+                <div className="flex items-center justify-between mb-5">
+                  <h2 className="text-[13px] font-semibold text-text-tertiary uppercase tracking-wider">
+                    Sources <span className="text-text-tertiary/50 ml-1 normal-case tracking-normal">{sources.length}</span>
                   </h2>
                 </div>
-                <div className="space-y-0">
-                  {visibleSources.map((src, idx) => {
-                    const stanceLabel = src.stance && src.stance !== 'Neutral' ? src.stance : null
-                    const stanceIdx = stanceLabel ? optionNames.findIndex((o) => o.toLowerCase() === stanceLabel.toLowerCase()) : -1
-                    const stanceColor = stanceIdx >= 0 ? OPT_COLORS[stanceIdx % OPT_COLORS.length] : undefined
-                    return (
-                      <div key={`${src.headline}-${idx}`} className="flex items-start gap-3 py-2.5" style={{ borderBottom: idx < visibleSources.length - 1 ? '1px solid var(--color-border)' : 'none' }}>
-                        <img src={src.favicon} alt="" className="h-4 w-4 rounded-sm mt-0.5 shrink-0" />
-                        <div className="min-w-0 flex-1">
-                          {src.url ? (
-                            <a href={src.url} target="_blank" rel="noopener noreferrer" className="text-[13px] font-medium hover:underline line-clamp-1 text-text">{src.headline}</a>
-                          ) : (
-                            <p className="text-[13px] font-medium line-clamp-1 text-text">{src.headline}</p>
-                          )}
-                          <div className="flex items-center gap-2 mt-0.5">
-                            <span className="text-[11px] text-text-tertiary">{src.name}</span>
-                            <span className="text-[11px] text-separator">&middot;</span>
-                            <span className="text-[11px] text-text-tertiary">{src.timeAgo}</span>
-                            {stanceLabel && (
-                              <>
-                                <span className="text-[11px] text-separator">&middot;</span>
-                                <span className="text-[10px] font-semibold" style={{ color: stanceColor ?? 'var(--color-muted)' }}>
-                                  {stanceLabel}
-                                </span>
-                              </>
-                            )}
-                          </div>
+                <div className="space-y-0 divide-y divide-border">
+                  {visibleSources.map((src, idx) => (
+                    <a
+                      key={`${src.headline}-${idx}`}
+                      href={src.url || '#'}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="group flex items-center gap-4 py-3.5 first:pt-0 hover:opacity-80 transition-opacity"
+                    >
+                      <div className="h-9 w-9 rounded-lg border border-border bg-card flex items-center justify-center shrink-0 overflow-hidden">
+                        <img src={src.favicon} alt="" className="h-5 w-5" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
+                      </div>
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[14px] font-medium leading-snug text-text line-clamp-1 group-hover:text-accent transition-colors">
+                          {src.headline}
+                        </p>
+                        <div className="flex items-center gap-1.5 mt-0.5">
+                          <span className="text-[12px] font-medium text-text-tertiary">{src.name}</span>
+                          <span className="text-[10px] text-text-tertiary/40">&middot;</span>
+                          <span className="text-[12px] text-text-tertiary">{src.timeAgo}</span>
                         </div>
                       </div>
-                    )
-                  })}
+                      <svg className="h-4 w-4 text-text-tertiary/30 group-hover:text-accent transition-colors shrink-0" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={1.5}>
+                        <path strokeLinecap="round" strokeLinejoin="round" d="M4.5 19.5l15-15m0 0H8.25m11.25 0v11.25" />
+                      </svg>
+                    </a>
+                  ))}
                 </div>
                 {sources.length > 5 && (
                   <button
                     onClick={() => setShowAllSources(!showAllSources)}
-                    className="mt-3 text-[12px] font-medium text-accent hover:underline"
+                    className="mt-4 text-[12px] font-medium text-accent hover:underline"
                   >
                     {showAllSources ? 'Show less' : `Show all ${sources.length} sources`}
                   </button>
@@ -346,83 +354,137 @@ export function PollDetailClient({
               const platCounts: Record<string, number> = {}
               for (const v of voices) platCounts[v.platform] = (platCounts[v.platform] ?? 0) + 1
 
-              const PLATFORM_META: Record<string, { label: string; color: string; icon: string }> = {
-                x: { label: 'X (Twitter)', color: '#000000', icon: '𝕏' },
-                reddit: { label: 'Reddit', color: '#FF4500', icon: 'r/' },
-                linkedin: { label: 'LinkedIn', color: '#0A66C2', icon: 'in' },
-                forum: { label: 'Forums', color: '#6B7280', icon: '💬' },
+              const PLATFORM_META: Record<string, { label: string; color: string; icon: string; bg: string }> = {
+                x: { label: 'X', color: '#000000', icon: '𝕏', bg: '#E7E7E7' },
+                reddit: { label: 'Reddit', color: '#FFFFFF', icon: 'r/', bg: '#FF4500' },
+                hackernews: { label: 'HN', color: '#FFFFFF', icon: 'Y', bg: '#FF6600' },
+                news: { label: 'News', color: '#FFFFFF', icon: 'N', bg: '#4A90D9' },
+                telegram: { label: 'TG', color: '#FFFFFF', icon: 'T', bg: '#0088CC' },
+                linkedin: { label: 'LI', color: '#FFFFFF', icon: 'in', bg: '#0A66C2' },
+                forum: { label: 'Forum', color: '#FFFFFF', icon: 'F', bg: '#6B7280' },
+              }
+
+              const stanceStyles: Record<string, { color: string; bg: string }> = {
+                Supportive: { color: '#10B981', bg: 'rgba(16,185,129,0.08)' },
+                Critical: { color: '#EF4444', bg: 'rgba(239,68,68,0.08)' },
+                Neutral: { color: '#6B7280', bg: 'rgba(107,114,128,0.08)' },
+                Divided: { color: '#F59E0B', bg: 'rgba(245,158,11,0.08)' },
+              }
+
+              function voiceTimeAgo(dateStr?: string): string {
+                if (!dateStr) return ''
+                const diff = Date.now() - new Date(dateStr).getTime()
+                const mins = Math.floor(diff / 60_000)
+                if (mins < 60) return `${Math.max(1, mins)}m`
+                const hrs = Math.floor(mins / 60)
+                if (hrs < 24) return `${hrs}h`
+                const days = Math.floor(hrs / 24)
+                if (days < 30) return `${days}d`
+                return `${Math.floor(days / 30)}mo`
+              }
+
+              function formatEng(n?: number): string {
+                if (!n || n === 0) return ''
+                if (n >= 1000) return `${(n / 1000).toFixed(1)}k`
+                return String(n)
               }
 
               return (
                 <div className="py-6 border-b border-border">
                   <div className="flex items-center justify-between mb-5">
-                    <h2 className="text-[13px] font-semibold text-text-tertiary">
-                      Public Discourse <span className="text-text-tertiary/60 ml-1">{voices.length}</span>
+                    <h2 className="text-[13px] font-semibold text-text-tertiary uppercase tracking-wider">
+                      Public Discourse <span className="text-text-tertiary/50 ml-1 normal-case tracking-normal">{voices.length}</span>
                     </h2>
-                    <div className="flex items-center gap-3">
+                    <div className="flex items-center gap-2">
                       {Object.entries(platCounts).map(([plat, count]) => {
                         const meta = PLATFORM_META[plat]
                         if (!meta) return null
                         return (
-                          <span key={plat} className="flex items-center gap-1 text-[11px] font-medium tabular-nums" style={{ color: meta.color }}>
-                            <span className="text-[10px] font-bold">{meta.icon}</span> {count}
+                          <span
+                            key={plat}
+                            className="flex items-center gap-1 text-[11px] font-semibold tabular-nums rounded-full px-2 py-0.5"
+                            style={{ backgroundColor: `${meta.bg}18`, color: meta.bg === '#E7E7E7' ? '#000' : meta.bg }}
+                          >
+                            <span className="text-[9px] font-bold">{meta.icon}</span>
+                            {count}
                           </span>
                         )
                       })}
                     </div>
                   </div>
 
-                  <div className="space-y-3">
-                    {voices.slice(0, 12).map((v, idx) => {
-                      const stanceLabel = v.stance ?? v.side
-                      const stanceIdx = optionNames.findIndex((o) => o.toLowerCase() === stanceLabel.toLowerCase())
-                      const stanceColor = stanceIdx >= 0 ? OPT_COLORS[stanceIdx % OPT_COLORS.length] : undefined
+                  <div className="space-y-0 divide-y divide-border">
+                    {voices.slice(0, 15).map((v, idx) => {
+                      const stanceLabel = v.stance
+                      const sStyle = stanceLabel ? (stanceStyles[stanceLabel] ?? stanceStyles.Neutral!) : null
                       const meta = PLATFORM_META[v.platform]
+                      const eng = formatEng(v.engagement)
+                      const tAgo = voiceTimeAgo(v.postedAt)
+                      const Wrapper = v.url ? 'a' : 'div'
+                      const wrapperProps = v.url
+                        ? { href: v.url, target: '_blank' as const, rel: 'noopener noreferrer' }
+                        : {}
 
                       return (
-                        <div
+                        <Wrapper
                           key={`${v.handle}-${idx}`}
-                          className="rounded-lg border border-border p-3.5 hover:bg-card-hover/50 transition-colors"
+                          {...wrapperProps}
+                          className="block py-4 first:pt-0 hover:opacity-80 transition-opacity cursor-pointer group"
                         >
                           <div className="flex gap-3">
-                            <img src={v.avatar} alt="" className="h-8 w-8 rounded-full shrink-0" />
+                            <div className="relative shrink-0">
+                              <img src={v.avatar} alt="" className="h-8 w-8 rounded-full bg-border" onError={(e) => { const el = e.target as HTMLImageElement; el.src = `https://ui-avatars.com/api/?name=${encodeURIComponent(v.name)}&background=111111&color=fff&size=64` }} />
+                              {meta && (
+                                <span
+                                  className="absolute -bottom-0.5 -right-0.5 flex items-center justify-center h-4 w-4 rounded-full text-[7px] font-bold ring-[1.5px] ring-bg"
+                                  style={{ backgroundColor: meta.bg, color: meta.color }}
+                                >
+                                  {meta.icon === '𝕏' ? '𝕏' : meta.icon.charAt(0)}
+                                </span>
+                              )}
+                            </div>
+
                             <div className="min-w-0 flex-1">
-                              <div className="flex items-center gap-1.5 mb-1">
+                              <div className="flex items-center gap-1.5 mb-0.5">
                                 <span className="text-[13px] font-semibold text-text truncate">{v.name}</span>
-                                <span className="text-[11px] text-text-tertiary truncate">{v.handle}</span>
-                                {meta && (
+                                <span className="text-[12px] text-text-tertiary truncate">{v.handle}</span>
+                                {tAgo && (
+                                  <>
+                                    <span className="text-text-tertiary/30 text-[10px]">&middot;</span>
+                                    <span className="text-[11px] text-text-tertiary tabular-nums shrink-0">{tAgo}</span>
+                                  </>
+                                )}
+                              </div>
+
+                              <p
+                                className="text-[13.5px] leading-[1.55] text-text-secondary line-clamp-3"
+                                dir={isRTL(v.quote) ? 'rtl' : 'ltr'}
+                                style={isRTL(v.quote) ? { textAlign: 'right', fontFamily: 'var(--font-noto-arabic), sans-serif' } : undefined}
+                              >
+                                {v.quote}
+                              </p>
+
+                              <div className="flex items-center gap-2 mt-1.5">
+                                {stanceLabel && sStyle && (
                                   <span
-                                    className="text-[10px] font-bold shrink-0 ml-0.5"
-                                    style={{ color: meta.color }}
-                                    title={meta.label}
+                                    className="inline-flex text-[10px] font-semibold px-1.5 py-px rounded"
+                                    style={{ color: sStyle.color, backgroundColor: sStyle.bg }}
                                   >
-                                    {meta.icon}
+                                    {stanceLabel}
+                                  </span>
+                                )}
+                                {eng && (
+                                  <span className="flex items-center gap-1 text-[11px] text-text-tertiary tabular-nums">
+                                    <svg className="h-3 w-3" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2}>
+                                      <path strokeLinecap="round" strokeLinejoin="round" d="M4.318 6.318a4.5 4.5 0 000 6.364L12 20.364l7.682-7.682a4.5 4.5 0 00-6.364-6.364L12 7.636l-1.318-1.318a4.5 4.5 0 00-6.364 0z" />
+                                    </svg>
+                                    {eng}
                                   </span>
                                 )}
                               </div>
-                              {v.url ? (
-                                <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-[13px] leading-[1.6] block text-text-secondary hover:text-text transition-colors line-clamp-3">
-                                  {v.quote}
-                                </a>
-                              ) : (
-                                <p className="text-[13px] leading-[1.6] text-text-secondary line-clamp-3">{v.quote}</p>
-                              )}
-                              {stanceLabel && (
-                                <div className="mt-2">
-                                  <span
-                                    className="inline-flex text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                                    style={{
-                                      color: stanceColor ?? 'var(--color-text-tertiary)',
-                                      backgroundColor: stanceColor ? `${stanceColor}12` : 'var(--color-border)',
-                                    }}
-                                  >
-                                    {stanceLabel.length > 28 ? stanceLabel.slice(0, 28) + '...' : stanceLabel}
-                                  </span>
-                                </div>
-                              )}
                             </div>
                           </div>
-                        </div>
+                        </Wrapper>
                       )
                     })}
                   </div>
@@ -474,6 +536,9 @@ export function PollDetailClient({
                           {isCommenting ? 'Posting...' : 'Post comment'}
                         </button>
                       </div>
+                      {commentError && (
+                        <p className="mt-1.5 text-[11px] text-red-500 font-medium">{commentError}</p>
+                      )}
                     </div>
                   </div>
                 )}
@@ -538,7 +603,7 @@ export function PollDetailClient({
             {/* Related */}
             {relatedPolls.length > 0 && (
               <div className="py-6">
-                <h2 className="text-[13px] font-semibold text-text-tertiary mb-4">Related</h2>
+                <h2 className="text-[13px] font-semibold text-text-tertiary uppercase tracking-wider mb-4">Related</h2>
                 <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
                   {relatedPolls.map((rp) => {
                     const rOpts = relatedOptions[rp.id] ?? []
@@ -546,12 +611,14 @@ export function PollDetailClient({
                     const rLead = rOpts[0]
                     return (
                       <Link key={rp.id} href={`/poll/${rp.id}`}>
-                        <div className="rounded-lg p-4 transition-colors border border-border hover:bg-card-hover">
-                          <span className="text-[10px] font-medium uppercase tracking-wide text-text-tertiary">{rp.category}</span>
-                          <h4 className="text-[13px] font-semibold leading-snug line-clamp-2 mt-1 text-text">{rp.topic}</h4>
-                          <div className="flex items-center justify-between mt-2">
+                        <div className="rounded-xl p-4 transition-all border border-border hover:border-text-tertiary/30 hover:shadow-sm group">
+                          <div className="flex items-center gap-1.5 mb-2">
+                            <span className="text-[10px] font-semibold uppercase tracking-wider text-text-tertiary">{rp.category}</span>
+                          </div>
+                          <h4 className="text-[13px] font-semibold leading-snug line-clamp-2 text-text group-hover:text-accent transition-colors">{rp.topic}</h4>
+                          <div className="flex items-center justify-between mt-3 pt-2.5 border-t border-border">
                             <span className="text-[11px] tabular-nums text-text-tertiary">{formatNumber(rTotal)} vol</span>
-                            {rLead && <span className="text-[14px] font-bold tabular-nums text-text">{rLead.percentage}%</span>}
+                            {rLead && <span className="text-[15px] font-bold tabular-nums text-text">{rLead.percentage}<span className="text-[11px] font-normal text-text-tertiary ml-0.5">%</span></span>}
                           </div>
                         </div>
                       </Link>
@@ -564,7 +631,7 @@ export function PollDetailClient({
 
           {/* Sidebar */}
           <aside className="w-full lg:w-[280px] lg:shrink-0">
-            <div className="sticky top-20 space-y-4 pb-8">
+            <div className="lg:sticky lg:top-4 space-y-4 pb-8 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto scrollbar-none">
               {/* Vote card */}
               <div className="rounded-xl border border-border p-5">
                 <div className="flex items-center justify-between mb-4">
@@ -636,6 +703,9 @@ export function PollDetailClient({
                     </motion.button>
                   )}
                 </AnimatePresence>
+                {voteError && (
+                  <p className="mt-2 text-[11px] text-red-500 font-medium">{voteError}</p>
+                )}
                 <AnimatePresence>
                   {showCommentBox && hasVoted && (
                     <motion.div
@@ -679,19 +749,19 @@ export function PollDetailClient({
 
               {/* Stats */}
               <div className="rounded-xl border border-border p-5">
-                <div className="space-y-2.5">
+                <div className="space-y-0 divide-y divide-border">
                   {[
                     { label: 'Votes', value: formatNumber(voteTotal) },
                     { label: 'Analysis Vol.', value: formatNumber(totalAnalysisPosts) },
-                    { label: 'Leading', value: leading?.name ?? '—' },
+                    { label: 'Leading', value: leading?.name ? (leading.name.length > 22 ? leading.name.slice(0, 22) + '...' : leading.name) : '—', bold: true },
                     { label: 'Active', value: timeSince },
                     { label: 'Sources', value: String(sources.length) },
                     { label: 'Voices', value: String(voices.length) },
                     { label: 'Comments', value: String(comments.length) },
                   ].map((row) => (
-                    <div key={row.label} className="flex items-center justify-between">
+                    <div key={row.label} className="flex items-center justify-between py-2.5 first:pt-0 last:pb-0">
                       <span className="text-[12px] text-text-tertiary">{row.label}</span>
-                      <span className="text-[12px] font-semibold tabular-nums text-text">{row.value}</span>
+                      <span className={cn('text-[12px] tabular-nums text-text', row.bold ? 'font-bold' : 'font-semibold')}>{row.value}</span>
                     </div>
                   ))}
                 </div>

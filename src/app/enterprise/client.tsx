@@ -645,7 +645,7 @@ export function EnterpriseClient() {
   }, [])
 
   return (
-    <div style={{ backgroundColor: '#fff', color: '#000' }}>
+    <div style={{ minHeight: '100vh', backgroundColor: '#fff', color: '#000', overflowX: 'hidden' }}>
       <Nav />
       <TechSpecsSidebar spec={activeSpec ? TECH_SPECS[activeSpec] ?? null : null} onClose={closeSpec} mobile={mobile} />
 

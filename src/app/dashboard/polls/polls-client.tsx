@@ -1,7 +1,8 @@
 'use client'
 
 import { useState, useMemo } from 'react'
-import { Search, Star, Download, FileJson, Plus, X } from 'lucide-react'
+import { useRouter } from 'next/navigation'
+import { Search, Star, Download, FileJson, Plus, X, ArrowUpRight } from 'lucide-react'
 import {
   SentimentBar,
   Sparkline,
@@ -62,10 +63,11 @@ function matchSentiment(s: number, r: string) {
 
 interface Props {
   polls: Poll[]
-  monitorNames: string[]
+  monitors: { id: string; title: string }[]
 }
 
-export function PollsClient({ polls: initialPolls, monitorNames }: Props) {
+export function PollsClient({ polls: initialPolls, monitors }: Props) {
+  const router = useRouter()
   const [polls, setPolls] = useState(initialPolls)
   const [search, setSearch] = useState('')
   const [cat, setCat] = useState('All')
@@ -184,7 +186,7 @@ export function PollsClient({ polls: initialPolls, monitorNames }: Props) {
                 <div className="grid grid-cols-3 gap-3">
                   <div className="space-y-1.5"><Label className="text-[13px]">Category</Label><Select value={newCat} onValueChange={setNewCat}><SelectTrigger className="rounded-[10px] text-[13px] h-9"><SelectValue /></SelectTrigger><SelectContent>{CATEGORIES.filter((c) => c !== 'All').map((c) => <SelectItem key={c} value={c} className="text-[13px]">{c}</SelectItem>)}</SelectContent></Select></div>
                   <div className="space-y-1.5"><Label className="text-[13px]">Region</Label><Select value={newRegion} onValueChange={setNewRegion}><SelectTrigger className="rounded-[10px] text-[13px] h-9"><SelectValue /></SelectTrigger><SelectContent>{REGIONS.filter((r) => r !== 'All').map((r) => <SelectItem key={r} value={r} className="text-[13px]">{r}</SelectItem>)}</SelectContent></Select></div>
-                  <div className="space-y-1.5"><Label className="text-[13px]">Monitor</Label><Select value={newMonitor} onValueChange={setNewMonitor}><SelectTrigger className="rounded-[10px] text-[13px] h-9"><SelectValue placeholder="Select" /></SelectTrigger><SelectContent>{monitorNames.map((m) => <SelectItem key={m} value={m} className="text-[13px]">{m}</SelectItem>)}</SelectContent></Select></div>
+                  <div className="space-y-1.5"><Label className="text-[13px]">Monitor</Label><Select value={newMonitor} onValueChange={setNewMonitor}><SelectTrigger className="rounded-[10px] text-[13px] h-9"><SelectValue placeholder="Select" /></SelectTrigger><SelectContent>{monitors.map((m) => <SelectItem key={m.id} value={m.id} className="text-[13px]">{m.title}</SelectItem>)}</SelectContent></Select></div>
                 </div>
                 <div className="space-y-2.5">
                   <label className="flex items-center gap-2 text-[13px] text-gray-600 cursor-pointer"><Checkbox checked={autoClassify} onCheckedChange={(v) => setAutoClassify(!!v)} />Auto-classify incoming voices</label>
@@ -200,27 +202,27 @@ export function PollsClient({ polls: initialPolls, monitorNames }: Props) {
         </div>
       </PageHeader>
 
-      <div className="flex items-center gap-2 px-6 py-2.5 border-b border-gray-100 bg-gray-50/40">
+      <div className="flex items-center gap-2 px-6 py-2.5 border-b border-gray-100 bg-gray-50/40 flex-wrap">
         <div className="relative flex-1 min-w-[160px] max-w-[260px]"><Search className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 pointer-events-none" /><Input placeholder="Search…" value={search} onChange={(e) => setSearch(e.target.value)} className="pl-8 rounded-[10px] text-[13px] h-8 border-gray-200" /></div>
         <Select value={cat} onValueChange={setCat}><SelectTrigger className="w-[100px] rounded-[10px] text-[13px] h-8 border-gray-200"><SelectValue /></SelectTrigger><SelectContent>{CATEGORIES.map((c) => <SelectItem key={c} value={c} className="text-[13px]">{c}</SelectItem>)}</SelectContent></Select>
         <Select value={region} onValueChange={setRegion}><SelectTrigger className="w-[110px] rounded-[10px] text-[13px] h-8 border-gray-200"><SelectValue /></SelectTrigger><SelectContent>{REGIONS.map((r) => <SelectItem key={r} value={r} className="text-[13px]">{r === 'All' ? 'All Regions' : r}</SelectItem>)}</SelectContent></Select>
-        <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white">{['All', 'Low', 'Mid', 'High'].map((r) => (
+        <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white shrink-0">{['All', 'Low', 'Mid', 'High'].map((r) => (
           <button key={r} className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${sentRange === r ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`} onClick={() => setSentRange(r)}>{r === 'All' ? 'All' : r === 'Low' ? '0-40' : r === 'Mid' ? '40-70' : '70+'}</button>
         ))}</div>
       </div>
 
       <div className="flex flex-1 min-h-0">
-        <div className="flex-1 overflow-y-auto">
-          <table className="w-full">
+        <div className="flex-1 min-w-0 overflow-y-auto">
+          <table className="w-full table-fixed">
             <thead className="sticky top-0 bg-white z-10"><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
-              <th className="py-2 pl-5 w-8" /><th className="py-2 px-2 text-left">Poll</th><th className="py-2 px-2 text-left w-14">Cat</th>
-              <th className="py-2 px-2 w-[100px]">Sentiment</th><th className="py-2 px-2 text-right w-16">Voices</th>
-              <th className="py-2 px-2 text-center w-14">Vel</th><th className="py-2 px-2 text-center w-14">Δ</th><th className="py-2 px-2 w-[56px]" />
+              <th className="py-2 pl-5 w-[36px]" /><th className="py-2 px-2 text-left">Poll</th><th className="py-2 px-2 text-left w-[56px]">Cat</th>
+              <th className="py-2 px-2 w-[100px]">Sentiment</th><th className="py-2 px-2 text-right w-[56px]">Voices</th>
+              <th className="py-2 px-2 text-center w-[56px]">Vel</th><th className="py-2 px-2 text-center w-[48px]">Δ</th><th className="py-2 px-2 w-[56px]" />
             </tr></thead>
             <tbody>{filtered.map((p) => (
-              <tr key={p.id} className={`border-b border-gray-50 cursor-pointer transition-colors ${selected?.id === p.id ? 'bg-blue-50/40' : 'hover:bg-gray-50/50'}`} onClick={() => onSelectPoll(p)}>
+              <tr key={p.id} className={`border-b border-gray-50 cursor-pointer transition-colors ${selected?.id === p.id ? 'bg-blue-50/40' : 'hover:bg-gray-50/50'}`} onClick={() => onSelectPoll(p)} onDoubleClick={() => router.push(`/dashboard/polls/${p.id}`)}>
                 <td className="py-2 pl-5"><button onClick={(e) => { e.stopPropagation(); toggleStar(p.id) }} className="focus:outline-none"><Star className={`h-3.5 w-3.5 ${p.starred ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200 hover:text-gray-400'}`} /></button></td>
-                <td className="py-2 px-2 text-[13px] font-medium text-gray-900 max-w-[260px] truncate"><span className="flex items-center gap-2">{p.status === 'collecting' && <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse flex-shrink-0" />}{p.question}</span></td>
+                <td className="py-2 px-2"><div className="flex items-center gap-2 min-w-0"><div className="text-[13px] font-medium text-gray-900 truncate">{p.status === 'collecting' && <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-1.5 align-middle" />}{p.question}</div></div></td>
                 <td className="py-2 px-2"><CategoryPill cat={p.category} /></td>
                 <td className="py-2 px-2">{p.status === 'collecting' ? <span className="text-[11px] text-gray-400">Collecting…</span> : <SentimentBar value={p.sentiment} />}</td>
                 <td className="py-2 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
@@ -235,11 +237,18 @@ export function PollsClient({ polls: initialPolls, monitorNames }: Props) {
         {selected && (
           <div className="w-[380px] flex-shrink-0 border-l border-gray-100 bg-gray-50/30 overflow-y-auto">
             <div className="p-5 space-y-5">
-              <div><h2 className="text-[13px] font-semibold text-gray-900 leading-snug">{selected.question}</h2><button className="text-[11px] text-gray-400 hover:text-gray-600 mt-1" onClick={() => setSelected(null)}>Close</button></div>
+              <div><h2 className="text-[13px] font-semibold text-gray-900 leading-snug line-clamp-3">{selected.question}</h2><button className="text-[11px] text-gray-400 hover:text-gray-600 mt-1" onClick={() => setSelected(null)}>Close</button></div>
               {selected.status === 'collecting' ? (
-                <EmptyState title="Collecting voices" description="Your question is live on saut.app. Voices will appear here as they're classified." actionLabel="View on SAUT" actionHref="https://saut-byfm.vercel.app" />
+                <EmptyState title="Collecting voices" description="Your question is dynamic on saut.app. Voices will appear here as they're classified." actionLabel="View on SAUT" actionHref="https://saut-byfm.vercel.app" />
               ) : (
                 <>
+                  <button
+                    onClick={() => router.push(`/dashboard/polls/${selected.id}`)}
+                    className="w-full flex items-center justify-center gap-2 px-4 py-2.5 bg-gray-900 text-white text-[12px] font-medium rounded-[10px] hover:bg-gray-800 transition-colors"
+                  >
+                    <ArrowUpRight size={13} />
+                    Open Full Analysis
+                  </button>
                   <section><SectionHeader label="Properties" /><div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[12px]">
                     <PropRow label="Category"><CategoryPill cat={selected.category} /></PropRow>
                     <PropRow label="Region">{selected.region}</PropRow>
@@ -278,5 +287,5 @@ export function PollsClient({ polls: initialPolls, monitorNames }: Props) {
 }
 
 function PropRow({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="flex items-center gap-1.5"><span className="text-gray-400">{label}:</span><span className="text-gray-700">{children}</span></div>
+  return <div className="flex items-center gap-1.5 min-w-0"><span className="text-gray-400 shrink-0">{label}:</span><span className="text-gray-700 min-w-0 truncate">{children}</span></div>
 }

@@ -116,7 +116,7 @@ export function SearchBar({ value, onChange, trendingPolls }: SearchBarProps): R
                   }}
                 >
                   {poll.thumbnail ? (
-                    <img src={poll.thumbnail} alt="" className="h-full w-full object-cover" />
+                    <img src={poll.thumbnail} alt="" className="h-full w-full object-cover" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none' }} />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
                       <svg

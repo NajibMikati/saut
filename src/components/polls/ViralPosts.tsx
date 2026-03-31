@@ -1,6 +1,5 @@
 import type { PollPost } from '@/types'
-import { formatNumber } from '@/lib/utils'
-import { cn } from '@/lib/utils'
+import { formatNumber, formatHandle, cn } from '@/lib/utils'
 
 interface ViralPostsProps {
   posts: PollPost[]
@@ -29,7 +28,7 @@ export function ViralPosts({ posts, className }: ViralPostsProps): React.ReactEl
             <div className="min-w-0 flex-1">
               <p className="text-sm text-text/80 line-clamp-2">{post.text}</p>
               <div className="mt-1.5 flex items-center gap-3 text-xs text-muted">
-                <span>@{post.author}</span>
+                <span>{formatHandle(post.author)}</span>
                 <span>{formatNumber(post.engagement)} engagements</span>
               </div>
             </div>

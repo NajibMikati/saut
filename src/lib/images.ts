@@ -1,82 +1,45 @@
-const POLL_IMAGES: Record<string, string> = {
-  'poll-001': 'https://images.unsplash.com/photo-1501466044931-62695aada8e9?w=1200&h=600&fit=crop&q=80',
-  'poll-002': 'https://images.unsplash.com/photo-1614107151491-6876eecbff89?w=1200&h=600&fit=crop&q=80',
-  'poll-003': 'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1200&h=600&fit=crop&q=80',
-  'poll-004': 'https://images.unsplash.com/photo-1677442136019-21780ecad995?w=1200&h=600&fit=crop&q=80',
-  'poll-005': 'https://images.unsplash.com/photo-1611162617474-5b21e879e113?w=1200&h=600&fit=crop&q=80',
-  'poll-006': 'https://images.unsplash.com/photo-1546519638-68e109498ffc?w=1200&h=600&fit=crop&q=80',
-  'poll-007': 'https://images.unsplash.com/photo-1529156069898-49953e39b3ac?w=1200&h=600&fit=crop&q=80',
-  'poll-008': 'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&h=600&fit=crop&q=80',
+const CATEGORY_GRADIENTS: Record<string, string> = {
+  Politics: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+  Sports: 'linear-gradient(135deg, #0d4228 0%, #145a32 50%, #1e8449 100%)',
+  Tech: 'linear-gradient(135deg, #1b1464 0%, #2d1b69 50%, #6c3483 100%)',
+  Culture: 'linear-gradient(135deg, #4a1942 0%, #6b2d5b 50%, #8e3b6e 100%)',
+  Economics: 'linear-gradient(135deg, #1c2833 0%, #2c3e50 50%, #34495e 100%)',
+  Climate: 'linear-gradient(135deg, #0e4d44 0%, #117a65 50%, #148f77 100%)',
+  Companies: 'linear-gradient(135deg, #1a1a2e 0%, #2d3436 50%, #636e72 100%)',
+  Trending: 'linear-gradient(135deg, #2d1b69 0%, #c0392b 50%, #e74c3c 100%)',
+  Governance: 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)',
+  Infrastructure: 'linear-gradient(135deg, #1c2833 0%, #283747 50%, #34495e 100%)',
+  Security: 'linear-gradient(135deg, #17202a 0%, #1c2833 50%, #273746 100%)',
+  Environment: 'linear-gradient(135deg, #0e4d44 0%, #117a65 50%, #1a9f85 100%)',
 }
 
-const CATEGORY_IMAGES: Record<string, string[]> = {
-  Politics: [
-    'https://images.unsplash.com/photo-1529107386315-e1a2ed48a620?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1555848962-6e79363ec58f?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1541872703-74c5e44368f9?w=1200&h=600&fit=crop&q=80',
-  ],
-  Sports: [
-    'https://images.unsplash.com/photo-1461896836934-bd45ba8c10c7?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1579952363873-27f3bade9f55?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1471295253337-3ceaaedca402?w=1200&h=600&fit=crop&q=80',
-  ],
-  Tech: [
-    'https://images.unsplash.com/photo-1518770660439-4636190af475?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1550751827-4bd374c3f58b?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1488590528505-98d2b5aba04b?w=1200&h=600&fit=crop&q=80',
-  ],
-  Culture: [
-    'https://images.unsplash.com/photo-1533174072545-7a4b6ad7a6c3?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1514525253161-7a46d19cd819?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1459749411175-04bf5292ceea?w=1200&h=600&fit=crop&q=80',
-  ],
-  Economics: [
-    'https://images.unsplash.com/photo-1611974789855-9c2a0a7236a3?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1526304640581-d334cdbbf45e?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1590283603385-17ffb3a7f29f?w=1200&h=600&fit=crop&q=80',
-  ],
-  Climate: [
-    'https://images.unsplash.com/photo-1470071459604-3b5ec3a7fe05?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1473448912268-2022ce9509d8?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1446776811953-b23d57bd21aa?w=1200&h=600&fit=crop&q=80',
-  ],
-  Companies: [
-    'https://images.unsplash.com/photo-1486406146926-c627a92ad1ab?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1560179707-f14e90ef3623?w=1200&h=600&fit=crop&q=80',
-  ],
-  Trending: [
-    'https://images.unsplash.com/photo-1504711434969-e33886168d5c?w=1200&h=600&fit=crop&q=80',
-    'https://images.unsplash.com/photo-1557804506-669a67965ba0?w=1200&h=600&fit=crop&q=80',
-  ],
-}
+const DEFAULT_GRADIENT = 'linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%)'
 
-const FALLBACK = 'https://images.unsplash.com/photo-1504711434969-e33886168d5c?w=1200&h=600&fit=crop&q=80'
+function seededGradient(id: string, category?: string): string {
+  if (category && CATEGORY_GRADIENTS[category]) {
+    return CATEGORY_GRADIENTS[category]!
+  }
 
-function hashString(str: string): number {
+  // Deterministic hue based on poll ID
   let hash = 0
-  for (let i = 0; i < str.length; i++) {
-    hash = ((hash << 5) - hash) + str.charCodeAt(i)
+  for (let i = 0; i < id.length; i++) {
+    hash = ((hash << 5) - hash) + id.charCodeAt(i)
     hash |= 0
   }
-  return Math.abs(hash)
+  const hue = Math.abs(hash) % 360
+  return `linear-gradient(135deg, hsl(${hue}, 40%, 12%) 0%, hsl(${hue + 20}, 35%, 18%) 50%, hsl(${hue + 40}, 30%, 24%) 100%)`
 }
 
-export function getPollImage(pollId: string, category?: string, imageUrl?: string, topic?: string): string {
-  if (imageUrl) return imageUrl
-
-  if (POLL_IMAGES[pollId]) return POLL_IMAGES[pollId]!
-
-  if (category && CATEGORY_IMAGES[category]) {
-    const images = CATEGORY_IMAGES[category]!
-    return images[hashString(pollId) % images.length]!
-  }
-
-  return FALLBACK
+export function getPollGradient(pollId: string, category?: string): string {
+  return seededGradient(pollId, category)
 }
 
-export function getPollThumbnail(pollId: string, category?: string, imageUrl?: string, topic?: string): string {
-  if (imageUrl) return imageUrl
+export function getPollImage(pollId: string, category?: string, imageUrl?: string): string | null {
+  if (imageUrl && imageUrl.startsWith('http')) return imageUrl
+  return null
+}
 
-  const base = getPollImage(pollId, category, undefined, topic)
-  return base.replace('w=1200&h=600', 'w=600&h=320')
+export function getPollThumbnail(pollId: string, category?: string, imageUrl?: string): string | null {
+  if (imageUrl && imageUrl.startsWith('http')) return imageUrl
+  return null
 }

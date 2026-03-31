@@ -107,6 +107,7 @@ export async function getOptionsByPollId(pollId: string): Promise<PollOption[]> 
     .from('poll_options')
     .select('*')
     .eq('poll_id', pollId)
+    .order('percentage', { ascending: false })
 
   if (error) return []
   return (data as DbOption[]).map(dbOptionToApp)

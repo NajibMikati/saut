@@ -6,11 +6,13 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "postinstall": "node scripts/patch-twitter.js"
   },
   "dependencies": {
     "@clerk/nextjs": "^6.38.1",
     "@clerk/themes": "^2.4.55",
+    "@freetube/yt-comment-scraper": "^6.2.0",
     "@stripe/stripe-js": "^8.8.0",
     "@supabase/ssr": "^0.8.0",
     "@supabase/supabase-js": "^2.97.0",
@@ -33,6 +35,7 @@
     "stripe": "^20.3.1",
     "swr": "^2.4.0",
     "tailwind-merge": "^3.5.0",
+    "ytsr": "^3.8.4",
     "zod": "^4.3.6"
   },
   "devDependencies": {
