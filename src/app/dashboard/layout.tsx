@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { currentUser, auth } from '@clerk/nextjs/server'
+import { currentUser, clerkClient } from '@clerk/nextjs/server'
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar'
 import { CommandMenu } from '@/components/dashboard/CommandMenu'
 import { getWorkspace } from '@/lib/enterprise-store'
@@ -11,12 +11,17 @@ export default async function DashboardLayout({ children }: { children: React.Re
   const user = await currentUser()
   if (!user) redirect('https://www.saut.app/')
 
-  const { orgId } = await auth()
+  let hasOrg = false
+  try {
+    const client = await clerkClient()
+    const memberships = await client.users.getOrganizationMembershipList({ userId: user.id })
+    hasOrg = memberships.data.length > 0
+  } catch { /* ignore — treat as no org */ }
 
   const isEnterprise =
     user.emailAddresses.some((e) => e.emailAddress === MOCK_ENTERPRISE_EMAIL) ||
     (user.publicMetadata?.tier as string) === 'enterprise' ||
-    !!orgId
+    hasOrg
 
   if (!isEnterprise) redirect('https://www.saut.app/')
 
