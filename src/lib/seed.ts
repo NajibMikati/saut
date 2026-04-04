@@ -223,6 +223,7 @@ export interface SeedSource {
   headline: string
   url?: string
   timeAgo: string
+  publishedAt?: string
   credibility: SourceCredibility
   stance: string
 }

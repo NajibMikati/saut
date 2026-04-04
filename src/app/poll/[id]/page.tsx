@@ -1,13 +1,26 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { getPollById, getOptionsByPollId, getRelatedPolls, getAllOptions, getTrends, getPollSource, getPollSources, getPollVoices, getAudioSentiment, getUserVote, getVoteCounts, getTotalVotes, getPollComments } from '@/lib/poll-store'
+import {
+  getPollById,
+  getOptionsByPollId,
+  getRelatedPolls,
+  getAllOptions,
+  getTrends,
+  getPollSource,
+  getPollSources,
+  getPollVoices,
+  getUserVote,
+  getVoteCounts,
+  getTotalVotes,
+  getPollComments,
+} from '@/lib/poll-store'
 import { getSeedTrends, getSeedSources, getSeedVoices, SEED_RESULTS } from '@/lib/seed'
-import { getTier, getUserId } from '@/lib/auth'
-import { isPro } from '@/lib/auth'
+import { getUserId } from '@/lib/auth'
 import type { PollResult, PollTrend } from '@/types'
 import type { SeedSource, SeedVoice, SourceCredibility } from '@/lib/seed'
 import { PollDetailClient } from './client'
-import { extractCountries, findRelatedMarkets } from '@/lib/apis'
+import { extractCountries } from '@/lib/apis'
+import { getCachedPollContext } from '@/lib/events'
 
 export const dynamic = 'force-dynamic'
 
@@ -22,23 +35,32 @@ export async function generateMetadata({ params }: PollPageProps): Promise<Metad
 
   const options = await getOptionsByPollId(id)
   const leading = options[0]
+  const voices = await getPollVoices(id)
+  const voiceCount = voices.length
+  const platforms = [...new Set(voices.map(v => v.platform.toLowerCase()))]
+  const platNames = platforms.map(p => p === 'x' ? 'X' : p === 'reddit' ? 'Reddit' : p === 'hackernews' ? 'HN' : p).join(', ')
+
   const desc = leading
-    ? `${leading.name} leads at ${leading.percentage}% — ${options.length} options tracked in real time.`
+    ? `${leading.percentage}% say "${leading.name}". ${voiceCount} voices from ${platNames || 'social media'}.`
     : 'Track real-time public opinion on this question.'
 
+  const ogImageUrl = `${process.env.NEXT_PUBLIC_SITE_URL || 'https://www.saut.app'}/api/og/${id}`
+
   return {
-    title: `${poll.topic} | Saut`,
+    title: poll.topic,
     description: desc,
     openGraph: {
       title: poll.topic,
       description: desc,
-      type: 'article',
+      type: 'website',
       siteName: 'Saut',
+      images: [{ url: ogImageUrl, width: 1200, height: 630 }],
     },
     twitter: {
       card: 'summary_large_image',
       title: poll.topic,
       description: desc,
+      images: [ogImageUrl],
     },
   }
 }
@@ -46,7 +68,6 @@ export async function generateMetadata({ params }: PollPageProps): Promise<Metad
 function buildResult(pollId: string, options: import('@/types').PollOption[]): PollResult {
   const seed = SEED_RESULTS[pollId]
   if (seed) return { ...seed, options }
-
   const totalPosts = options.reduce((s, o) => s + o.post_count, 0)
   return {
     poll_id: pollId,
@@ -66,15 +87,12 @@ function generateDeterministicTrends(options: import('@/types').PollOption[], cr
   const now = Date.now()
   const hourMs = 3600_000
   const hours = Math.min(48, Math.ceil((now - start) / hourMs))
-
-  // Seeded deterministic jitter based on option name
   function seededJitter(optName: string, i: number): number {
     let h = 0
     for (let c = 0; c < optName.length; c++) h = ((h << 5) - h + optName.charCodeAt(c)) | 0
     h = ((h << 5) - h + i) | 0
     return (((h & 0x7fffffff) % 1000) / 1000 - 0.5) * 6
   }
-
   for (let i = 0; i <= hours; i++) {
     const ts = new Date(start + i * hourMs).toISOString()
     for (const opt of options) {
@@ -92,11 +110,7 @@ function generateDeterministicTrends(options: import('@/types').PollOption[], cr
 }
 
 function extractDomain(url: string): string {
-  try {
-    return new URL(url).hostname.replace('www.', '')
-  } catch {
-    return 'source'
-  }
+  try { return new URL(url).hostname.replace('www.', '') } catch { return 'source' }
 }
 
 function timeAgoFromDate(dateStr: string | null): string {
@@ -112,6 +126,14 @@ function timeAgoFromDate(dateStr: string | null): string {
 }
 
 const VALID_CREDIBILITIES = new Set(['HIGH CREDIBILITY', 'MODERATE CREDIBILITY', 'OPINION', 'BREAKING'])
+
+interface TimelineEvent {
+  date: string
+  label: string
+  url?: string
+  impact: string | null
+  type: 'source' | 'spike' | 'recent' | 'historical'
+}
 
 export default async function PollPage({ params }: PollPageProps): Promise<React.ReactElement> {
   const { id } = await params
@@ -132,16 +154,12 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
 
   const related = await getRelatedPolls(id, 3)
 
-  // 1. Try seed sources (for the original 8 polls)
   let sources: SeedSource[] = getSeedSources(id)
-
-  // 2. Try poll_sources table (for n8n-created polls with multi-source)
   if (sources.length === 0) {
     const dbSources = await getPollSources(id)
     if (dbSources.length > 0) {
       sources = dbSources.map((s) => {
         let favicon = s.favicon ?? ''
-        // Fix favicons that resolve to news.google.com (Google News RSS redirect)
         if (favicon.includes('domain=news.google.com') || favicon.includes('domain=source')) {
           const name = s.source_name.trim().toLowerCase()
           const domainMap: Record<string, string> = {
@@ -172,6 +190,7 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
           headline: s.headline,
           url: s.url,
           timeAgo: timeAgoFromDate(s.published_at ?? s.created_at),
+          publishedAt: s.published_at ?? s.created_at ?? undefined,
           credibility: (VALID_CREDIBILITIES.has(s.credibility) ? s.credibility : 'HIGH CREDIBILITY') as SourceCredibility,
           stance: s.stance,
         }
@@ -179,7 +198,6 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     }
   }
 
-  // 3. Fallback to single source_headline/source_url on polls table
   if (sources.length === 0) {
     const pollSource = await getPollSource(id)
     if (pollSource.headline && pollSource.url) {
@@ -196,18 +214,17 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     }
   }
 
-  // Voices: try DB first (real tweets), then seed data
   let voices: SeedVoice[] = []
   const dbVoices = await getPollVoices(id)
   if (dbVoices.length > 0) {
     const firstOption = options[0]?.name.toLowerCase() ?? ''
     voices = dbVoices
       .sort((a, b) => b.engagement - a.engagement)
-      .slice(0, 18)
+      .slice(0, 20)
       .map((v) => ({
         name: v.author_name,
         handle: v.author_handle,
-        avatar: v.author_avatar ?? `https://ui-avatars.com/api/?name=${encodeURIComponent(v.author_name)}&background=111111&color=fff&size=64`,
+        avatar: '',
         quote: v.content,
         platform: v.platform.toLowerCase() as SeedVoice['platform'],
         side: v.stance.toLowerCase() === firstOption ? 'for' as const : 'against' as const,
@@ -223,30 +240,35 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
   const allOptions = await getAllOptions()
   const relatedOptions = Object.fromEntries(related.map((p) => [p.id, allOptions[p.id] ?? []]))
 
-  const userTier = await getTier()
-  const userIsPro = isPro(userTier)
-
-  const audioResults = await getAudioSentiment(id)
-  const hasAudio = audioResults.length > 0
-
-  // Country flags + prediction market odds (non-blocking)
   let countries: { name: string; flag: string; cca2: string }[] = []
-  let marketOdds: { title: string; platform: string; yesPrice: number; url: string }[] = []
   try {
-    const optionNames = options.map((o) => o.name)
-    const [countryResult, marketResult] = await Promise.allSettled([
-      extractCountries(poll.topic),
-      findRelatedMarkets(poll.topic, optionNames),
-    ])
-    if (countryResult.status === 'fulfilled') {
-      countries = countryResult.value.map((c) => ({ name: c.name, flag: c.flag, cca2: c.cca2 }))
-    }
-    if (marketResult.status === 'fulfilled') {
-      marketOdds = marketResult.value.map((m) => ({ title: m.title, platform: m.platform, yesPrice: m.yesPrice, url: m.url }))
-    }
+    const countryResult = await extractCountries(poll.topic)
+    countries = countryResult.map((c) => ({ name: c.name, flag: c.flag, cca2: c.cca2 }))
   } catch { /* non-fatal */ }
 
-  // Votes + comments
+  const sourcesForAI = sources.map(s => ({
+    headline: s.headline,
+    publishedAt: s.publishedAt,
+    timeAgo: s.timeAgo,
+    name: s.name,
+    url: s.url,
+  }))
+  const pollContext = await getCachedPollContext(
+    id,
+    poll.topic,
+    poll.category,
+    JSON.stringify(sourcesForAI),
+    poll.created_at,
+  )
+  const events: TimelineEvent[] = pollContext.events.map(e => ({
+    date: e.date,
+    label: e.summary,
+    url: e.url,
+    impact: null,
+    type: e.type,
+  }))
+  const pollBio = pollContext.bio
+
   const userId = await getUserId()
   const [userVote, voteCounts, voteTotal, comments] = await Promise.all([
     userId ? getUserVote(id, userId) : Promise.resolve(null),
@@ -264,10 +286,9 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
       voices={voices}
       relatedPolls={related}
       relatedOptions={relatedOptions}
-      hasAudio={hasAudio}
-      isPro={userIsPro}
       countries={countries}
-      marketOdds={marketOdds}
+      events={events}
+      pollBio={pollBio}
       userVote={userVote?.option_name ?? null}
       voteCounts={voteCounts}
       voteTotal={voteTotal}

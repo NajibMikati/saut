@@ -67,6 +67,8 @@ export async function getAllPolls(): Promise<Poll[]> {
   const { data, error } = await supabase
     .from('polls')
     .select('*')
+    .eq('status', 'active')
+    .eq('is_live', true)
     .order('created_at', { ascending: false })
 
   if (error) throw new Error(`Failed to fetch polls: ${error.message}`)

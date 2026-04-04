@@ -8,17 +8,29 @@ import { Navbar } from '@/components/layout/Navbar'
 import { formatNumber, formatDelta, deltaColor, cn, timeAgo } from '@/lib/utils'
 import { getTopicIcon, getCategoryInfo, TopicIconBox } from '@/components/TopicIcon'
 
+interface VoiceMeta {
+  count: number
+  latestVoice: string | null
+}
+
 interface HomeClientProps {
   polls: Poll[]
   options: Record<string, PollOption[]>
+  voiceMeta: Record<string, VoiceMeta>
   userTier: 'free' | 'pro' | 'enterprise'
 }
 
-function pv(poll: Poll, opts: Record<string, PollOption[]>): number {
-  return (opts[poll.id] ?? []).reduce((s, o) => s + o.post_count, 0)
+function voiceCount(poll: Poll, meta: Record<string, VoiceMeta>): number {
+  return meta[poll.id]?.count ?? 0
 }
 
-export function HomeClient({ polls, options }: HomeClientProps): React.ReactElement {
+function latestVoiceTime(poll: Poll, meta: Record<string, VoiceMeta>): string | null {
+  return meta[poll.id]?.latestVoice ?? null
+}
+
+const MIN_VOICES_TO_SHOW = 5
+
+export function HomeClient({ polls, options, voiceMeta }: HomeClientProps): React.ReactElement {
   const [search, setSearch] = useState('')
   const [category, setCategory] = useState<string>('Trending')
   const [regionFilter, setRegionFilter] = useState<string>('All')
@@ -46,8 +58,10 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
         ? (category === 'Dynamic' ? p.is_live : true)
         : p.category === (category as PollCategory)
       const matchesRegion = regionFilter === 'All' || p.region === regionFilter
-      return matchesSearch && matchesCategory && matchesRegion
-    }), [polls, search, category, regionFilter])
+      // Hide polls with too few voices unless user is searching
+      const hasEnoughVoices = search || voiceCount(p, voiceMeta) >= MIN_VOICES_TO_SHOW
+      return matchesSearch && matchesCategory && matchesRegion && hasEnoughVoices
+    }), [polls, search, category, regionFilter, voiceMeta])
 
   const dynamicCount = polls.filter((p) => p.is_live).length
 
@@ -59,19 +73,23 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
     }
     return Array.from(catMap.entries())
       .map(([cat, catPolls]) => {
-        const sorted = [...catPolls].sort((a, b) => pv(b, options) - pv(a, options))
-        return { category: cat, polls: sorted, totalVol: sorted.reduce((s, p) => s + pv(p, options), 0) }
+        const sorted = [...catPolls].sort((a, b) => {
+          const aTime = latestVoiceTime(a, voiceMeta) ?? a.updated_at ?? a.created_at
+          const bTime = latestVoiceTime(b, voiceMeta) ?? b.updated_at ?? b.created_at
+          return new Date(bTime).getTime() - new Date(aTime).getTime()
+        })
+        return { category: cat, polls: sorted, totalVoices: sorted.reduce((s, p) => s + voiceCount(p, voiceMeta), 0) }
       })
-      .sort((a, b) => b.totalVol - a.totalVol)
-  }, [filtered, options])
+      .sort((a, b) => b.totalVoices - a.totalVoices)
+  }, [filtered, voiceMeta])
 
   const topPolls = useMemo(() =>
     [...polls]
-      .map((p) => ({ poll: p, vol: pv(p, options), lead: (options[p.id] ?? [])[0] }))
-      .filter((t) => t.vol > 0)
-      .sort((a, b) => b.vol - a.vol)
+      .map((p) => ({ poll: p, voices: voiceCount(p, voiceMeta), lead: (options[p.id] ?? [])[0] }))
+      .filter((t) => t.voices >= MIN_VOICES_TO_SHOW)
+      .sort((a, b) => b.voices - a.voices)
       .slice(0, 7),
-    [polls, options])
+    [polls, options, voiceMeta])
 
   const topMovers = useMemo(() =>
     polls
@@ -86,20 +104,22 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
 
   const highestVolume = useMemo(() =>
     [...polls]
-      .map((p) => ({ poll: p, total: pv(p, options), lead: (options[p.id] ?? [])[0] }))
+      .map((p) => ({ poll: p, total: voiceCount(p, voiceMeta), lead: (options[p.id] ?? [])[0] }))
+      .filter((t) => t.total > 0)
       .sort((a, b) => b.total - a.total)
       .slice(0, 5),
-    [polls, options])
+    [polls, voiceMeta, options])
 
   const trendingList = useMemo(() =>
     polls
+      .filter(p => voiceCount(p, voiceMeta) >= MIN_VOICES_TO_SHOW)
       .map((p) => {
         const lead = (options[p.id] ?? [])[0]
-        return { poll: p, percentage: lead?.percentage ?? 0, delta: lead?.delta_24h ?? 0, total: pv(p, options) }
+        return { poll: p, percentage: lead?.percentage ?? 0, delta: lead?.delta_24h ?? 0, total: voiceCount(p, voiceMeta) }
       })
       .sort((a, b) => Math.abs(b.delta) - Math.abs(a.delta))
       .slice(0, 5),
-    [polls, options])
+    [polls, options, voiceMeta])
 
   const searchTrending = useMemo(() =>
     trendingList.map((t) => ({
@@ -131,7 +151,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
 
         {/* Trending carousel — only on Trending tab */}
         {showSections && topPolls.length > 0 && (
-          <TrendingCarousel items={topPolls} options={options} />
+          <TrendingCarousel items={topPolls} options={options} voiceMeta={voiceMeta} />
         )}
 
         <div className="flex gap-6">
@@ -177,7 +197,7 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                         {section.polls.slice(0, 4).map((poll, idx) => (
-                          <PollCard key={poll.id} poll={poll} opts={options[poll.id] ?? []} idx={idx} />
+                          <PollCard key={poll.id} poll={poll} opts={options[poll.id] ?? []} voiceMeta={voiceMeta} idx={idx} />
                         ))}
                       </div>
                     </div>
@@ -194,8 +214,12 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                 </div>
               ) : (
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {[...filtered].sort((a, b) => pv(b, options) - pv(a, options)).map((poll, idx) => (
-                    <PollCard key={poll.id} poll={poll} opts={options[poll.id] ?? []} idx={idx} />
+                  {[...filtered].sort((a, b) => {
+                    const aTime = latestVoiceTime(a, voiceMeta) ?? a.updated_at ?? a.created_at
+                    const bTime = latestVoiceTime(b, voiceMeta) ?? b.updated_at ?? b.created_at
+                    return new Date(bTime).getTime() - new Date(aTime).getTime()
+                  }).map((poll, idx) => (
+                    <PollCard key={poll.id} poll={poll} opts={options[poll.id] ?? []} voiceMeta={voiceMeta} idx={idx} />
                   ))}
                 </div>
               )
@@ -219,11 +243,11 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
                 sub: { text: `${t.delta > 0 ? '▲' : '▼'} ${Math.abs(t.delta)}`, color: t.delta > 0 ? 'text-emerald-500' : 'text-red-500' },
               }))} />
 
-              <SidebarSection title="Highest volume" items={highestVolume.map((t) => ({
+              <SidebarSection title="Most voices" items={highestVolume.map((t) => ({
                 id: t.poll.id, topic: t.poll.topic,
                 leadName: t.lead?.name,
                 value: `${t.lead?.percentage ?? 0}%`,
-                sub: { text: `${formatNumber(t.total)} vol`, color: 'text-text-tertiary' },
+                sub: { text: `${t.total} voices`, color: 'text-text-tertiary' },
               }))} />
             </div>
           </aside>
@@ -235,9 +259,10 @@ export function HomeClient({ polls, options }: HomeClientProps): React.ReactElem
 
 /* ─── Trending carousel (like Kalshi's top row) ─── */
 
-function TrendingCarousel({ items, options }: {
-  items: { poll: Poll; vol: number; lead?: PollOption }[]
+function TrendingCarousel({ items, options, voiceMeta }: {
+  items: { poll: Poll; voices: number; lead?: PollOption }[]
   options: Record<string, PollOption[]>
+  voiceMeta: Record<string, VoiceMeta>
 }) {
   const scrollRef = useRef<HTMLDivElement>(null)
   const scroll = useCallback((dir: number) => {
@@ -296,7 +321,7 @@ function TrendingCarousel({ items, options }: {
               )}
               {lead && (
                 <div className="text-[11px] text-text-tertiary mt-2 tabular-nums">
-                  {formatNumber(opts.reduce((s, o) => s + o.post_count, 0))} vol
+                  {voiceMeta[poll.id]?.count ?? 0} voices
                 </div>
               )}
             </Link>
@@ -356,10 +381,12 @@ function SidebarSection({ title, items }: {
 
 /* ─── Poll card (Kalshi style) ─── */
 
-function PollCard({ poll, opts, idx }: { poll: Poll; opts: PollOption[]; idx: number }): React.ReactElement {
-  const total = opts.reduce((s, o) => s + o.post_count, 0)
+function PollCard({ poll, opts, voiceMeta, idx }: { poll: Poll; opts: PollOption[]; voiceMeta: Record<string, VoiceMeta>; idx: number }): React.ReactElement {
+  const voices = voiceMeta[poll.id]?.count ?? 0
+  const latestVoice = voiceMeta[poll.id]?.latestVoice
   const icon = getTopicIcon(poll.topic, poll.category)
   const hasOpts = opts.length > 0
+  const isDynamic = latestVoice && (Date.now() - new Date(latestVoice).getTime()) < 24 * 60 * 60 * 1000
 
   return (
     <Link href={`/poll/${poll.id}`}>
@@ -375,10 +402,10 @@ function PollCard({ poll, opts, idx }: { poll: Poll; opts: PollOption[]; idx: nu
             <span className="text-[10px] font-bold uppercase tracking-wider text-text-tertiary">
               {'label' in icon ? icon.label : poll.category}
             </span>
-            {poll.is_live && (
+            {isDynamic && (
               <span className="flex items-center gap-1 text-[10px] font-bold text-support ml-auto">
                 <span className="h-1.5 w-1.5 rounded-full animate-pulse bg-support" />
-                DYNAMIC
+                Dynamic
               </span>
             )}
           </div>
@@ -387,7 +414,7 @@ function PollCard({ poll, opts, idx }: { poll: Poll; opts: PollOption[]; idx: nu
             {poll.topic}
           </h3>
           <p className="text-[11px] text-text-tertiary mb-3">
-            {timeAgo(poll.created_at)}
+            Updated {timeAgo(latestVoice ?? poll.updated_at ?? poll.created_at)}
           </p>
 
           {hasOpts ? (
@@ -407,7 +434,7 @@ function PollCard({ poll, opts, idx }: { poll: Poll; opts: PollOption[]; idx: nu
         </div>
 
         <div className="flex items-center justify-between px-4 sm:px-5 py-2.5 border-t border-border text-[11px] text-text-tertiary">
-          <span className="tabular-nums">{formatNumber(total)} vol</span>
+          <span className="tabular-nums">{voices} voices</span>
           {opts[0] && opts[0].delta_24h !== 0 && (
             <span className={cn('font-semibold tabular-nums', deltaColor(opts[0].delta_24h))}>
               {formatDelta(opts[0].delta_24h)}

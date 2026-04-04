@@ -44,8 +44,15 @@ export async function ingestVoices(
     existingContentByPoll.set(pid, (data ?? []).map(v => v.content))
   }
 
+  const THIRTY_DAYS_AGO = Date.now() - 30 * 24 * 60 * 60 * 1000
+  let ageSkipped = 0
+
   const rows = classified
     .filter((p) => !existSet.has(p.externalId))
+    .filter((p) => {
+      if (p.postedAt && new Date(p.postedAt).getTime() < THIRTY_DAYS_AGO) { ageSkipped++; return false }
+      return true
+    })
     .filter((p) => {
       const c = classifications.get(p.externalId)!
       const existing = existingContentByPoll.get(c.pollId) ?? []
@@ -83,6 +90,7 @@ export async function ingestVoices(
     }
   }
 
+  if (ageSkipped > 0) console.log(`[Ingest] Age filter: ${ageSkipped} voices older than 30d skipped`)
   if (dedupSkipped > 0) console.log(`[Ingest] Content dedup: ${dedupSkipped} similar voices skipped`)
-  return { inserted, skipped: skipped + dedupSkipped }
+  return { inserted, skipped: skipped + dedupSkipped + ageSkipped }
 }

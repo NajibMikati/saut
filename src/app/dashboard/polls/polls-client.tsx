@@ -239,7 +239,7 @@ export function PollsClient({ polls: initialPolls, monitors }: Props) {
             <div className="p-5 space-y-5">
               <div><h2 className="text-[13px] font-semibold text-gray-900 leading-snug line-clamp-3">{selected.question}</h2><button className="text-[11px] text-gray-400 hover:text-gray-600 mt-1" onClick={() => setSelected(null)}>Close</button></div>
               {selected.status === 'collecting' ? (
-                <EmptyState title="Collecting voices" description="Your question is dynamic on saut.app. Voices will appear here as they're classified." actionLabel="View on SAUT" actionHref="https://saut-byfm.vercel.app" />
+                <EmptyState title="Collecting voices" description="Your question is dynamic on saut.app. Voices will appear here as they're classified." actionLabel="View on SAUT" actionHref="https://www.saut.app" />
               ) : (
                 <>
                   <button

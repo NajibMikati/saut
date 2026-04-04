@@ -11,16 +11,23 @@ const STOPWORDS = new Set([
   'then', 'they', 'this', 'what', 'when', 'will', 'with', 'your', 'from',
   'that', 'does', 'held', 'much', 'many', 'into', 'already', 'going',
   'invest', 'prioritize', 'embrace', 'accountable', 'companies',
+  'ever', 'before', 'after', 'still', 'really',
+])
+
+const IMPORTANT_SHORT = new Set([
+  'uk', 'eu', 'us', 'un', 'ai', 'gop', 'uae', 'nba', 'nfl', 'mlb',
+  'imf', 'who', 'btc', 'eth', 'gdp', 'oil', 'gas', 'war', 'hiv',
+  'ceo', 'ipo', 'fed', 'ecb', 'nato', 'opec', 'cop', 'ice',
 ])
 
 function extractSearchKeywords(topic: string): string {
-  return topic
-    .replace(/["""''?!.,:;()\[\]]/g, '')
-    .toLowerCase()
-    .split(/\s+/)
-    .filter((w) => w.length > 3 && !STOPWORDS.has(w))
-    .slice(0, 4)
-    .join(' ')
+  const cleaned = topic.replace(/["""''?!.,:;()\[\]]/g, '').toLowerCase()
+  const words = cleaned.split(/\s+/)
+  const kept = words.filter((w) => {
+    if (IMPORTANT_SHORT.has(w)) return true
+    return w.length > 3 && !STOPWORDS.has(w)
+  })
+  return kept.slice(0, 5).join(' ')
 }
 
 export interface GNewsRegion {
@@ -70,14 +77,15 @@ export async function searchGoogleNewsRss(
   const xml = await res.text()
   const articles = parseRssItems(xml)
 
-  const fourteenDaysAgo = Date.now() - 14 * 24 * 3600_000
+  const thirtyDaysAgo = Date.now() - 30 * 24 * 3600_000
   const keywordSet = new Set(keywords.split(' '))
 
   return articles
     .filter((a) => {
-      if (new Date(a.published_at).getTime() < fourteenDaysAgo) return false
-      const titleWords = a.title.toLowerCase().split(/[\s\-–—/]+/)
-      return titleWords.some((w) => keywordSet.has(w))
+      if (new Date(a.published_at).getTime() < thirtyDaysAgo) return false
+      const titleLower = a.title.toLowerCase()
+      const matchCount = [...keywordSet].filter(kw => titleLower.includes(kw)).length
+      return matchCount >= Math.min(2, keywordSet.size)
     })
     .slice(0, maxResults)
 }

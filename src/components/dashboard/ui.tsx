@@ -611,7 +611,7 @@ export function TimePills({
       {options.map((r) => (
         <button
           key={r}
-          className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors ${
+          className={`min-w-[40px] px-3 py-1 rounded-full text-[11px] font-medium transition-colors duration-150 text-center ${
             value === r ? 'bg-gray-900 text-white' : 'text-gray-500 hover:bg-gray-100'
           }`}
           onClick={() => onChange(r)}

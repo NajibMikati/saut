@@ -144,3 +144,45 @@ function calcSent(v: { stance: string }[]): number {
   const d = v.filter((x) => x.stance === 'Divided').length
   return Math.round((s * 80 + n * 50 + d * 40 + c * 20) / t)
 }
+
+/**
+ * Snapshot current option percentages into poll_trends for ALL active polls.
+ * Called every pipeline run so the trend chart accumulates real data points
+ * over time, even for polls that didn't receive new voices in this run.
+ */
+export async function snapshotAllPollTrends(
+  pollIds?: string[],
+): Promise<number> {
+  const supabase = createServiceClient()
+  const now = new Date().toISOString()
+
+  let ids = pollIds
+  if (!ids?.length) {
+    const { data } = await supabase
+      .from('polls')
+      .select('id')
+      .eq('is_live', true)
+      .eq('status', 'active')
+    ids = (data ?? []).map(p => p.id)
+  }
+  if (!ids.length) return 0
+
+  let snapped = 0
+  for (const pid of ids) {
+    const { data: opts } = await supabase
+      .from('poll_options')
+      .select('name,percentage')
+      .eq('poll_id', pid)
+    if (!opts?.length) continue
+
+    const rows = opts.map(o => ({
+      poll_id: pid,
+      option_name: o.name,
+      percentage: o.percentage,
+      snapshot_at: now,
+    }))
+    const { error } = await supabase.from('poll_trends').insert(rows)
+    if (!error) snapped++
+  }
+  return snapped
+}

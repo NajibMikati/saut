@@ -2,7 +2,21 @@
   "crons": [
     {
       "path": "/api/pipeline/cron",
-      "schedule": "0 0 * * *"
+      "schedule": "0 5 * * *"
+    }
+  ],
+  "redirects": [
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "saut.app" }],
+      "destination": "https://www.saut.app/:path*",
+      "permanent": true
+    },
+    {
+      "source": "/:path*",
+      "has": [{ "type": "host", "value": "saut-byfm.vercel.app" }],
+      "destination": "https://www.saut.app/:path*",
+      "permanent": true
     }
   ]
 }

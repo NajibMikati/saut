@@ -1,5 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server'
-import { runPipelineForWorkspace } from '@/lib/pipeline/engine'
+import { runPipelineForWorkspace, runB2CPipeline } from '@/lib/pipeline/engine'
 
 export const maxDuration = 300
 
@@ -12,21 +12,28 @@ export async function GET(req: Request) {
   }
 
   try {
-    const supabase = createServiceClient()
+    const results: Record<string, unknown> = {}
 
+    // 1. B2C pipeline — scrape ALL live public polls
+    console.log('[Cron] Running B2C pipeline')
+    const b2c = await runB2CPipeline()
+    results.b2c = b2c
+
+    // 2. Workspace pipelines (MITAI, etc.)
+    const supabase = createServiceClient()
     const { data: mitai } = await supabase
       .from('workspaces')
       .select('id,org_name')
       .ilike('org_name', '%MITAI%')
       .single()
 
-    if (!mitai) {
-      return Response.json({ error: 'MITAI workspace not found' }, { status: 404 })
+    if (mitai) {
+      console.log(`[Cron] Running pipeline for ${mitai.org_name} (${mitai.id})`)
+      const wsResult = await runPipelineForWorkspace(mitai.id)
+      results.mitai = wsResult
     }
 
-    console.log(`[Cron] Running pipeline for ${mitai.org_name} (${mitai.id})`)
-    const result = await runPipelineForWorkspace(mitai.id)
-    return Response.json({ workspace: mitai.org_name, ...result })
+    return Response.json(results)
   } catch (e: unknown) {
     const msg = e instanceof Error ? e.message : String(e)
     console.error('[Pipeline] Cron failed:', msg)
