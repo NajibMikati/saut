@@ -70,240 +70,244 @@ function Nav() {
   )
 }
 
-/* ─── Isometric Illustrations (Linear-style, subtle float) ─── */
+/* ─── Illustrations — monotone, animated, premium ─── */
 
-const ISO_STROKE = 'stroke-gray-800/80 dark:stroke-white/[0.45]'
-const ISO_STROKE_MED = 'stroke-gray-600/40 dark:stroke-white/[0.2]'
-const ISO_STROKE_LIGHT = 'stroke-gray-400/25 dark:stroke-white/[0.1]'
+const P = 'stroke-[#1a1a1a] dark:stroke-[rgba(255,255,255,0.55)]'
+const S = 'stroke-[#1a1a1a]/40 dark:stroke-[rgba(255,255,255,0.2)]'
+const T = 'stroke-[#1a1a1a]/15 dark:stroke-[rgba(255,255,255,0.07)]'
+const FP = 'fill-[#1a1a1a] dark:fill-[rgba(255,255,255,0.55)]'
+const FS = 'fill-[#1a1a1a]/30 dark:fill-[rgba(255,255,255,0.15)]'
 
-function iso(x: number, y: number, z: number, cx = 140, cy = 135): [number, number] {
-  return [cx + (x - y) * 0.866, cy + (x + y) * 0.5 - z]
-}
-
-function isoBox(
-  ox: number, oy: number, oz: number,
-  w: number, d: number, h: number,
-  cx?: number, cy?: number,
-): { top: string; left: string; right: string; front: string } {
-  const tfl = iso(ox, oy + d, oz + h, cx, cy)
-  const tfr = iso(ox + w, oy + d, oz + h, cx, cy)
-  const tbr = iso(ox + w, oy, oz + h, cx, cy)
-  const tbl = iso(ox, oy, oz + h, cx, cy)
-  const bfl = iso(ox, oy + d, oz, cx, cy)
-  const bfr = iso(ox + w, oy + d, oz, cx, cy)
-  const bbr = iso(ox + w, oy, oz, cx, cy)
-
-  const top = `M${tfl[0]} ${tfl[1]} L${tfr[0]} ${tfr[1]} L${tbr[0]} ${tbr[1]} L${tbl[0]} ${tbl[1]} Z`
-  const left = `M${tfl[0]} ${tfl[1]} L${bfl[0]} ${bfl[1]} L${bfr[0]} ${bfr[1]} L${tfr[0]} ${tfr[1]} Z`
-  const right = `M${tfr[0]} ${tfr[1]} L${bfr[0]} ${bfr[1]} L${bbr[0]} ${bbr[1]} L${tbr[0]} ${tbr[1]} Z`
-  const front = `M${tfl[0]} ${tfl[1]} L${tbl[0]} ${tbl[1]} L${iso(ox, oy, oz, cx, cy)[0]} ${iso(ox, oy, oz, cx, cy)[1]} L${bfl[0]} ${bfl[1]} Z`
-
-  return { top, left, right, front }
-}
-
-/*
- * Signal: Isometric container box with stacked horizontal data layers
- * inside, and an oval dish on the top face. Like Linear's FIG 0.2.
- */
 function SignalIllustration() {
-  const W = 48, D = 38, H = 56
-  const ox = -W / 2, oy = -D / 2
-
-  const box = isoBox(ox, oy, 0, W, D, H)
-  const layers = [8, 18, 28, 38]
+  const cx = 140, base = 170, gap = 28, bw = 14
+  const bars = [
+    { h: 48 }, { h: 72 }, { h: 56 }, { h: 88 }, { h: 64 },
+    { h: 96 }, { h: 80 }, { h: 52 }, { h: 68 },
+  ]
+  const totalW = bars.length * gap
+  const startX = cx - totalW / 2 + gap / 2
 
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <svg viewBox="0 0 280 260" className="w-full h-full" fill="none">
-        <motion.g
-          animate={{ y: [0, -4, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          {/* Horizontal layer planes inside the box */}
-          {layers.map((z, i) => {
-            const lfl = iso(ox, oy + D, z)
-            const lfr = iso(ox + W, oy + D, z)
-            const lbr = iso(ox + W, oy, z)
-            const lbl = iso(ox, oy, z)
-            return (
-              <motion.path
-                key={`layer-${i}`}
-                d={`M${lfl[0]} ${lfl[1]} L${lfr[0]} ${lfr[1]} L${lbr[0]} ${lbr[1]} L${lbl[0]} ${lbl[1]} Z`}
-                className={ISO_STROKE_LIGHT}
-                strokeWidth={0.7}
-                strokeLinejoin="round"
-                animate={{ y: [0, -1.5, 0, 1.5, 0] }}
-                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }}
-              />
-            )
-          })}
+      <svg viewBox="0 0 280 220" className="w-full h-full" fill="none">
+        {/* Baseline */}
+        <line x1={startX - 16} y1={base} x2={startX + totalW - gap + bw + 16} y2={base}
+          className={T} strokeWidth={0.5} />
 
-          {/* Grid lines on each layer */}
-          {layers.map((z, i) => (
-            <g key={`grid-${i}`}>
-              {[-12, 0, 12].map(gx => {
-                const [x1, y1] = iso(gx, oy + D, z)
-                const [x2, y2] = iso(gx, oy, z)
-                return <line key={gx} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-gray-300/10 dark:stroke-white/[0.04]" strokeWidth={0.3} />
-              })}
-            </g>
-          ))}
+        {/* Bars — each breathes independently */}
+        {bars.map((b, i) => {
+          const x = startX + i * gap
+          return (
+            <motion.rect
+              key={i}
+              x={x} width={bw} rx={2}
+              className={i === 5 ? P : S}
+              strokeWidth={i === 5 ? 1 : 0.8}
+              animate={{
+                y: [base - b.h, base - b.h - 6, base - b.h + 4, base - b.h],
+                height: [b.h, b.h + 6, b.h - 4, b.h],
+              }}
+              transition={{
+                duration: 4,
+                repeat: Infinity,
+                delay: i * 0.22,
+                ease: 'easeInOut',
+              }}
+            />
+          )
+        })}
 
-          {/* Box edges — left face, right face, top face */}
-          <path d={box.front} className={ISO_STROKE_MED} strokeWidth={0.8} strokeLinejoin="round" />
-          <path d={box.left} className={ISO_STROKE_MED} strokeWidth={0.8} strokeLinejoin="round" />
-          <path d={box.right} className={ISO_STROKE_MED} strokeWidth={0.8} strokeLinejoin="round" />
-          <path d={box.top} className={ISO_STROKE} strokeWidth={1.2} strokeLinejoin="round" />
+        {/* Trend line weaving through bar tops */}
+        <motion.path
+          className={P}
+          strokeWidth={1.5}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          animate={{
+            d: [
+              `M${startX + bw / 2} ${base - 48} ${bars.map((b, i) => i === 0 ? '' : `L${startX + i * gap + bw / 2} ${base - b.h}`).join(' ')}`,
+              `M${startX + bw / 2} ${base - 54} ${bars.map((b, i) => i === 0 ? '' : `L${startX + i * gap + bw / 2} ${base - b.h - 6}`).join(' ')}`,
+              `M${startX + bw / 2} ${base - 44} ${bars.map((b, i) => i === 0 ? '' : `L${startX + i * gap + bw / 2} ${base - b.h + 4}`).join(' ')}`,
+              `M${startX + bw / 2} ${base - 48} ${bars.map((b, i) => i === 0 ? '' : `L${startX + i * gap + bw / 2} ${base - b.h}`).join(' ')}`,
+            ],
+          }}
+          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+        />
 
-          {/* Oval dish on top face */}
-          {(() => {
-            const ctr = iso(0, 0, H)
-            return (
-              <>
-                <ellipse cx={ctr[0]} cy={ctr[1] - 6} rx={22} ry={8}
-                  className={ISO_STROKE} strokeWidth={1} />
-                <ellipse cx={ctr[0]} cy={ctr[1] - 2} rx={18} ry={6.5}
-                  className={ISO_STROKE_MED} strokeWidth={0.7} />
-                {/* Dish rim */}
-                <path
-                  d={`M${ctr[0] - 22} ${ctr[1] - 6} L${ctr[0] - 22} ${ctr[1] - 2} M${ctr[0] + 22} ${ctr[1] - 6} L${ctr[0] + 22} ${ctr[1] - 2}`}
-                  className={ISO_STROKE_MED} strokeWidth={0.7}
-                />
-              </>
-            )
-          })()}
-        </motion.g>
+        {/* Dot riding the highest bar */}
+        <motion.circle
+          r={3.5}
+          className={FP}
+          animate={{
+            cx: [startX + 5 * gap + bw / 2, startX + 5 * gap + bw / 2],
+            cy: [base - 96, base - 102],
+          }}
+          transition={{ duration: 2, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
+        />
+
+        {/* Subtle horizontal grid lines */}
+        {[40, 65, 90].map(y => (
+          <line key={y} x1={startX - 8} y1={base - y} x2={startX + totalW - gap + bw + 8} y2={base - y}
+            className={T} strokeWidth={0.3} strokeDasharray="3 5" />
+        ))}
       </svg>
     </div>
   )
 }
 
-/*
- * Agents: Cluster of 3D hexagonal prism blocks arranged together.
- * Top row: 2 blocks. Middle: 1 larger. Bottom row: 2 blocks.
- * Small circles on some tops. Like Linear's FIG 0.3.
- */
 function AgentsIllustration() {
-  const hexPrism = (cx: number, cy: number, r: number, h: number, bold?: boolean) => {
-    const pts = Array.from({ length: 6 }, (_, i) => {
-      const a = (Math.PI / 3) * i - Math.PI / 6
-      return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as [number, number]
-    })
-    const topPts = pts.map(([x, y]) => [x, y - h] as [number, number])
-
-    const topFace = `M${topPts.map(p => p.join(',')).join(' L')} Z`
-    const edges: string[] = []
-    for (let i = 0; i < 6; i++) {
-      if (pts[i]![1] >= cy - 2) {
-        edges.push(`M${topPts[i]![0]} ${topPts[i]![1]} L${pts[i]![0]} ${pts[i]![1]}`)
-      }
-    }
-    const visibleFaces: string[] = []
-    for (let i = 0; i < 6; i++) {
-      const j = (i + 1) % 6
-      if (pts[i]![1] >= cy - 4 || pts[j]![1] >= cy - 4) {
-        visibleFaces.push(
-          `M${topPts[i]![0]} ${topPts[i]![1]} L${pts[i]![0]} ${pts[i]![1]} L${pts[j]![0]} ${pts[j]![1]} L${topPts[j]![0]} ${topPts[j]![1]} Z`
-        )
-      }
-    }
-    return { topFace, edges, visibleFaces, bold, topCenter: [cx, cy - h] as [number, number] }
-  }
-
-  const prisms = [
-    hexPrism(112, 100, 22, 28, false),
-    hexPrism(168, 100, 22, 22, false),
-    hexPrism(92, 148, 20, 18, false),
-    hexPrism(140, 140, 24, 34, true),
-    hexPrism(190, 148, 20, 20, false),
+  const cx = 140, cy = 115
+  const nodes = [
+    { x: cx, y: cy, r: 14, primary: true },
+    { x: cx - 56, y: cy - 38, r: 8 },
+    { x: cx + 56, y: cy - 38, r: 8 },
+    { x: cx - 68, y: cy + 28, r: 7 },
+    { x: cx + 68, y: cy + 28, r: 7 },
+    { x: cx - 28, y: cy + 58, r: 7 },
+    { x: cx + 28, y: cy + 58, r: 7 },
+    { x: cx, y: cy - 62, r: 6 },
+  ]
+  const edges: [number, number][] = [
+    [0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[1,3],[2,4],[5,3],[6,4],
   ]
 
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <svg viewBox="0 0 280 260" className="w-full h-full" fill="none">
-        <motion.g
-          animate={{ y: [0, -3, 0] }}
-          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          {prisms.map((p, i) => (
-            <g key={i}>
-              {p.visibleFaces.map((f, fi) => (
-                <path key={`f${fi}`} d={f}
-                  className={p.bold ? ISO_STROKE_MED : ISO_STROKE_LIGHT}
-                  strokeWidth={p.bold ? 0.8 : 0.6}
-                  strokeLinejoin="round"
-                />
-              ))}
-              {p.edges.map((e, ei) => (
-                <path key={`e${ei}`} d={e}
-                  className={p.bold ? ISO_STROKE_MED : ISO_STROKE_LIGHT}
-                  strokeWidth={p.bold ? 0.8 : 0.6}
-                />
-              ))}
-              <path d={p.topFace}
-                className={p.bold ? ISO_STROKE : ISO_STROKE_MED}
-                strokeWidth={p.bold ? 1.2 : 0.9}
-                strokeLinejoin="round"
+      <svg viewBox="0 0 280 220" className="w-full h-full" fill="none">
+        {/* Edges */}
+        {edges.map(([a, b], i) => (
+          <line key={`e${i}`}
+            x1={nodes[a]!.x} y1={nodes[a]!.y}
+            x2={nodes[b]!.x} y2={nodes[b]!.y}
+            className={T} strokeWidth={0.6}
+          />
+        ))}
+
+        {/* Data particles flowing along edges */}
+        {edges.slice(0, 7).map(([a, b], i) => (
+          <motion.circle key={`p${i}`} r={1.8} className={FS}
+            animate={{
+              cx: [nodes[a]!.x, nodes[b]!.x],
+              cy: [nodes[a]!.y, nodes[b]!.y],
+              opacity: [0, 0.6, 0.6, 0],
+            }}
+            transition={{
+              duration: 2.5,
+              repeat: Infinity,
+              delay: i * 0.5,
+              ease: 'easeInOut',
+            }}
+          />
+        ))}
+
+        {/* Nodes */}
+        {nodes.map((n, i) => (
+          <g key={`n${i}`}>
+            {/* Outer breathing ring for primary */}
+            {n.primary && (
+              <motion.circle cx={n.x} cy={n.y}
+                className={S} strokeWidth={0.5} fill="none"
+                animate={{ r: [20, 24, 20] }}
+                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
               />
-              {/* Small circle on top for certain prisms */}
-              {(i === 0 || i === 3) && (
-                <circle cx={p.topCenter[0]} cy={p.topCenter[1]} r={3}
-                  className={ISO_STROKE_MED} strokeWidth={0.7}
-                />
-              )}
-            </g>
-          ))}
-        </motion.g>
+            )}
+            {/* Node ring */}
+            <circle cx={n.x} cy={n.y} r={n.r}
+              className={n.primary ? P : S}
+              strokeWidth={n.primary ? 1.2 : 0.8}
+              fill="none"
+            />
+            {/* Inner dot */}
+            <motion.circle cx={n.x} cy={n.y} r={n.primary ? 4 : 2}
+              className={n.primary ? FP : FS}
+              animate={{ opacity: n.primary ? [0.6, 1, 0.6] : [0.3, 0.6, 0.3] }}
+              transition={{ duration: 2.5, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }}
+            />
+          </g>
+        ))}
       </svg>
     </div>
   )
 }
 
-/*
- * Velocity: Stacked isometric rectangular slabs cascading outward,
- * like pages fanning from a deck. Each has depth (3D) and is slightly
- * offset. Like Linear's FIG 0.4.
- */
 function VelocityIllustration() {
-  const slabCount = 8
-  const slabs = Array.from({ length: slabCount }, (_, i) => {
-    const t = i / (slabCount - 1)
-    return {
-      ox: -28 + t * 14,
-      oy: -8 + t * 3,
-      w: 52 + t * 16,
-      d: 6,
-      h: 5,
-      z: i * 10,
-    }
-  })
+  const cx = 140, cy = 110
+  const lines = [
+    { y: -42, w: 64, offset: 20, speed: 1.8 },
+    { y: -28, w: 92, offset: -8, speed: 1.4 },
+    { y: -14, w: 48, offset: 32, speed: 2.2 },
+    { y: 0, w: 120, offset: -16, speed: 1.0 },
+    { y: 14, w: 72, offset: 12, speed: 1.6 },
+    { y: 28, w: 56, offset: 28, speed: 2.0 },
+    { y: 42, w: 84, offset: -4, speed: 1.2 },
+  ]
 
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <svg viewBox="0 0 280 260" className="w-full h-full" fill="none">
-        <motion.g
-          animate={{ y: [0, -3, 0] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          {slabs.map((s, i) => {
-            const isTop = i === slabCount - 1
-            const box = isoBox(s.ox, s.oy, s.z, s.w, s.d, s.h)
-            const strokeClass = isTop ? ISO_STROKE : i > slabCount - 4 ? ISO_STROKE_MED : ISO_STROKE_LIGHT
-            const sw = isTop ? 1.2 : i > slabCount - 4 ? 0.8 : 0.5
+      <svg viewBox="0 0 280 220" className="w-full h-full" fill="none">
+        {/* Faint horizontal guides */}
+        {lines.map((l, i) => (
+          <line key={`g${i}`}
+            x1={30} y1={cy + l.y} x2={250} y2={cy + l.y}
+            className={T} strokeWidth={0.3}
+          />
+        ))}
 
-            return (
-              <motion.g key={i}
-                animate={{ x: [0, -1.5 * (slabCount - i) * 0.3, 0] }}
-                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: i * 0.15 }}
-              >
-                <path d={box.front} className={strokeClass} strokeWidth={sw} strokeLinejoin="round" />
-                <path d={box.left} className={strokeClass} strokeWidth={sw} strokeLinejoin="round" />
-                <path d={box.right} className={strokeClass} strokeWidth={sw} strokeLinejoin="round" />
-                <path d={box.top} className={strokeClass} strokeWidth={sw} strokeLinejoin="round" />
-              </motion.g>
-            )
-          })}
-        </motion.g>
+        {/* Animated streaks */}
+        {lines.map((l, i) => (
+          <motion.line key={i}
+            y1={cy + l.y} y2={cy + l.y}
+            className={i === 3 ? P : S}
+            strokeWidth={i === 3 ? 2 : 1.2}
+            strokeLinecap="round"
+            animate={{
+              x1: [cx + l.offset - l.w, cx + l.offset + 40 - l.w, cx + l.offset - l.w],
+              x2: [cx + l.offset, cx + l.offset + 40, cx + l.offset],
+            }}
+            transition={{
+              duration: l.speed * 2,
+              repeat: Infinity,
+              ease: 'easeInOut',
+            }}
+          />
+        ))}
+
+        {/* Accent — a bold moving bar on the center line */}
+        <motion.line
+          y1={cy} y2={cy}
+          className={P}
+          strokeWidth={2.5}
+          strokeLinecap="round"
+          animate={{
+            x1: [cx - 60, cx - 30, cx - 60],
+            x2: [cx + 60, cx + 90, cx + 60],
+          }}
+          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+        />
+
+        {/* Small arrowhead at the end of the accent */}
+        <motion.path
+          d="M0 -4 L6 0 L0 4"
+          className={P}
+          strokeWidth={1.2}
+          strokeLinecap="round"
+          strokeLinejoin="round"
+          animate={{ x: [cx + 60, cx + 90, cx + 60] }}
+          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+          style={{ transform: `translateY(${cy}px)` }}
+        />
+
+        {/* Speed metric */}
+        <motion.text
+          x={cx} y={cy + 72}
+          textAnchor="middle"
+          className={FP}
+          style={{ fontSize: 11, fontFamily: MONO, letterSpacing: '0.08em' }}
+          animate={{ opacity: [0.3, 0.6, 0.3] }}
+          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          2.8× VELOCITY
+        </motion.text>
       </svg>
     </div>
   )
