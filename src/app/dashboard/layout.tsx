@@ -1,5 +1,5 @@
 import { redirect } from 'next/navigation'
-import { currentUser } from '@clerk/nextjs/server'
+import { currentUser, auth } from '@clerk/nextjs/server'
 import { DashboardSidebar } from '@/components/dashboard/DashboardSidebar'
 import { CommandMenu } from '@/components/dashboard/CommandMenu'
 import { getWorkspace } from '@/lib/enterprise-store'
@@ -9,13 +9,16 @@ import { MOCK_ENTERPRISE_EMAIL, MOCK_WORKSPACE } from '@/lib/mock-enterprise-dat
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser()
-  if (!user) redirect('/')
+  if (!user) redirect('https://www.saut.app/')
+
+  const { orgId } = await auth()
 
   const isEnterprise =
     user.emailAddresses.some((e) => e.emailAddress === MOCK_ENTERPRISE_EMAIL) ||
-    (user.publicMetadata?.tier as string) === 'enterprise'
+    (user.publicMetadata?.tier as string) === 'enterprise' ||
+    !!orgId
 
-  if (!isEnterprise) redirect('/')
+  if (!isEnterprise) redirect('https://www.saut.app/')
 
   // Auto-seed demo data if the DB is empty
   try { await ensureSeedData() } catch { /* tables may not exist */ }
