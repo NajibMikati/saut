@@ -367,9 +367,15 @@ function HeroProductMockup() {
               </div>
             </div>
             <div className="px-2 space-y-0.5">
-              {[{ l: 'Overview', active: true }, { l: 'Monitors' }, { l: 'All Polls' }, { l: 'Analytics' }, { l: 'Alerts', badge: 2 }].map(n => (
+              {([
+                { l: 'Overview', active: true, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> },
+                { l: 'Monitors', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M2 12a10 10 0 1020 0 10 10 0 00-20 0z"/><path d="M12 12l4.5-4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> },
+                { l: 'All Polls', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="0.5"/><rect x="12" y="6" width="3" height="12" rx="0.5"/><rect x="17" y="13" width="3" height="5" rx="0.5"/></svg> },
+                { l: 'Analytics', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg> },
+                { l: 'Alerts', badge: 2, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
+              ] as { l: string; active?: boolean; badge?: number; icon: React.ReactNode }[]).map(n => (
                 <div key={n.l} className={`flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] ${n.active ? 'bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]' : 'text-gray-500 dark:text-gray-400'}`}>
-                  <div className={`w-[15px] h-[15px] rounded-[4px] ${n.active ? 'bg-gray-200 dark:bg-zinc-600' : 'bg-gray-100 dark:bg-zinc-700'}`} />
+                  <span className={n.active ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400'}>{n.icon}</span>
                   <span className="flex-1">{n.l}</span>
                   {n.badge && <span className="text-[10px] font-semibold bg-red-500 text-white w-[18px] h-[18px] rounded-full flex items-center justify-center">{n.badge}</span>}
                 </div>
@@ -377,10 +383,13 @@ function HeroProductMockup() {
             </div>
             <div className="mt-4 mb-2 px-4"><div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Tools</div></div>
             <div className="px-2 space-y-0.5">
-              {['Export', 'API'].map(t => (
-                <div key={t} className="flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] text-gray-500 dark:text-gray-400">
-                  <div className="w-[15px] h-[15px] rounded-[4px] bg-gray-100 dark:bg-zinc-700" />
-                  <span>{t}</span>
+              {([
+                { l: 'Export', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> },
+                { l: 'API', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> },
+              ] as const).map(t => (
+                <div key={t.l} className="flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] text-gray-500 dark:text-gray-400">
+                  <span className="text-gray-400">{t.icon}</span>
+                  <span>{t.l}</span>
                 </div>
               ))}
             </div>

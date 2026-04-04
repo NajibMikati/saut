@@ -14,28 +14,29 @@ export default clerkMiddleware(async (auth, req) => {
   const host = req.headers.get('host') ?? ''
   const { pathname } = req.nextUrl
 
-  // dashboard.saut.app — Clerk only recognises the primary domain (www.saut.app),
-  // so sign-in/sign-up must happen there. Redirect auth pages to www with a return URL.
+  // dashboard.saut.app — rewrite to /dashboard/* and let Clerk handle auth natively
   if (host === DASHBOARD_HOST || host.startsWith('dashboard.')) {
-    if (pathname.startsWith('/sign-in') || pathname.startsWith('/sign-up')) {
-      const returnTo = `https://${DASHBOARD_HOST}/`
-      const dest = `https://${WWW_HOST}${pathname}?redirect_url=${encodeURIComponent(returnTo)}`
-      return NextResponse.redirect(dest, 307)
-    }
-
     if (pathname === '/' || pathname === '') {
       const url = req.nextUrl.clone()
       url.pathname = '/dashboard'
       return NextResponse.rewrite(url)
     }
 
-    if (!pathname.startsWith('/dashboard') && !pathname.startsWith('/api') && !pathname.startsWith('/_next')) {
+    if (
+      !pathname.startsWith('/dashboard') &&
+      !pathname.startsWith('/sign-in') &&
+      !pathname.startsWith('/sign-up') &&
+      !pathname.startsWith('/api') &&
+      !pathname.startsWith('/_next')
+    ) {
       const url = req.nextUrl.clone()
       url.pathname = `/dashboard${pathname}`
       return NextResponse.rewrite(url)
     }
 
-    await auth.protect()
+    if (!pathname.startsWith('/sign-in') && !pathname.startsWith('/sign-up')) {
+      await auth.protect()
+    }
     return NextResponse.next()
   }
 
