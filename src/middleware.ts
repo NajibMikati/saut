@@ -32,11 +32,7 @@ export default clerkMiddleware(async (auth, req) => {
     return NextResponse.next()
   }
 
-  // www.saut.app/dashboard → redirect to dashboard.saut.app
-  if ((host === WWW_HOST || host === 'saut.app') && pathname.startsWith('/dashboard')) {
-    const dashPath = pathname.replace(/^\/dashboard/, '') || '/'
-    return NextResponse.redirect(new URL(`https://${DASHBOARD_HOST}${dashPath}`, req.url), 308)
-  }
+  // Serve dashboard on the main domain (dashboard.saut.app redirect disabled until subdomain is configured in Vercel)
 
   // Standard auth protection for other protected routes
   if (isProtectedRoute(req)) {

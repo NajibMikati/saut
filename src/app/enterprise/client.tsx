@@ -70,151 +70,124 @@ function Nav() {
   )
 }
 
-/* ─── Animated Illustrations ─── */
+/* ─── Monotone Isometric Illustrations (Linear-style) ─── */
+
+const S = 'stroke-gray-900/70 dark:stroke-white/50'
+const SL = 'stroke-gray-900/20 dark:stroke-white/15'
 
 function SignalIllustration() {
+  const isoY = (x: number, y: number, z: number) => [140 + (x - y) * 0.866, 100 + (x + y) * 0.5 - z]
+  const layers = [0, 18, 36, 54, 72]
   return (
-    <div className="w-full h-full flex items-center justify-center overflow-hidden relative">
-      <svg viewBox="0 0 280 200" className="w-[85%] h-[85%]" fill="none">
-        {[0, 1, 2, 3, 4].map(i => (
-          <g key={i}>
-            <motion.rect
-              x={40 + i * 48}
-              width={24}
-              rx={4}
-              className="fill-blue-500/20 dark:fill-blue-400/20"
-              initial={{ y: 120, height: 40 }}
-              animate={{ y: [120 - i * 12, 80 - i * 8, 120 - i * 12], height: [40 + i * 12, 80 + i * 8, 40 + i * 12] }}
-              transition={{ duration: 3, repeat: Infinity, delay: i * 0.25, ease: 'easeInOut' }}
+    <div className="w-full h-full flex items-center justify-center">
+      <svg viewBox="0 0 280 200" className="w-[80%] h-[80%]" fill="none">
+        {layers.map((z, i) => {
+          const [x1, y1] = isoY(-40, -40, z)
+          const [x2, y2] = isoY(40, -40, z)
+          const [x3, y3] = isoY(40, 40, z)
+          const [x4, y4] = isoY(-40, 40, z)
+          return (
+            <motion.path
+              key={i}
+              d={`M${x1} ${y1} L${x2} ${y2} L${x3} ${y3} L${x4} ${y4} Z`}
+              className={i === layers.length - 1 ? S : SL}
+              strokeWidth={i === layers.length - 1 ? 1.2 : 0.8}
+              initial={{ opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.6, delay: i * 0.12, ease: 'easeOut' }}
             />
-            <motion.rect
-              x={40 + i * 48}
-              width={24}
-              rx={4}
-              className="fill-blue-500 dark:fill-blue-400"
-              initial={{ y: 140, height: 20 }}
-              animate={{ y: [140 - i * 6, 120 - i * 4, 140 - i * 6], height: [20 + i * 6, 40 + i * 4, 20 + i * 6] }}
-              transition={{ duration: 3, repeat: Infinity, delay: i * 0.25, ease: 'easeInOut' }}
+          )
+        })}
+        {/* Oval on top layer */}
+        <motion.ellipse
+          cx={140} cy={28} rx={32} ry={12}
+          className={S}
+          strokeWidth={1.2}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }}
+          transition={{ delay: 0.8, duration: 0.5 }}
+        />
+        {/* Vertical edges */}
+        {([[-40,-40], [40,-40], [40,40], [-40,40]] as const).map(([x,y], i) => {
+          const [bx, by] = isoY(x, y, 0)
+          const [tx, ty] = isoY(x, y, 72)
+          return (
+            <motion.line key={`v${i}`} x1={bx} y1={by} x2={tx} y2={ty} className={SL} strokeWidth={0.6}
+              initial={{ pathLength: 0 }} animate={{ pathLength: 1 }}
+              transition={{ duration: 0.5, delay: 0.3 + i * 0.08 }}
             />
-          </g>
-        ))}
-        <motion.path
-          d="M28 130 Q70 80 112 110 T196 90 T280 100"
-          className="stroke-blue-500 dark:stroke-blue-400"
-          strokeWidth={2}
-          strokeLinecap="round"
-          fill="none"
-          initial={{ pathLength: 0, opacity: 0 }}
-          animate={{ pathLength: 1, opacity: 1 }}
-          transition={{ duration: 2, repeat: Infinity, repeatType: 'loop', ease: 'easeInOut' }}
-        />
-        <motion.circle
-          cx={28} cy={130} r={4}
-          className="fill-blue-500 dark:fill-blue-400"
-          animate={{ cx: [28, 112, 196, 280], cy: [130, 110, 90, 100] }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-        />
+          )
+        })}
       </svg>
     </div>
   )
 }
 
 function AgentsIllustration() {
-  const nodes = [
-    { x: 140, y: 40 },
-    { x: 60, y: 100 }, { x: 140, y: 100 }, { x: 220, y: 100 },
-    { x: 100, y: 160 }, { x: 180, y: 160 },
+  const hexPoints = (cx: number, cy: number, r: number) => {
+    return Array.from({ length: 6 }, (_, i) => {
+      const a = (Math.PI / 3) * i - Math.PI / 6
+      return `${cx + r * Math.cos(a)},${cy + r * Math.sin(a)}`
+    }).join(' ')
+  }
+  const hexes = [
+    { x: 140, y: 70, r: 28 },
+    { x: 100, y: 120, r: 22 }, { x: 180, y: 120, r: 22 },
+    { x: 80, y: 165, r: 18 }, { x: 140, y: 158, r: 18 }, { x: 200, y: 165, r: 18 },
   ]
-  const edges: [number, number][] = [[0,1],[0,2],[0,3],[1,4],[2,4],[2,5],[3,5]]
   return (
-    <div className="w-full h-full flex items-center justify-center overflow-hidden">
-      <svg viewBox="0 0 280 200" className="w-[85%] h-[85%]" fill="none">
-        {edges.map(([a, b], i) => (
-          <motion.line
+    <div className="w-full h-full flex items-center justify-center">
+      <svg viewBox="0 0 280 210" className="w-[80%] h-[80%]" fill="none">
+        {hexes.map((h, i) => (
+          <motion.polygon
             key={i}
-            x1={nodes[a]!.x} y1={nodes[a]!.y} x2={nodes[b]!.x} y2={nodes[b]!.y}
-            className="stroke-purple-300/50 dark:stroke-purple-400/30"
-            strokeWidth={1.5}
-            initial={{ pathLength: 0 }}
-            animate={{ pathLength: 1 }}
-            transition={{ duration: 1.2, delay: i * 0.15, ease: 'easeOut' }}
+            points={hexPoints(h.x, h.y, h.r)}
+            className={S}
+            strokeWidth={i === 0 ? 1.2 : 0.9}
+            strokeLinejoin="round"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 0.5, delay: i * 0.1, ease: 'easeOut' }}
+            style={{ transformOrigin: `${h.x}px ${h.y}px` }}
           />
         ))}
-        {edges.map(([a, b], i) => (
-          <motion.circle
-            key={`pulse-${i}`}
-            r={3}
-            className="fill-purple-500 dark:fill-purple-400"
-            initial={{ cx: nodes[a]!.x, cy: nodes[a]!.y, opacity: 0 }}
-            animate={{ cx: [nodes[a]!.x, nodes[b]!.x], cy: [nodes[a]!.y, nodes[b]!.y], opacity: [0, 1, 1, 0] }}
-            transition={{ duration: 2, repeat: Infinity, delay: 1.5 + i * 0.4, ease: 'easeInOut' }}
-          />
-        ))}
-        {nodes.map((n, i) => (
-          <motion.circle
-            key={i}
-            cx={n.x} cy={n.y} r={i === 0 ? 10 : 7}
-            className={i === 0 ? 'fill-purple-500 dark:fill-purple-400' : 'fill-purple-200 dark:fill-purple-500/40 stroke-purple-400 dark:stroke-purple-400/60'}
-            strokeWidth={i === 0 ? 0 : 1.5}
-            initial={{ scale: 0 }}
-            animate={{ scale: 1 }}
-            transition={{ duration: 0.5, delay: 0.3 + i * 0.1, type: 'spring' }}
-          />
-        ))}
-        <motion.text
-          x={140} y={44} textAnchor="middle" className="fill-white dark:fill-black text-[10px] font-bold" style={{ fontFamily: MONO }}
-          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.8 }}
-        >AI</motion.text>
+        {/* Small circle on top hex */}
+        <motion.circle cx={140} cy={55} r={4} className={S} strokeWidth={1}
+          initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.7 }}
+        />
       </svg>
     </div>
   )
 }
 
 function VelocityIllustration() {
+  const slabs = Array.from({ length: 7 }, (_, i) => ({
+    x: 80 + i * 8,
+    y: 60 + i * 14,
+    w: 120 - i * 10,
+    h: 6,
+  }))
   return (
-    <div className="w-full h-full flex items-center justify-center overflow-hidden relative">
-      <svg viewBox="0 0 280 200" className="w-[85%] h-[85%]" fill="none">
-        {[0, 1, 2, 3, 4, 5].map(i => (
-          <motion.line
-            key={i}
-            x1={30 + i * 16}
-            y1={100}
-            x2={80 + i * 16}
-            y2={100}
-            className="stroke-pink-400/30 dark:stroke-pink-400/20"
-            strokeWidth={2}
-            strokeLinecap="round"
-            initial={{ x1: 280, x2: 320 }}
-            animate={{ x1: [-40, 280], x2: [0, 320] }}
-            transition={{ duration: 1.8, repeat: Infinity, delay: i * 0.3, ease: 'linear' }}
-          />
-        ))}
-        <motion.circle
-          cx={180} cy={100} r={32}
-          className="stroke-pink-500/20 dark:stroke-pink-400/20"
-          strokeWidth={3}
-          initial={{ scale: 0.8, opacity: 0 }}
-          animate={{ scale: [0.8, 1.1, 0.8], opacity: [0.3, 0.6, 0.3] }}
-          transition={{ duration: 2.5, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.circle
-          cx={180} cy={100} r={20}
-          className="fill-pink-500/10 dark:fill-pink-400/10 stroke-pink-500 dark:stroke-pink-400"
-          strokeWidth={2}
-        />
-        <motion.text
-          x={180} y={105} textAnchor="middle"
-          className="fill-pink-600 dark:fill-pink-400 text-[14px] font-bold" style={{ fontFamily: MONO }}
-        >2.8×</motion.text>
-        <motion.path
-          d="M220 100 L250 80 M220 100 L250 100 M220 100 L250 120"
-          className="stroke-pink-500 dark:stroke-pink-400"
-          strokeWidth={2}
-          strokeLinecap="round"
-          initial={{ opacity: 0, x: -10 }}
-          animate={{ opacity: [0, 1, 0], x: [-10, 20, 40] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeOut' }}
-        />
+    <div className="w-full h-full flex items-center justify-center">
+      <svg viewBox="0 0 280 200" className="w-[80%] h-[80%]" fill="none">
+        {slabs.map((s, i) => {
+          const x1 = s.x
+          const x2 = s.x + s.w
+          const y1 = s.y
+          const yOff = s.h
+          const skew = 12
+          return (
+            <motion.path
+              key={i}
+              d={`M${x1} ${y1} L${x2} ${y1} L${x2 + skew} ${y1 - 8} L${x1 + skew} ${y1 - 8} Z M${x1} ${y1} L${x1} ${y1 + yOff} L${x2} ${y1 + yOff} L${x2} ${y1} M${x2} ${y1} L${x2 + skew} ${y1 - 8}`}
+              className={i === 0 ? S : SL}
+              strokeWidth={i === 0 ? 1.2 : 0.7}
+              strokeLinejoin="round"
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              transition={{ duration: 0.5, delay: i * 0.08, ease: 'easeOut' }}
+            />
+          )
+        })}
       </svg>
     </div>
   )
@@ -346,15 +319,15 @@ function HeroProductMockup() {
 
               <div>
                 <SectionHeader label="Top Movers — 24h" />
-                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-x-auto">
-                  <table className="w-full table-fixed min-w-[640px]">
+                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                  <table className="w-full table-fixed">
                     <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
                       <th className="py-2 px-4 text-left">Poll</th>
                       <th className="py-2 px-2 text-left w-[60px]">Cat</th>
                       <th className="py-2 px-2 text-center w-[50px]">Voices</th>
-                      <th className="py-2 px-2 w-[100px]">Sentiment</th>
+                      <th className="py-2 px-2 w-[80px]">Sentiment</th>
                       <th className="py-2 px-2 text-center w-[50px]">Δ 24h</th>
-                      <th className="py-2 px-2 w-[56px]" />
+                      <th className="py-2 px-2 w-[48px]" />
                     </tr></thead>
                     <tbody>{heroPolls.map((p, i) => (
                       <tr key={i} className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer">
@@ -553,10 +526,10 @@ function MonitorSnippet() {
         <div className="flex flex-1 min-h-0">
           <div className="flex-1 min-w-0 overflow-y-auto px-6 py-4 space-y-5">
             <div><SectionHeader label="Tracked Polls" />
-            <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-x-auto"><table className="w-full table-fixed min-w-[640px]">
+            <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden"><table className="w-full table-fixed">
               <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
-                <th className="py-2 px-4 text-left">Poll</th><th className="py-2 px-2 w-[56px]">Cat</th><th className="py-2 px-2 w-[100px]">Sentiment</th>
-                <th className="py-2 px-2 text-right w-[56px]">Voices</th><th className="py-2 px-2 text-center w-[56px]">Vel</th><th className="py-2 px-2 text-center w-[48px]">Δ</th><th className="py-2 px-2 w-[56px]" />
+                <th className="py-2 px-4 text-left">Poll</th><th className="py-2 px-2 w-[56px]">Cat</th><th className="py-2 px-2 w-[80px]">Sentiment</th>
+                <th className="py-2 px-2 text-right w-[56px]">Voices</th><th className="py-2 px-2 text-center w-[48px]">Vel</th><th className="py-2 px-2 text-center w-[44px]">Δ</th><th className="py-2 px-2 w-[48px]" />
               </tr></thead>
               <tbody>{MONITOR_POLLS.map(p => (
                 <tr key={p.id} className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer">
