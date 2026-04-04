@@ -14,7 +14,7 @@ export default clerkMiddleware(async (auth, req) => {
   const host = req.headers.get('host') ?? ''
   const { pathname } = req.nextUrl
 
-  // dashboard.saut.app — rewrite to /dashboard/* and let Clerk handle auth natively
+  // dashboard.saut.app — rewrite to /dashboard/*, Clerk handles auth via its hosted pages
   if (host === DASHBOARD_HOST || host.startsWith('dashboard.')) {
     if (pathname === '/' || pathname === '') {
       const url = req.nextUrl.clone()
@@ -24,8 +24,6 @@ export default clerkMiddleware(async (auth, req) => {
 
     if (
       !pathname.startsWith('/dashboard') &&
-      !pathname.startsWith('/sign-in') &&
-      !pathname.startsWith('/sign-up') &&
       !pathname.startsWith('/api') &&
       !pathname.startsWith('/_next')
     ) {
@@ -34,9 +32,7 @@ export default clerkMiddleware(async (auth, req) => {
       return NextResponse.rewrite(url)
     }
 
-    if (!pathname.startsWith('/sign-in') && !pathname.startsWith('/sign-up')) {
-      await auth.protect()
-    }
+    await auth.protect()
     return NextResponse.next()
   }
 

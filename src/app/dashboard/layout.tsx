@@ -9,7 +9,7 @@ import { MOCK_ENTERPRISE_EMAIL, MOCK_WORKSPACE } from '@/lib/mock-enterprise-dat
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
   const user = await currentUser()
-  if (!user) redirect('/sign-in')
+  if (!user) redirect('/')
 
   const isEnterprise =
     user.emailAddresses.some((e) => e.emailAddress === MOCK_ENTERPRISE_EMAIL) ||
