@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform, useInView } from 'framer-motion'
 import Link from 'next/link'
 import {
   SignInButton,
+  SignUpButton,
   SignedIn,
   SignedOut,
   UserButton,
@@ -55,7 +56,9 @@ function Nav() {
             <SignInButton>
               <button className="text-[14px] text-gray-500 dark:text-gray-400 bg-transparent border-none cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors" style={{ fontFamily: FONT }}>Log in</button>
             </SignInButton>
-            <Link href="/enterprise/sign-up" className="text-[14px] font-medium text-white bg-black dark:bg-white dark:text-black rounded-full px-4 py-2 no-underline hover:opacity-90 transition-opacity" style={{ fontFamily: FONT }}>Sign up</Link>
+            <SignUpButton>
+              <button className="text-[14px] font-medium text-white bg-black dark:bg-white dark:text-black rounded-full px-4 py-2 border-none cursor-pointer hover:opacity-90 transition-opacity" style={{ fontFamily: FONT }}>Sign up</button>
+            </SignUpButton>
           </SignedOut>
           <SignedIn>
             <Link href="/create" className="text-[14px] font-medium text-white bg-black dark:bg-white dark:text-black rounded-full px-4 py-2 no-underline hover:opacity-90 transition-opacity" style={{ fontFamily: FONT }}>Create</Link>
@@ -67,276 +70,240 @@ function Nav() {
   )
 }
 
-/* ─── Isometric Illustrations — centered, continuous animation ─── */
+/* ─── Isometric Illustrations (Linear-style, subtle float) ─── */
+
+const ISO_STROKE = 'stroke-gray-800/80 dark:stroke-white/[0.45]'
+const ISO_STROKE_MED = 'stroke-gray-600/40 dark:stroke-white/[0.2]'
+const ISO_STROKE_LIGHT = 'stroke-gray-400/25 dark:stroke-white/[0.1]'
+
+function iso(x: number, y: number, z: number, cx = 140, cy = 135): [number, number] {
+  return [cx + (x - y) * 0.866, cy + (x + y) * 0.5 - z]
+}
+
+function isoBox(
+  ox: number, oy: number, oz: number,
+  w: number, d: number, h: number,
+  cx?: number, cy?: number,
+): { top: string; left: string; right: string; front: string } {
+  const tfl = iso(ox, oy + d, oz + h, cx, cy)
+  const tfr = iso(ox + w, oy + d, oz + h, cx, cy)
+  const tbr = iso(ox + w, oy, oz + h, cx, cy)
+  const tbl = iso(ox, oy, oz + h, cx, cy)
+  const bfl = iso(ox, oy + d, oz, cx, cy)
+  const bfr = iso(ox + w, oy + d, oz, cx, cy)
+  const bbr = iso(ox + w, oy, oz, cx, cy)
+
+  const top = `M${tfl[0]} ${tfl[1]} L${tfr[0]} ${tfr[1]} L${tbr[0]} ${tbr[1]} L${tbl[0]} ${tbl[1]} Z`
+  const left = `M${tfl[0]} ${tfl[1]} L${bfl[0]} ${bfl[1]} L${bfr[0]} ${bfr[1]} L${tfr[0]} ${tfr[1]} Z`
+  const right = `M${tfr[0]} ${tfr[1]} L${bfr[0]} ${bfr[1]} L${bbr[0]} ${bbr[1]} L${tbr[0]} ${tbr[1]} Z`
+  const front = `M${tfl[0]} ${tfl[1]} L${tbl[0]} ${tbl[1]} L${iso(ox, oy, oz, cx, cy)[0]} ${iso(ox, oy, oz, cx, cy)[1]} L${bfl[0]} ${bfl[1]} Z`
+
+  return { top, left, right, front }
+}
 
 /*
- * Signal: Concentric radar rings with a sweeping scan line and pulsing data
- * points. Represents continuous real-time sentiment monitoring.
+ * Signal: Isometric container box with stacked horizontal data layers
+ * inside, and an oval dish on the top face. Like Linear's FIG 0.2.
  */
 function SignalIllustration() {
-  const cx = 140, cy = 120
-  const rings = [24, 44, 64, 84]
-  const dataPoints = [
-    { angle: 35, ring: 2, size: 3 },
-    { angle: 110, ring: 3, size: 2.5 },
-    { angle: 200, ring: 1, size: 2 },
-    { angle: 280, ring: 3, size: 3.5 },
-    { angle: 160, ring: 2, size: 2 },
-    { angle: 320, ring: 1, size: 2.5 },
-  ]
+  const W = 48, D = 38, H = 56
+  const ox = -W / 2, oy = -D / 2
+
+  const box = isoBox(ox, oy, 0, W, D, H)
+  const layers = [8, 18, 28, 38]
 
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <svg viewBox="0 0 280 240" className="w-full h-full" fill="none">
-        {/* Concentric rings */}
-        {rings.map((r, i) => (
-          <circle key={i} cx={cx} cy={cy} r={r}
-            className="stroke-gray-300/30 dark:stroke-white/[0.08]"
-            strokeWidth={0.5}
-          />
-        ))}
+      <svg viewBox="0 0 280 260" className="w-full h-full" fill="none">
+        <motion.g
+          animate={{ y: [0, -4, 0] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          {/* Horizontal layer planes inside the box */}
+          {layers.map((z, i) => {
+            const lfl = iso(ox, oy + D, z)
+            const lfr = iso(ox + W, oy + D, z)
+            const lbr = iso(ox + W, oy, z)
+            const lbl = iso(ox, oy, z)
+            return (
+              <motion.path
+                key={`layer-${i}`}
+                d={`M${lfl[0]} ${lfl[1]} L${lfr[0]} ${lfr[1]} L${lbr[0]} ${lbr[1]} L${lbl[0]} ${lbl[1]} Z`}
+                className={ISO_STROKE_LIGHT}
+                strokeWidth={0.7}
+                strokeLinejoin="round"
+                animate={{ y: [0, -1.5, 0, 1.5, 0] }}
+                transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut', delay: i * 0.4 }}
+              />
+            )
+          })}
 
-        {/* Cross-hairs */}
-        <line x1={cx - 90} y1={cy} x2={cx + 90} y2={cy} className="stroke-gray-300/20 dark:stroke-white/[0.05]" strokeWidth={0.4} />
-        <line x1={cx} y1={cy - 90} x2={cx} y2={cy + 90} className="stroke-gray-300/20 dark:stroke-white/[0.05]" strokeWidth={0.4} />
+          {/* Grid lines on each layer */}
+          {layers.map((z, i) => (
+            <g key={`grid-${i}`}>
+              {[-12, 0, 12].map(gx => {
+                const [x1, y1] = iso(gx, oy + D, z)
+                const [x2, y2] = iso(gx, oy, z)
+                return <line key={gx} x1={x1} y1={y1} x2={x2} y2={y2} className="stroke-gray-300/10 dark:stroke-white/[0.04]" strokeWidth={0.3} />
+              })}
+            </g>
+          ))}
 
-        {/* Sweeping scan line — rotates continuously */}
-        <motion.line
-          x1={cx} y1={cy} x2={cx} y2={cy - 84}
-          className="stroke-gray-700/50 dark:stroke-white/30"
-          strokeWidth={1}
-          strokeLinecap="round"
-          style={{ transformOrigin: `${cx}px ${cy}px` }}
-          animate={{ rotate: [0, 360] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-        />
+          {/* Box edges — left face, right face, top face */}
+          <path d={box.front} className={ISO_STROKE_MED} strokeWidth={0.8} strokeLinejoin="round" />
+          <path d={box.left} className={ISO_STROKE_MED} strokeWidth={0.8} strokeLinejoin="round" />
+          <path d={box.right} className={ISO_STROKE_MED} strokeWidth={0.8} strokeLinejoin="round" />
+          <path d={box.top} className={ISO_STROKE} strokeWidth={1.2} strokeLinejoin="round" />
 
-        {/* Sweep trail / arc fade */}
-        <motion.path
-          d={`M${cx} ${cy} L${cx} ${cy - 84} A84 84 0 0 1 ${cx + 42} ${cy - 72.7} Z`}
-          className="fill-gray-500/[0.04] dark:fill-white/[0.03]"
-          style={{ transformOrigin: `${cx}px ${cy}px` }}
-          animate={{ rotate: [0, 360] }}
-          transition={{ duration: 6, repeat: Infinity, ease: 'linear' }}
-        />
-
-        {/* Data points — pulse when the sweep passes over them */}
-        {dataPoints.map((dp, i) => {
-          const r = rings[dp.ring]!
-          const rad = (dp.angle * Math.PI) / 180
-          const px = cx + r * Math.cos(rad - Math.PI / 2)
-          const py = cy + r * Math.sin(rad - Math.PI / 2)
-          return (
-            <motion.circle
-              key={i} cx={px} cy={py} r={dp.size}
-              className="fill-gray-600/40 dark:fill-white/25"
-              animate={{
-                r: [dp.size, dp.size + 1.5, dp.size],
-                opacity: [0.25, 0.7, 0.25],
-              }}
-              transition={{
-                duration: 1.2,
-                repeat: Infinity,
-                delay: (dp.angle / 360) * 6,
-                ease: 'easeInOut',
-              }}
-            />
-          )
-        })}
-
-        {/* Center dot */}
-        <circle cx={cx} cy={cy} r={2.5} className="fill-gray-700/60 dark:fill-white/40" />
-        <motion.circle cx={cx} cy={cy} r={6}
-          className="stroke-gray-600/30 dark:stroke-white/15"
-          strokeWidth={0.6}
-          animate={{ r: [6, 9, 6], opacity: [0.3, 0.15, 0.3] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        />
+          {/* Oval dish on top face */}
+          {(() => {
+            const ctr = iso(0, 0, H)
+            return (
+              <>
+                <ellipse cx={ctr[0]} cy={ctr[1] - 6} rx={22} ry={8}
+                  className={ISO_STROKE} strokeWidth={1} />
+                <ellipse cx={ctr[0]} cy={ctr[1] - 2} rx={18} ry={6.5}
+                  className={ISO_STROKE_MED} strokeWidth={0.7} />
+                {/* Dish rim */}
+                <path
+                  d={`M${ctr[0] - 22} ${ctr[1] - 6} L${ctr[0] - 22} ${ctr[1] - 2} M${ctr[0] + 22} ${ctr[1] - 6} L${ctr[0] + 22} ${ctr[1] - 2}`}
+                  className={ISO_STROKE_MED} strokeWidth={0.7}
+                />
+              </>
+            )
+          })()}
+        </motion.g>
       </svg>
     </div>
   )
 }
 
 /*
- * Agents: Central hub with orbital paths. Three concentric orbits, each
- * with nodes that rotate at different speeds. Connections form between
- * the central hub and orbiting nodes. Represents AI agents collaborating.
+ * Agents: Cluster of 3D hexagonal prism blocks arranged together.
+ * Top row: 2 blocks. Middle: 1 larger. Bottom row: 2 blocks.
+ * Small circles on some tops. Like Linear's FIG 0.3.
  */
 function AgentsIllustration() {
-  const cx = 140, cy = 120
-  const orbits = [
-    { r: 30, nodes: 2, speed: 8, size: 6, offset: 0 },
-    { r: 54, nodes: 3, speed: 12, size: 5, offset: 45 },
-    { r: 78, nodes: 4, speed: 18, size: 4, offset: 20 },
+  const hexPrism = (cx: number, cy: number, r: number, h: number, bold?: boolean) => {
+    const pts = Array.from({ length: 6 }, (_, i) => {
+      const a = (Math.PI / 3) * i - Math.PI / 6
+      return [cx + r * Math.cos(a), cy + r * Math.sin(a)] as [number, number]
+    })
+    const topPts = pts.map(([x, y]) => [x, y - h] as [number, number])
+
+    const topFace = `M${topPts.map(p => p.join(',')).join(' L')} Z`
+    const edges: string[] = []
+    for (let i = 0; i < 6; i++) {
+      if (pts[i]![1] >= cy - 2) {
+        edges.push(`M${topPts[i]![0]} ${topPts[i]![1]} L${pts[i]![0]} ${pts[i]![1]}`)
+      }
+    }
+    const visibleFaces: string[] = []
+    for (let i = 0; i < 6; i++) {
+      const j = (i + 1) % 6
+      if (pts[i]![1] >= cy - 4 || pts[j]![1] >= cy - 4) {
+        visibleFaces.push(
+          `M${topPts[i]![0]} ${topPts[i]![1]} L${pts[i]![0]} ${pts[i]![1]} L${pts[j]![0]} ${pts[j]![1]} L${topPts[j]![0]} ${topPts[j]![1]} Z`
+        )
+      }
+    }
+    return { topFace, edges, visibleFaces, bold, topCenter: [cx, cy - h] as [number, number] }
+  }
+
+  const prisms = [
+    hexPrism(112, 100, 22, 28, false),
+    hexPrism(168, 100, 22, 22, false),
+    hexPrism(92, 148, 20, 18, false),
+    hexPrism(140, 140, 24, 34, true),
+    hexPrism(190, 148, 20, 20, false),
   ]
 
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <svg viewBox="0 0 280 240" className="w-full h-full" fill="none">
-        {/* Orbit rings */}
-        {orbits.map((o, i) => (
-          <circle key={i} cx={cx} cy={cy} r={o.r}
-            className="stroke-gray-300/20 dark:stroke-white/[0.06]"
-            strokeWidth={0.5}
-            strokeDasharray="3 4"
-          />
-        ))}
-
-        {/* Orbiting nodes + their connection lines to center */}
-        {orbits.map((orbit, oi) =>
-          Array.from({ length: orbit.nodes }, (_, ni) => {
-            const baseAngle = orbit.offset + (ni * 360) / orbit.nodes
-            return (
-              <motion.g
-                key={`${oi}-${ni}`}
-                style={{ transformOrigin: `${cx}px ${cy}px` }}
-                animate={{ rotate: [baseAngle, baseAngle + 360] }}
-                transition={{ duration: orbit.speed, repeat: Infinity, ease: 'linear' }}
-              >
-                {/* Connection line from center to node */}
-                <line
-                  x1={cx} y1={cy} x2={cx + orbit.r} y2={cy}
-                  className="stroke-gray-400/15 dark:stroke-white/[0.06]"
-                  strokeWidth={0.4}
+      <svg viewBox="0 0 280 260" className="w-full h-full" fill="none">
+        <motion.g
+          animate={{ y: [0, -3, 0] }}
+          transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          {prisms.map((p, i) => (
+            <g key={i}>
+              {p.visibleFaces.map((f, fi) => (
+                <path key={`f${fi}`} d={f}
+                  className={p.bold ? ISO_STROKE_MED : ISO_STROKE_LIGHT}
+                  strokeWidth={p.bold ? 0.8 : 0.6}
+                  strokeLinejoin="round"
                 />
-                {/* Node circle */}
-                <circle
-                  cx={cx + orbit.r} cy={cy} r={orbit.size}
-                  className="stroke-gray-500/40 dark:stroke-white/20"
-                  strokeWidth={0.8}
-                  fill="none"
+              ))}
+              {p.edges.map((e, ei) => (
+                <path key={`e${ei}`} d={e}
+                  className={p.bold ? ISO_STROKE_MED : ISO_STROKE_LIGHT}
+                  strokeWidth={p.bold ? 0.8 : 0.6}
                 />
-                {/* Node inner dot */}
-                <circle
-                  cx={cx + orbit.r} cy={cy} r={1.5}
-                  className="fill-gray-600/50 dark:fill-white/30"
+              ))}
+              <path d={p.topFace}
+                className={p.bold ? ISO_STROKE : ISO_STROKE_MED}
+                strokeWidth={p.bold ? 1.2 : 0.9}
+                strokeLinejoin="round"
+              />
+              {/* Small circle on top for certain prisms */}
+              {(i === 0 || i === 3) && (
+                <circle cx={p.topCenter[0]} cy={p.topCenter[1]} r={3}
+                  className={ISO_STROKE_MED} strokeWidth={0.7}
                 />
-              </motion.g>
-            )
-          })
-        )}
-
-        {/* Data pulses from center outward */}
-        {[0, 1, 2].map(i => (
-          <motion.circle
-            key={`pulse-${i}`}
-            cx={cx} cy={cy}
-            className="stroke-gray-500/20 dark:stroke-white/10"
-            strokeWidth={0.6}
-            fill="none"
-            animate={{ r: [8, 84], opacity: [0.4, 0] }}
-            transition={{ duration: 3, repeat: Infinity, delay: i * 1, ease: 'easeOut' }}
-          />
-        ))}
-
-        {/* Central hub — two rings + core */}
-        <circle cx={cx} cy={cy} r={12}
-          className="stroke-gray-600/40 dark:stroke-white/20"
-          strokeWidth={0.8} fill="none"
-        />
-        <circle cx={cx} cy={cy} r={7}
-          className="stroke-gray-700/50 dark:stroke-white/30"
-          strokeWidth={1} fill="none"
-        />
-        <circle cx={cx} cy={cy} r={3}
-          className="fill-gray-700/60 dark:fill-white/40"
-        />
+              )}
+            </g>
+          ))}
+        </motion.g>
       </svg>
     </div>
   )
 }
 
 /*
- * Velocity: Horizontal bars that stream left-to-right at varying speeds,
- * centered vertically with a subtle gauge arc on the left. Like a data
- * throughput visualization. Represents speed of insight delivery.
+ * Velocity: Stacked isometric rectangular slabs cascading outward,
+ * like pages fanning from a deck. Each has depth (3D) and is slightly
+ * offset. Like Linear's FIG 0.4.
  */
 function VelocityIllustration() {
-  const cx = 140, cy = 120
-  const barData = [
-    { y: -50, w: 90, speed: 2.0, delay: 0 },
-    { y: -35, w: 120, speed: 1.6, delay: 0.3 },
-    { y: -20, w: 70, speed: 2.4, delay: 0.1 },
-    { y: -5, w: 140, speed: 1.2, delay: 0.5 },
-    { y: 10, w: 100, speed: 1.8, delay: 0.2 },
-    { y: 25, w: 60, speed: 2.6, delay: 0.4 },
-    { y: 40, w: 110, speed: 1.4, delay: 0.15 },
-    { y: 55, w: 80, speed: 2.2, delay: 0.35 },
-  ]
+  const slabCount = 8
+  const slabs = Array.from({ length: slabCount }, (_, i) => {
+    const t = i / (slabCount - 1)
+    return {
+      ox: -28 + t * 14,
+      oy: -8 + t * 3,
+      w: 52 + t * 16,
+      d: 6,
+      h: 5,
+      z: i * 10,
+    }
+  })
 
   return (
     <div className="w-full h-full flex items-center justify-center">
-      <svg viewBox="0 0 280 240" className="w-full h-full" fill="none">
-        {/* Background horizontal guide lines */}
-        {barData.map((b, i) => (
-          <line key={`guide-${i}`}
-            x1={20} y1={cy + b.y} x2={260} y2={cy + b.y}
-            className="stroke-gray-200/20 dark:stroke-white/[0.03]"
-            strokeWidth={0.3}
-          />
-        ))}
+      <svg viewBox="0 0 280 260" className="w-full h-full" fill="none">
+        <motion.g
+          animate={{ y: [0, -3, 0] }}
+          transition={{ duration: 6, repeat: Infinity, ease: 'easeInOut' }}
+        >
+          {slabs.map((s, i) => {
+            const isTop = i === slabCount - 1
+            const box = isoBox(s.ox, s.oy, s.z, s.w, s.d, s.h)
+            const strokeClass = isTop ? ISO_STROKE : i > slabCount - 4 ? ISO_STROKE_MED : ISO_STROKE_LIGHT
+            const sw = isTop ? 1.2 : i > slabCount - 4 ? 0.8 : 0.5
 
-        {/* Streaming bars — each slides right continuously */}
-        {barData.map((b, i) => (
-          <motion.rect
-            key={i}
-            y={cy + b.y - 3}
-            height={6}
-            rx={3}
-            className="fill-gray-400/20 dark:fill-white/[0.08]"
-            animate={{
-              x: [-b.w, 280],
-              width: [b.w, b.w],
-              opacity: [0, 0.6, 0.6, 0],
-            }}
-            transition={{
-              duration: b.speed,
-              repeat: Infinity,
-              delay: b.delay,
-              ease: 'linear',
-            }}
-          />
-        ))}
-
-        {/* Accent bar — bolder, faster */}
-        <motion.rect
-          y={cy - 8}
-          height={6}
-          rx={3}
-          className="fill-gray-600/30 dark:fill-white/15"
-          animate={{
-            x: [-160, 280],
-            width: [160, 160],
-            opacity: [0, 0.8, 0.8, 0],
-          }}
-          transition={{ duration: 1.8, repeat: Infinity, delay: 0.8, ease: 'linear' }}
-        />
-
-        {/* Vertical position marker — pulsing */}
-        <motion.line
-          x1={cx} y1={cy - 60} x2={cx} y2={cy + 65}
-          className="stroke-gray-500/15 dark:stroke-white/[0.06]"
-          strokeWidth={0.6}
-          strokeDasharray="2 3"
-          animate={{ opacity: [0.15, 0.35, 0.15] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        />
-
-        {/* Speed indicator — small arc gauge bottom-right */}
-        <motion.path
-          d={`M${cx + 60} ${cy + 70} A30 30 0 0 1 ${cx + 90} ${cy + 55}`}
-          className="stroke-gray-500/30 dark:stroke-white/15"
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          animate={{ pathLength: [0.3, 1, 0.3] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        />
-        <motion.circle
-          cx={cx + 90} cy={cy + 55} r={2}
-          className="fill-gray-600/50 dark:fill-white/30"
-          animate={{ opacity: [0.3, 0.8, 0.3] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        />
+            return (
+              <motion.g key={i}
+                animate={{ x: [0, -1.5 * (slabCount - i) * 0.3, 0] }}
+                transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: i * 0.15 }}
+              >
+                <path d={box.front} className={strokeClass} strokeWidth={sw} strokeLinejoin="round" />
+                <path d={box.left} className={strokeClass} strokeWidth={sw} strokeLinejoin="round" />
+                <path d={box.right} className={strokeClass} strokeWidth={sw} strokeLinejoin="round" />
+                <path d={box.top} className={strokeClass} strokeWidth={sw} strokeLinejoin="round" />
+              </motion.g>
+            )
+          })}
+        </motion.g>
       </svg>
     </div>
   )
@@ -1165,7 +1132,7 @@ function CTASection() {
           Available today.
         </h2>
         <div style={{ display: 'flex', flexDirection: mobile ? 'column' : 'row', justifyContent: 'center', gap: 12, marginTop: mobile ? 24 : 32 }}>
-          <Link href="/enterprise/sign-up" className="inline-flex items-center justify-center rounded-md bg-black dark:bg-white text-white dark:text-black text-[15px] font-semibold no-underline hover:opacity-90 transition-opacity" style={{ height: mobile ? 48 : 40, padding: '0 20px', fontFamily: FONT }}>Get started</Link>
+          <Link href="/sign-up" className="inline-flex items-center justify-center rounded-md bg-black dark:bg-white text-white dark:text-black text-[15px] font-semibold no-underline hover:opacity-90 transition-opacity" style={{ height: mobile ? 48 : 40, padding: '0 20px', fontFamily: FONT }}>Get started</Link>
           <Link href="/enterprise/contact" className="inline-flex items-center justify-center rounded-md bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 text-black dark:text-white text-[15px] font-semibold no-underline hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors" style={{ height: mobile ? 48 : 40, padding: '0 20px', fontFamily: FONT, boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>Contact sales</Link>
         </div>
       </div>
