@@ -3,12 +3,15 @@
 import { useRef, useState, useEffect } from 'react'
 import { motion, useScroll, useTransform, useInView } from 'framer-motion'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import {
   SignInButton,
   SignUpButton,
   SignedIn,
   SignedOut,
   UserButton,
+  useUser,
+  useOrganizationList,
 } from '@clerk/nextjs'
 import { Logo } from '@/components/layout/Logo'
 import {
@@ -1145,14 +1148,9 @@ function CTASection() {
           Available today.
         </h2>
         <div style={{ display: 'flex', flexDirection: mobile ? 'column' : 'row', justifyContent: 'center', gap: 12, marginTop: mobile ? 24 : 32 }}>
-          <SignedOut>
-            <SignUpButton>
-              <button className="inline-flex items-center justify-center rounded-md bg-black dark:bg-white text-white dark:text-black text-[15px] font-semibold border-none cursor-pointer hover:opacity-90 transition-opacity" style={{ height: mobile ? 48 : 40, padding: '0 20px', fontFamily: FONT }}>Get started</button>
-            </SignUpButton>
-          </SignedOut>
-          <SignedIn>
-            <Link href="/dashboard" className="inline-flex items-center justify-center rounded-md bg-black dark:bg-white text-white dark:text-black text-[15px] font-semibold no-underline hover:opacity-90 transition-opacity" style={{ height: mobile ? 48 : 40, padding: '0 20px', fontFamily: FONT }}>Go to dashboard</Link>
-          </SignedIn>
+          <SignUpButton>
+            <button className="inline-flex items-center justify-center rounded-md bg-black dark:bg-white text-white dark:text-black text-[15px] font-semibold border-none cursor-pointer hover:opacity-90 transition-opacity" style={{ height: mobile ? 48 : 40, padding: '0 20px', fontFamily: FONT }}>Get started</button>
+          </SignUpButton>
           <Link href="/enterprise/contact" className="inline-flex items-center justify-center rounded-md bg-white dark:bg-zinc-900 border border-gray-200 dark:border-zinc-700 text-black dark:text-white text-[15px] font-semibold no-underline hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors" style={{ height: mobile ? 48 : 40, padding: '0 20px', fontFamily: FONT, boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>Contact sales</Link>
         </div>
       </div>
@@ -1165,6 +1163,15 @@ function CTASection() {
 export function EnterpriseClient() {
   const { mobile } = useScreen()
   const px = mobile ? 20 : 46
+  const { isSignedIn } = useUser()
+  const { userMemberships } = useOrganizationList({ userMemberships: true })
+  const router = useRouter()
+
+  useEffect(() => {
+    if (isSignedIn && userMemberships.data && userMemberships.data.length > 0) {
+      router.replace('/dashboard')
+    }
+  }, [isSignedIn, userMemberships.data, router])
 
   return (
     <div className="bg-white dark:bg-[#09090B] text-black dark:text-white" style={{ overflow: 'hidden' }}>
