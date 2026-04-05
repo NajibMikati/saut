@@ -634,6 +634,7 @@ function MockupFrame({ children, className = '' }: { children: React.ReactNode; 
 function MonitorSnippet() {
   const { mobile } = useScreen()
   const [timeRange, setTimeRange] = useState('30d')
+  const [selectedPoll, setSelectedPoll] = useState<string | null>(null)
   const monitorVoices = DEMO_VOICES.slice(0, 3)
 
   return (
@@ -648,7 +649,7 @@ function MonitorSnippet() {
         </div>
 
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-6 py-3">
-          {[{ l: 'Polls Tracked', v: '4' }, { l: 'Total Voices', v: '2,350' }, { l: 'Avg Sentiment', v: '46' }, { l: 'Platforms', v: 'X, Reddit, HN' }].map(s => (
+          {[{ l: 'Polls Tracked', v: '4' }, { l: 'Total Voices', v: '2,350' }, { l: 'Avg Sentiment', v: '46' }, { l: 'Sources', v: 'X, Reddit, HN' }].map(s => (
             <div key={s.l} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3 min-w-0">
               <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em]">{s.l}</div>
               <div className="text-[18px] font-semibold text-gray-900 dark:text-gray-100 mt-0.5 truncate">{s.v}</div>
@@ -665,7 +666,7 @@ function MonitorSnippet() {
                 <th className="py-2 px-2 text-right w-[56px]">Voices</th><th className="py-2 px-2 text-center w-[48px]">Vel</th><th className="py-2 px-2 text-center w-[44px]">Δ</th><th className="py-2 px-2 w-[48px]" />
               </tr></thead>
               <tbody>{MONITOR_POLLS.map(p => (
-                <tr key={p.id} className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer">
+                <tr key={p.id} onClick={() => setSelectedPoll(selectedPoll === p.id ? null : p.id)} className={`border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer ${selectedPoll === p.id ? 'bg-blue-50/40 dark:bg-blue-950/20 ring-1 ring-inset ring-blue-200/50 dark:ring-blue-800/30' : ''}`}>
                   <td className="py-2.5 px-4"><div className="text-[13px] font-medium text-gray-900 dark:text-gray-100 truncate">{p.question}</div></td>
                   <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
                   <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
@@ -877,13 +878,19 @@ function InsightsSnippet() {
 function AlertsSnippet() {
   const [tab, setTab] = useState<'events' | 'rules'>('events')
   const [timeRange, setTimeRange] = useState('7d')
+  const [expanded, setExpanded] = useState(0)
   const active = [
-    { type: 'velocity_spike', label: 'Velocity spike', monitor: 'Tech & Innovation', summary: '"AI job displacement" sentiment dropped 4.1pts in 6 hours', time: '2h ago' },
-    { type: 'polarization_shift', label: 'Polarization shift', monitor: 'Climate & Env', summary: '"Nuclear energy" voices split 50/50 between Supportive and Critical', time: '8h ago' },
-    { type: 'sentiment_flip', label: 'Volume surge', monitor: 'Global Economy', summary: '"Remote work" received 3x normal voice volume after major RTO announcement', time: '1d ago' },
+    { type: 'velocity_spike', label: 'Velocity spike', monitor: 'Tech & Innovation', summary: '"AI job displacement" sentiment dropped 4.1pts in 6 hours', time: '2h ago', detail: 'Triggered by: "Will AI replace most entry-level jobs within 5 years?" \u2014 Sentiment shifted from 42 to 38 in 6 hours following a wave of tech layoff announcements across X and Reddit. 847 new voices detected.' },
+    { type: 'polarization_shift', label: 'Polarization shift', monitor: 'Climate & Env', summary: '"Nuclear energy" voices split 50/50 between Supportive and Critical', time: '8h ago', detail: 'Voices on nuclear energy have reached near-perfect polarization with 48% Supportive and 52% Critical. Driven by conflicting policy announcements and a viral Reddit AMA.' },
+    { type: 'sentiment_flip', label: 'Volume surge', monitor: 'Global Economy', summary: '"Remote work" received 3x normal voice volume after major RTO announcement', time: '1d ago', detail: 'Voice volume spiked from ~120/day to 380/day after a Fortune 500 company announced full return-to-office. Sentiment remains net positive at 61.' },
   ]
   const resolved = [
-    { type: 'sentiment_flip', label: 'Sentiment flip', monitor: 'Tech & Innovation', summary: '"Social media harm" flipped from Supportive to Critical after teen mental health study', time: '3d ago' },
+    { type: 'sentiment_flip', label: 'Sentiment flip', monitor: 'Tech & Innovation', summary: '"Social media harm" flipped from Supportive to Critical after teen mental health study', time: '3d ago', detail: '' },
+  ]
+  const rules = [
+    { name: 'Velocity spike > 2x', monitors: 'All monitors', channel: 'Email + Slack', active: true },
+    { name: 'Sentiment drops > 5pts in 24h', monitors: 'Tech & Innovation', channel: 'Email', active: true },
+    { name: 'Polarization > 45/55 split', monitors: 'Climate & Env', channel: 'Slack', active: false },
   ]
   const ALERT_DOT: Record<string, string> = { velocity_spike: 'bg-red-500', polarization_shift: 'bg-amber-500', sentiment_flip: 'bg-blue-500' }
 
@@ -901,37 +908,69 @@ function AlertsSnippet() {
         </div>
       </div>
       <div className="px-6 py-4 space-y-5">
-        <div>
-          <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Active ({active.length})</div>
-          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-            {active.map((evt, i) => {
-              const isVelocity = evt.type === 'velocity_spike'
-              const isPolar = evt.type === 'polarization_shift'
-              const accentBorder = isVelocity ? 'border-l-[3px] border-l-red-400' : isPolar ? 'border-l-[3px] border-l-amber-400' : 'border-l-[3px] border-l-blue-400'
-              return (
-                <div key={i} className={`flex items-center gap-3 px-4 py-3 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 cursor-pointer ${accentBorder} ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'}`}>
-                  <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                  <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
-                  <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} · {evt.summary}</span>
-                  <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
-                </div>
-              )
-            })}
-          </div>
-        </div>
-        <div>
-          <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Resolved ({resolved.length})</div>
-          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-            {resolved.map((evt, i) => (
-              <div key={i} className="flex items-center gap-3 px-4 py-2.5 text-[13px] opacity-50 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150">
-                <span className={`w-2 h-2 rounded-full flex-shrink-0 ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
-                <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} · {evt.summary}</span>
-                <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+        {tab === 'events' ? (
+          <>
+            <div>
+              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Active ({active.length})</div>
+              <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                {active.map((evt, i) => {
+                  const isVelocity = evt.type === 'velocity_spike'
+                  const isPolar = evt.type === 'polarization_shift'
+                  const accentBorder = isVelocity ? 'border-l-[3px] border-l-red-400' : isPolar ? 'border-l-[3px] border-l-amber-400' : 'border-l-[3px] border-l-blue-400'
+                  const isExpanded = expanded === i
+                  return (
+                    <div key={i} onClick={() => setExpanded(isExpanded ? -1 : i)} className={`${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 cursor-pointer ${accentBorder} ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'}`}>
+                      <div className="flex items-center gap-3 px-4 py-3 text-[13px]">
+                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                        <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
+                        <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} · {evt.summary}</span>
+                        <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                        <svg className={`w-3.5 h-3.5 text-gray-300 dark:text-gray-600 shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                      </div>
+                      {isExpanded && evt.detail && (
+                        <div className="px-4 pb-3.5 pl-[34px]">
+                          <div className="rounded-[10px] border border-gray-200/60 dark:border-zinc-700 bg-white/60 dark:bg-zinc-900/60 p-3.5">
+                            <p className="text-[12.5px] text-gray-600 dark:text-gray-300 leading-[1.65]">{evt.detail}</p>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )
+                })}
               </div>
-            ))}
+            </div>
+            <div>
+              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Resolved ({resolved.length})</div>
+              <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                {resolved.map((evt, i) => (
+                  <div key={i} className="flex items-center gap-3 px-4 py-2.5 text-[13px] opacity-50 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150">
+                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                    <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
+                    <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} · {evt.summary}</span>
+                    <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </>
+        ) : (
+          <div>
+            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Alert Rules ({rules.length})</div>
+            <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+              {rules.map((rule, i) => (
+                <div key={i} className={`flex items-center gap-3 px-4 py-3.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150`}>
+                  <div className="flex-1 min-w-0">
+                    <div className="font-medium text-gray-900 dark:text-gray-100">{rule.name}</div>
+                    <div className="text-[11px] text-gray-400 mt-0.5">{rule.monitors} · {rule.channel}</div>
+                  </div>
+                  <div className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${rule.active ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-zinc-700'}`}>
+                    <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${rule.active ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+                  </div>
+                </div>
+              ))}
+            </div>
           </div>
-        </div>
+        )}
       </div>
     </MockupFrame>
   )
@@ -941,7 +980,12 @@ function ExportSnippet() {
   const [selected, setSelected] = useState<Set<string>>(new Set(['ai-jobs', 'remote']))
   const [format, setFormat] = useState('csv')
   const [copied, setCopied] = useState(false)
+  const [schedules, setSchedules] = useState([
+    { label: 'Weekly sentiment digest', detail: 'PDF, Mondays', on: true },
+    { label: 'Daily data dump', detail: 'JSON, webhook', on: false },
+  ])
   function togglePoll(id: string) { setSelected(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n }) }
+  function toggleSchedule(label: string) { setSchedules(prev => prev.map(s => s.label === label ? { ...s, on: !s.on } : s)) }
 
   return (
     <MockupFrame>
@@ -977,12 +1021,12 @@ function ExportSnippet() {
           </div>
           <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-4">
             <div className="flex items-center gap-2"><span className="text-gray-400"><svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6.75 3v2.25M17.25 3v2.25M3 18.75V7.5a2.25 2.25 0 012.25-2.25h13.5A2.25 2.25 0 0121 7.5v11.25m-18 0A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75m-18 0v-7.5A2.25 2.25 0 015.25 9h13.5A2.25 2.25 0 0121 11.25v7.5" /></svg></span><span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Scheduled Reports</span></div>
-            {[{ label: 'Weekly sentiment digest', detail: 'PDF, Mondays', on: true }, { label: 'Daily data dump', detail: 'JSON, webhook', on: false }].map(s => (
+            {schedules.map(s => (
               <div key={s.label} className="flex items-center justify-between rounded-[10px] border border-gray-200 dark:border-zinc-700 p-3">
                 <div><p className="text-[13px] font-medium text-gray-900 dark:text-gray-100">{s.label}</p><p className="text-[11px] text-gray-400">{s.detail}</p></div>
-                <div className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${s.on ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-zinc-700'}`}>
+                <button type="button" onClick={() => toggleSchedule(s.label)} className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${s.on ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-zinc-700'}`}>
                   <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${s.on ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
-                </div>
+                </button>
               </div>
             ))}
             <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 mt-2">
@@ -1004,9 +1048,10 @@ function ExportSnippet() {
 
 /* ─── Demo Sections ─── */
 
-function DemoSection({ num, heading, description, mobile, px, mockup, subs }: {
+function DemoSection({ num, heading, description, mobile, px, mockup, subs, onOpenSpec }: {
   num: string; heading: React.ReactNode; description: string; mobile: boolean; px: number
   mockup?: React.ReactNode; subs?: { left: [string, string][]; right: [string, string][] }
+  onOpenSpec?: (key: string) => void
 }) {
   return (
     <Reveal>
@@ -1031,7 +1076,7 @@ function DemoSection({ num, heading, description, mobile, px, mockup, subs }: {
         )}
         {subs && (
           <div className={`grid ${mobile ? 'grid-cols-2' : 'grid-cols-4'} gap-0`} style={{ marginTop: mobile ? 20 : 36 }}>
-            {[...subs.left, ...subs.right].map(([n, l]) => <SubLabel key={n} n={n} l={l} />)}
+            {[...subs.left, ...subs.right].map(([n, l]) => <SubLabel key={n} n={n} l={l} onClick={() => onOpenSpec?.(n)} />)}
           </div>
         )}
       </div>
@@ -1039,9 +1084,72 @@ function DemoSection({ num, heading, description, mobile, px, mockup, subs }: {
   )
 }
 
-function SubLabel({ n, l }: { n: string; l: string }) {
+const SPECS: Record<string, { title: string; description: string; details: string[] }> = {
+  '1.1': { title: 'Monitors', description: 'Group related polls under a single monitor to track macro-level sentiment across an entire topic area.', details: ['Custom naming and color coding', 'Aggregate sentiment across all child polls', 'Real-time voice count and velocity roll-up', 'Share monitors across team members'] },
+  '1.2': { title: 'Tracked Polls', description: 'Every poll inside a monitor is displayed with its own sentiment, voice count, velocity, and sparkline trend.', details: ['One-click add/remove polls from monitors', 'Sort by sentiment, velocity, or voice count', 'Inline sparklines show 30-day trend at a glance', 'Click any row to drill into the full poll detail'] },
+  '1.3': { title: 'Sentiment Trends', description: 'Historical sentiment data for every monitor, with configurable time ranges and exportable charts.', details: ['24h, 7d, 30d, 90d time windows', 'Overlay multiple monitors on one chart', 'Detect inflection points automatically', 'Export chart data as CSV or PNG'] },
+  '1.4': { title: 'Platforms', description: 'See which platforms are driving the conversation. Break down voice counts and sentiment by source.', details: ['X, Reddit, Hacker News, YouTube', 'Per-platform sentiment comparison', 'Platform-specific engagement metrics', 'Filter monitors to one or more platforms'] },
+  '2.1': { title: 'Voice Feed', description: 'A real-time stream of classified voices for each poll, with stance labels, engagement scores, and AI summaries.', details: ['Auto-refresh every 60 seconds', 'AI-generated one-line summaries', 'Platform icon and handle for attribution', 'Engagement count (likes, upvotes, replies)'] },
+  '2.2': { title: 'Stance Filters', description: 'Filter the voice feed by stance classification: Critical, Supportive, Neutral, or Divided.', details: ['One-click toggle filters', 'Combined multi-stance selection', 'Live count badges on each filter pill', 'Filters persist across page navigation'] },
+  '2.3': { title: 'Voice Detail', description: 'Expand any voice to see the full original post, AI classification breakdown, and related context.', details: ['Full original post text with formatting', 'AI stance classification with confidence score', 'Topic and sub-topic assignment', 'Link back to the source platform'] },
+  '2.4': { title: 'Engagement', description: 'Surface the most engaged voices first. Sort by likes, upvotes, replies, or a blended engagement score.', details: ['Sort by Top (engagement) or Recent (time)', 'Blended engagement score across platforms', 'Highlight viral voices with high velocity', 'Filter to show only voices above a threshold'] },
+  '3.1': { title: 'Intelligence Brief', description: 'AI-generated narrative summary of the current discourse, updated as new voices arrive.', details: ['Automatic regeneration on significant shifts', 'Platform-by-platform sentiment breakdown', 'Key inflection points called out', 'Configurable brief length and focus'] },
+  '3.2': { title: 'Key Themes', description: 'AI extracts the dominant themes from hundreds of voices and presents them as tagged clusters.', details: ['Automatic theme detection with NLP', 'Voice count and sentiment per theme', 'Representative quote for each cluster', 'Track theme evolution over time'] },
+  '3.3': { title: 'Risk Assessment', description: 'A color-coded risk level (Low, Moderate, High, Critical) with an AI-written explanation of why.', details: ['Factors in velocity, polarization, volume', 'Historical comparison to past events', 'Sector-specific impact analysis', 'Triggers alerts when risk level escalates'] },
+  '4.1': { title: 'Alert Events', description: 'Every triggered alert is logged as an event with timestamp, type, and the triggering data point.', details: ['Velocity spikes shown in red with pulse', 'Polarization shifts shown in amber', 'Volume surges shown in blue', 'Click to expand and see full context'] },
+  '4.2': { title: 'Rules', description: 'Define custom alert rules based on sentiment thresholds, velocity, volume, or polarization scores.', details: ['Configurable thresholds per metric', 'Apply rules to specific monitors or polls', 'Email and webhook notification channels', 'Pause / resume rules without deleting'] },
+  '4.3': { title: 'Real-Time Triggers', description: 'Alerts fire within seconds of the triggering condition being met. No polling, no delay.', details: ['WebSocket-based real-time pipeline', 'Sub-second detection for velocity spikes', 'Configurable cooldown to avoid alert fatigue', 'Batch similar alerts within a time window'] },
+  '5.1': { title: 'Export', description: 'Download poll data, voice data, and sentiment history in CSV, JSON, or branded PDF reports.', details: ['Select individual polls or entire monitors', 'Choose columns and date range', 'Branded PDF with your organization logo', 'Scheduled weekly or daily exports'] },
+  '5.2': { title: 'API Access', description: 'Full REST API for programmatic access to polls, voices, sentiment data, and alerts.', details: ['Production and staging API keys', 'Rate-limited to 1,000 requests/minute', 'Webhook support for real-time events', 'OpenAPI spec available for code generation'] },
+  '5.3': { title: 'Reports', description: 'Automated reports delivered to your inbox on a schedule you define.', details: ['Weekly digest with top movers and key themes', 'Daily data dump in your preferred format', 'Custom report templates per monitor', 'Webhook delivery for pipeline integration'] },
+}
+
+function SpecsPanel({ specKey, onClose }: { specKey: string | null; onClose: () => void }) {
+  const spec = specKey ? SPECS[specKey] : null
   return (
-    <div className="group flex items-center gap-2.5 py-3 px-3 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors duration-150 cursor-pointer border-b border-transparent" style={{ fontFamily: FONT }}>
+    <>
+      {specKey && <div className="fixed inset-0 z-50 bg-black/20 dark:bg-black/40 backdrop-blur-[2px]" onClick={onClose} />}
+      <motion.div
+        className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-[420px] bg-white dark:bg-zinc-950 border-l border-gray-200 dark:border-zinc-800 shadow-2xl flex flex-col"
+        initial={{ x: '100%' }}
+        animate={{ x: specKey ? 0 : '100%' }}
+        transition={{ type: 'spring', damping: 30, stiffness: 300 }}
+      >
+        {spec && (
+          <>
+            <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
+              <div className="flex items-center gap-2.5">
+                <span className="text-[12px] font-mono text-gray-400 tabular-nums">{specKey}</span>
+                <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{spec.title}</span>
+              </div>
+              <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors p-1 rounded-md hover:bg-gray-100 dark:hover:bg-zinc-800">
+                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+              <p className="text-[14px] text-gray-600 dark:text-gray-300 leading-relaxed">{spec.description}</p>
+              <div>
+                <h4 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-3">Capabilities</h4>
+                <div className="space-y-2.5">
+                  {spec.details.map((d, i) => (
+                    <div key={i} className="flex items-start gap-2.5">
+                      <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-zinc-600 shrink-0" />
+                      <span className="text-[13px] text-gray-700 dark:text-gray-300 leading-snug">{d}</span>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+          </>
+        )}
+      </motion.div>
+    </>
+  )
+}
+
+function SubLabel({ n, l, onClick }: { n: string; l: string; onClick?: () => void }) {
+  return (
+    <div onClick={onClick} className="group flex items-center gap-2.5 py-3 px-3 rounded-lg hover:bg-gray-50 dark:hover:bg-zinc-800/50 transition-colors duration-150 cursor-pointer border-b border-transparent" style={{ fontFamily: FONT }}>
       <span className="text-gray-400 tabular-nums font-mono text-[13px] shrink-0">{n}</span>
       <span className="text-gray-600 dark:text-gray-400 text-[14px] flex-1">{l}</span>
       <span className="text-gray-200 dark:text-zinc-700 group-hover:text-gray-400 dark:group-hover:text-zinc-500 transition-colors duration-150 text-[14px] shrink-0">+</span>
@@ -1166,6 +1274,7 @@ export function EnterpriseClient() {
   const { isSignedIn } = useUser()
   const { userMemberships } = useOrganizationList({ userMemberships: true })
   const router = useRouter()
+  const [activeSpec, setActiveSpec] = useState<string | null>(null)
 
   useEffect(() => {
     if (isSignedIn && userMemberships.data && userMemberships.data.length > 0) {
@@ -1183,25 +1292,27 @@ export function EnterpriseClient() {
         <FeatureCards />
 
         <Divider />
-        <DemoSection num="01" heading={<>Track what<br />matters</>} description="Group polls into monitors. Track sentiment shifts across related topics in one view." mobile={mobile} px={px} subs={{ left: [['1.1', 'Monitors'], ['1.3', 'Sentiment Trends']], right: [['1.2', 'Tracked Polls'], ['1.4', 'Platforms']] }} mockup={<MonitorSnippet />} />
+        <DemoSection num="01" heading={<>Track what<br />matters</>} description="Group polls into monitors. Track sentiment shifts across related topics in one view." mobile={mobile} px={px} subs={{ left: [['1.1', 'Monitors'], ['1.3', 'Sentiment Trends']], right: [['1.2', 'Tracked Polls'], ['1.4', 'Platforms']] }} mockup={<MonitorSnippet />} onOpenSpec={setActiveSpec} />
 
         <Divider />
-        <DemoSection num="02" heading={<>Hear what people<br />actually think</>} description="Every voice from X, Reddit, and Hacker News. Classified by stance, sorted by relevance." mobile={mobile} px={px} subs={{ left: [['2.1', 'Voice Feed'], ['2.3', 'Voice Detail']], right: [['2.2', 'Stance Filters'], ['2.4', 'Engagement']] }} mockup={<VoicesSnippet />} />
+        <DemoSection num="02" heading={<>Hear what people<br />actually think</>} description="Every voice from X, Reddit, and Hacker News. Classified by stance, sorted by relevance." mobile={mobile} px={px} subs={{ left: [['2.1', 'Voice Feed'], ['2.3', 'Voice Detail']], right: [['2.2', 'Stance Filters'], ['2.4', 'Engagement']] }} mockup={<VoicesSnippet />} onOpenSpec={setActiveSpec} />
 
         <Divider />
-        <DemoSection num="03" heading={<>AI that reads<br />between the lines</>} description="Synthesized briefs, key themes, and risk assessments. Hundreds of voices distilled into what matters." mobile={mobile} px={px} subs={{ left: [['3.1', 'Intelligence Brief'], ['3.3', 'Risk Assessment']], right: [['3.2', 'Key Themes']] }} mockup={<InsightsSnippet />} />
+        <DemoSection num="03" heading={<>AI that reads<br />between the lines</>} description="Synthesized briefs, key themes, and risk assessments. Hundreds of voices distilled into what matters." mobile={mobile} px={px} subs={{ left: [['3.1', 'Intelligence Brief'], ['3.3', 'Risk Assessment']], right: [['3.2', 'Key Themes']] }} mockup={<InsightsSnippet />} onOpenSpec={setActiveSpec} />
 
         <Divider />
-        <DemoSection num="04" heading={<>Know the moment<br />sentiment shifts</>} description="Velocity spikes, polarization events, volume surges. Surfaced the moment they happen." mobile={mobile} px={px} subs={{ left: [['4.1', 'Alert Events'], ['4.3', 'Real-Time Triggers']], right: [['4.2', 'Rules']] }} mockup={<AlertsSnippet />} />
+        <DemoSection num="04" heading={<>Know the moment<br />sentiment shifts</>} description="Velocity spikes, polarization events, volume surges. Surfaced the moment they happen." mobile={mobile} px={px} subs={{ left: [['4.1', 'Alert Events'], ['4.3', 'Real-Time Triggers']], right: [['4.2', 'Rules']] }} mockup={<AlertsSnippet />} onOpenSpec={setActiveSpec} />
 
         <Divider />
-        <DemoSection num="05" heading={<>Your data,<br />your way</>} description="CSV, JSON, and PDF exports. REST API for everything. Scheduled reports on autopilot." mobile={mobile} px={px} subs={{ left: [['5.1', 'Export'], ['5.3', 'Reports']], right: [['5.2', 'API Access']] }} mockup={<ExportSnippet />} />
+        <DemoSection num="05" heading={<>Your data,<br />your way</>} description="CSV, JSON, and PDF exports. REST API for everything. Scheduled reports on autopilot." mobile={mobile} px={px} subs={{ left: [['5.1', 'Export'], ['5.3', 'Reports']], right: [['5.2', 'API Access']] }} mockup={<ExportSnippet />} onOpenSpec={setActiveSpec} />
 
         <Divider />
         <SignalSection />
         <StatsSection />
         <CTASection />
       </main>
+
+      <SpecsPanel specKey={activeSpec} onClose={() => setActiveSpec(null)} />
     </div>
   )
 }
