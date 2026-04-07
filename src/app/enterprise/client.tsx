@@ -23,15 +23,17 @@ const FONT = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 const MONO = "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, monospace"
 const ease = [0.25, 0.1, 0.25, 1] as const
 
+const DESIGN_WIDTH = 1440
+
 function useScreen() {
-  const [width, setWidth] = useState(1200)
+  const [width, setWidth] = useState(DESIGN_WIDTH)
   useEffect(() => {
     const update = () => setWidth(window.innerWidth)
     update()
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
   }, [])
-  return { mobile: width < 768, tablet: width >= 768 && width < 1024 }
+  return { mobile: false, tablet: false, width }
 }
 
 function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
@@ -1269,12 +1271,14 @@ function CTASection() {
 /* ─── Page ─── */
 
 export function EnterpriseClient() {
-  const { mobile } = useScreen()
+  const { mobile, width } = useScreen()
   const px = mobile ? 20 : 46
   const { isSignedIn } = useUser()
   const { userMemberships } = useOrganizationList({ userMemberships: true })
   const router = useRouter()
   const [activeSpec, setActiveSpec] = useState<string | null>(null)
+
+  const zoom = Math.min(1, width / DESIGN_WIDTH)
 
   useEffect(() => {
     if (isSignedIn && userMemberships.data && userMemberships.data.length > 0) {
@@ -1286,7 +1290,7 @@ export function EnterpriseClient() {
     <div className="bg-white dark:bg-[#09090B] text-black dark:text-white" style={{ overflow: 'hidden' }}>
       <Nav />
 
-      <main style={{ maxWidth: 1440, margin: '0 auto', width: '100%' }}>
+      <main style={{ maxWidth: DESIGN_WIDTH, margin: '0 auto', width: '100%', zoom }}>
         <Hero />
         <IntroSection />
         <FeatureCards />
