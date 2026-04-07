@@ -26,14 +26,15 @@ const ease = [0.25, 0.1, 0.25, 1] as const
 const DESIGN_WIDTH = 1440
 
 function useScreen() {
-  const [width, setWidth] = useState(DESIGN_WIDTH)
+  const [width, setWidth] = useState(0)
   useEffect(() => {
     const update = () => setWidth(window.innerWidth)
     update()
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
   }, [])
-  return { mobile: false, tablet: false, width }
+  const mobile = width > 0 && width < 768
+  return { mobile, tablet: width >= 768 && width < 1024, width }
 }
 
 function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
@@ -1272,13 +1273,14 @@ function CTASection() {
 
 export function EnterpriseClient() {
   const { mobile, width } = useScreen()
+  const mounted = width > 0
   const px = mobile ? 20 : 46
   const { isSignedIn } = useUser()
   const { userMemberships } = useOrganizationList({ userMemberships: true })
   const router = useRouter()
   const [activeSpec, setActiveSpec] = useState<string | null>(null)
 
-  const needsScale = !mobile && width < DESIGN_WIDTH
+  const needsScale = !mobile && mounted && width < DESIGN_WIDTH
   const zoom = needsScale ? width / DESIGN_WIDTH : undefined
 
   useEffect(() => {
@@ -1286,6 +1288,10 @@ export function EnterpriseClient() {
       router.replace('/dashboard')
     }
   }, [isSignedIn, userMemberships.data, router])
+
+  if (!mounted) {
+    return <div className="bg-white dark:bg-[#09090B] min-h-screen" />
+  }
 
   return (
     <div className="bg-white dark:bg-[#09090B] text-black dark:text-white" style={{ overflow: 'hidden' }}>
