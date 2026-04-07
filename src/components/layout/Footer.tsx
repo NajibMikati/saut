@@ -20,6 +20,7 @@ const COMPANY_LINKS = [
 const LEGAL_LINKS = [
   { label: 'Terms of Service', href: '/terms' },
   { label: 'Privacy Policy', href: '/privacy' },
+  { label: 'Cookie Policy', href: '/cookies' },
 ]
 
 function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {

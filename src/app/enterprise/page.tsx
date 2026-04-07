@@ -2,8 +2,22 @@ import type { Metadata } from 'next'
 import { EnterpriseClient } from './client'
 
 export const metadata: Metadata = {
-  title: 'SAUT Enterprise — Sentiment Velocity Intelligence',
-  description: 'Real-time sentiment intelligence for newsrooms, enterprises, governments, and financial institutions. Know how fast the world is reacting before anyone else.',
+  title: 'Saut Enterprise — Sentiment Intelligence for Teams',
+  description: 'Purpose-built for newsrooms, governments, and enterprises.',
+  openGraph: {
+    title: 'Saut Enterprise — Sentiment Intelligence for Teams',
+    description: 'Purpose-built for newsrooms, governments, and enterprises.',
+    url: 'https://saut.app/enterprise',
+    siteName: 'Saut',
+    images: [{ url: 'https://saut.app/og-enterprise.png', width: 1200, height: 630 }],
+    type: 'website',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'Saut Enterprise — Sentiment Intelligence for Teams',
+    description: 'Purpose-built for newsrooms, governments, and enterprises.',
+    images: ['https://saut.app/og-enterprise.png'],
+  },
 }
 
 export default function EnterprisePage() {

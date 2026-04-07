@@ -31,8 +31,8 @@ export const metadata: Metadata = {
     default: 'Saut — Real-Time Public Opinion Intelligence',
     template: '%s | Saut',
   },
-  description: 'Track real-time public opinion on politics, tech, sports, and culture. AI-powered analysis of voices from X, Reddit, YouTube, and news sources.',
-  keywords: ['public opinion', 'polls', 'sentiment analysis', 'AI polling', 'real-time polls', 'social listening', 'opinion intelligence', 'saut'],
+  description: 'Know what the world thinks before it makes headlines. Saut tracks and classifies public discourse across X, Reddit, YouTube, and Hacker News using AI — delivering real-time sentiment intelligence to newsrooms, governments, and enterprises.',
+  keywords: ['sentiment intelligence', 'public opinion', 'sentiment analysis', 'AI polling', 'real-time sentiment', 'social listening', 'opinion intelligence', 'voice tracking', 'saut'],
   authors: [{ name: 'Saut' }],
   creator: 'Saut',
   publisher: 'Saut',
@@ -42,14 +42,14 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: 'Saut',
     title: 'Saut — Real-Time Public Opinion Intelligence',
-    description: 'Track real-time public opinion on politics, tech, sports, and culture. AI-powered analysis from X, Reddit, YouTube, and news.',
-    images: [{ url: '/og-template.png', width: 1200, height: 630, alt: 'Saut — Public Opinion Intelligence' }],
+    description: 'Know what the world thinks before it makes headlines. AI-powered sentiment intelligence across X, Reddit, YouTube, and Hacker News.',
+    images: [{ url: '/og-home.png', width: 1200, height: 630, alt: 'Saut — Real-Time Public Opinion Intelligence' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Saut — Real-Time Public Opinion Intelligence',
-    description: 'AI-powered opinion tracking across social media and news.',
-    images: ['/og-template.png'],
+    description: 'AI-powered sentiment intelligence across social platforms and news sources.',
+    images: ['/og-home.png'],
   },
   robots: {
     index: true,
@@ -66,8 +66,12 @@ export const metadata: Metadata = {
     icon: '/favicon.png',
     apple: '/apple-icon.png',
   },
+  applicationName: 'Saut',
   alternates: {
     canonical: SITE_URL,
+  },
+  other: {
+    'application-name': 'Saut',
   },
   verification: {},
 }

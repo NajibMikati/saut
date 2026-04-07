@@ -6,23 +6,19 @@ import { HomeClient } from './client'
 export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
-  title: 'SAUT — Real-Time Public Opinion Intelligence',
+  title: 'Saut — Real-Time Public Opinion Intelligence',
   description: 'Know what the world thinks before it makes headlines.',
   openGraph: {
-    title: 'SAUT — Real-Time Public Opinion Intelligence',
+    title: 'Saut — Real-Time Public Opinion Intelligence',
     description: 'Know what the world thinks before it makes headlines.',
     url: 'https://saut.app',
-    siteName: 'SAUT',
-    images: [{
-      url: 'https://saut.app/og-home.png',
-      width: 1200,
-      height: 630,
-    }],
+    siteName: 'Saut',
+    images: [{ url: 'https://saut.app/og-home.png', width: 1200, height: 630 }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'SAUT — Real-Time Public Opinion Intelligence',
+    title: 'Saut — Real-Time Public Opinion Intelligence',
     description: 'Know what the world thinks before it makes headlines.',
     images: ['https://saut.app/og-home.png'],
   },
@@ -32,25 +28,46 @@ const jsonLd = {
   '@context': 'https://schema.org',
   '@graph': [
     {
-      '@type': 'WebSite',
-      '@id': 'https://www.saut.app/#website',
-      url: 'https://www.saut.app',
+      '@type': 'WebApplication',
+      '@id': 'https://saut.app/#app',
       name: 'Saut',
+      url: 'https://saut.app',
+      description: 'Real-time public opinion intelligence. AI-powered sentiment tracking across social platforms.',
+      applicationCategory: 'BusinessApplication',
+      operatingSystem: 'Web',
+      offers: {
+        '@type': 'Offer',
+        price: '0',
+        priceCurrency: 'USD',
+      },
+    },
+    {
+      '@type': 'WebSite',
+      '@id': 'https://saut.app/#website',
+      name: 'Saut',
+      alternateName: ['SAUT', 'Saut App'],
+      url: 'https://saut.app',
       description: 'Real-time public opinion intelligence powered by AI.',
       potentialAction: {
         '@type': 'SearchAction',
-        target: 'https://www.saut.app/?q={search_term_string}',
+        target: 'https://saut.app/poll/{search_term_string}',
         'query-input': 'required name=search_term_string',
       },
     },
     {
       '@type': 'Organization',
-      '@id': 'https://www.saut.app/#organization',
+      '@id': 'https://saut.app/#organization',
       name: 'Saut',
-      url: 'https://www.saut.app',
+      url: 'https://saut.app',
       logo: {
         '@type': 'ImageObject',
-        url: 'https://www.saut.app/icon-black.png',
+        url: 'https://saut.app/logo-black@3x.png',
+      },
+      description: 'Real-time public opinion intelligence',
+      contactPoint: {
+        '@type': 'ContactPoint',
+        email: 'mike@saut.app',
+        contactType: 'sales',
       },
       sameAs: [],
     },
