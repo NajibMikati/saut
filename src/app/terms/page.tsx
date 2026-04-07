@@ -1,143 +1,237 @@
-'use client'
+import { MinimalNav } from '@/components/layout/MinimalNav'
+import Link from 'next/link'
 
-import { useState } from 'react'
-import { useRouter } from 'next/navigation'
-import { Navbar } from '@/components/layout/Navbar'
-
-const heading = 'text-[28px] font-bold text-text m-0'
-const subheading = 'text-[20px] font-semibold text-text mt-10 mb-3'
-const body = 'text-[16px] leading-[1.8] text-text-secondary'
+const h2 = 'text-[22px] font-semibold text-text mt-12 mb-4'
+const h3 = 'text-[17px] font-semibold text-text mt-8 mb-3'
+const p = 'text-[15px] leading-[1.85] text-text-secondary'
 
 export default function TermsPage() {
-  const router = useRouter()
-  const [search, setSearch] = useState('')
-
   return (
     <div className="bg-bg min-h-screen">
-      <Navbar activeCategory="" onCategoryChange={(cat) => router.push(`/?category=${cat}`)} search={search} onSearchChange={setSearch} />
-      <main className="mx-auto max-w-[680px] px-5 pt-12 pb-32 flex flex-col gap-6">
-        <div>
-          <h1 className={heading}>Terms of Service</h1>
-          <p className="text-[13px] text-text-secondary mt-2">Last updated: February 23, 2026</p>
-        </div>
+      <MinimalNav />
+      <main className="mx-auto max-w-[720px] px-5 pt-12 pb-32">
+        <h1 className="text-[32px] font-bold text-text">Terms of Service</h1>
+        <p className="text-[13px] text-text-secondary mt-2 mb-10">Effective date: February 23, 2026</p>
 
-        <div className={`${body} space-y-4`}>
+        <div className={`${p} space-y-5`}>
           <p>
-            Welcome to Saut. These Terms of Service govern your access to and use of the Saut platform,
-            including our website, APIs, and all related services. By using Saut, you agree to these terms.
+            These Terms of Service (&ldquo;Terms&rdquo;) constitute a legally binding agreement between you (&ldquo;User,&rdquo; &ldquo;you,&rdquo; or &ldquo;your&rdquo;) and Saut Technologies Ltd. (&ldquo;Saut,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) governing your access to and use of the Saut platform, including the website at saut.app, its subdomains, application programming interfaces (APIs), mobile applications, and all related services (collectively, the &ldquo;Service&rdquo;).
+          </p>
+          <p>
+            By accessing or using the Service, creating an account, or clicking &ldquo;I agree,&rdquo; you acknowledge that you have read, understood, and agree to be bound by these Terms and our <Link href="/privacy" className="text-accent underline underline-offset-2">Privacy Policy</Link>. If you do not agree, you must not access or use the Service.
           </p>
         </div>
 
-        <h2 className={subheading}>1. Acceptance of Terms</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>1. Eligibility</h2>
+        <div className={`${p} space-y-4`}>
           <p>
-            By creating an account or using any part of Saut, you agree to be bound by these Terms of Service,
-            our Privacy Policy, and any additional terms applicable to specific features. If you are using Saut
-            on behalf of an organization, you represent that you have the authority to bind that organization.
+            You must be at least 16 years of age to use the Service. By using Saut, you represent and warrant that you are at least 16 years old, that you have the legal capacity to enter into these Terms, and that your use of the Service does not violate any applicable law or regulation. If you are accessing the Service on behalf of an organization, you represent and warrant that you have the authority to bind that organization to these Terms, and references to &ldquo;you&rdquo; shall include both you individually and the organization.
           </p>
         </div>
 
-        <h2 className={subheading}>2. Description of Service</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>2. Description of Service</h2>
+        <div className={`${p} space-y-4`}>
           <p>
-            Saut is a real-time sentiment intelligence platform that collects, classifies, and analyzes publicly
-            available voices from social media platforms and other public sources. The platform provides sentiment
-            analysis, velocity tracking, AI-generated insights, and related tools for understanding public opinion.
+            Saut is a real-time sentiment intelligence platform. The Service collects, classifies, and analyzes publicly available content from social media platforms, news sources, forums, and other public data sources to produce sentiment metrics, velocity indicators, AI-generated insights, trend analysis, and related intelligence products. Key features include but are not limited to:
+          </p>
+          <ul className="list-disc pl-6 space-y-2">
+            <li>Real-time sentiment polling and analysis on public issues</li>
+            <li>AI-driven voice classification by stance, topic, and engagement</li>
+            <li>Sentiment velocity tracking and alert systems</li>
+            <li>Enterprise dashboards with monitor, export, and API capabilities</li>
+            <li>Aggregated analytics and intelligence reports</li>
+          </ul>
+          <p>
+            Saut does not access private messages, direct messages, non-public profiles, or any content that is not publicly accessible. All data processing is performed on content that the original author made publicly available on their respective platform.
           </p>
         </div>
 
-        <h2 className={subheading}>3. User Accounts</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>3. Account Registration and Security</h2>
+        <div className={`${p} space-y-4`}>
           <p>
-            You are responsible for maintaining the confidentiality of your account credentials and for all
-            activity under your account. You must provide accurate information when creating an account and
-            keep it up to date. You must notify us immediately of any unauthorized use.
+            To access certain features of the Service, you must create an account. When registering, you agree to provide accurate, current, and complete information and to update such information to keep it accurate, current, and complete. You are solely responsible for safeguarding your account credentials and for any and all activity that occurs under your account. You agree to notify Saut immediately at <a href="mailto:security@saut.app" className="text-accent">security@saut.app</a> if you become aware of any unauthorized use of your account or any other breach of security.
+          </p>
+          <p>
+            Saut uses Clerk as its identity provider for authentication. Your use of authentication services is also subject to Clerk&apos;s terms. Saut reserves the right to suspend or terminate accounts that we reasonably believe have been compromised or that violate these Terms.
           </p>
         </div>
 
-        <h2 className={subheading}>4. Acceptable Use</h2>
-        <div className={`${body} space-y-4`}>
-          <p>You agree not to:</p>
-          <ul className="list-disc list-inside space-y-2 pl-2">
-            <li>Use Saut to harass, abuse, or harm others</li>
-            <li>Attempt to reverse-engineer, decompile, or extract source code from the platform</li>
-            <li>Scrape or collect data from Saut except through official APIs</li>
-            <li>Use the platform to violate any applicable law or regulation</li>
-            <li>Interfere with or disrupt the platform or its infrastructure</li>
-            <li>Share your API keys or account credentials with unauthorized parties</li>
+        <h2 className={h2}>4. Service Tiers</h2>
+        <h3 className={h3}>4.1 Free Tier (B2C)</h3>
+        <div className={`${p} space-y-4`}>
+          <p>
+            The free tier allows individual users to browse public polls, create polls, vote, and access basic sentiment data. Free tier users may be subject to usage limits on poll creation, voice access, and API calls as determined by Saut from time to time.
+          </p>
+        </div>
+        <h3 className={h3}>4.2 Enterprise Tier</h3>
+        <div className={`${p} space-y-4`}>
+          <p>
+            Enterprise access provides advanced features including custom monitors, unlimited poll tracking, full voice feeds, AI-generated intelligence briefs, alert systems, data export, API access, and dedicated workspace management. Enterprise customers are bound by these Terms and any additional terms specified in their enterprise agreement. In the event of a conflict between these Terms and a signed enterprise agreement, the enterprise agreement shall prevail with respect to the enterprise customer&apos;s use of the Service.
+          </p>
+        </div>
+
+        <h2 className={h2}>5. Acceptable Use Policy</h2>
+        <div className={`${p} space-y-4`}>
+          <p>
+            You agree to use the Service only for lawful purposes and in accordance with these Terms. You shall not:
+          </p>
+          <ul className="list-disc pl-6 space-y-2">
+            <li>Use the Service in any way that violates any applicable federal, state, local, or international law or regulation, including but not limited to data protection laws, export control laws, and sanctions programs</li>
+            <li>Use the Service to harass, abuse, threaten, stalk, or intimidate any person</li>
+            <li>Attempt to reverse-engineer, decompile, disassemble, or extract the source code of the Service or any of its components</li>
+            <li>Scrape, crawl, or collect data from the Service by any automated means except through our official APIs and in accordance with published rate limits</li>
+            <li>Attempt to gain unauthorized access to any portion of the Service, other accounts, computer systems, or networks connected to the Service through hacking, password mining, or any other means</li>
+            <li>Interfere with or disrupt the Service or servers or networks connected to the Service, including by transmitting any worms, viruses, spyware, malware, or any other code of a destructive or disruptive nature</li>
+            <li>Use the Service to create a competing product or service, or to benchmark the Service for competitive purposes</li>
+            <li>Share, transfer, or sublicense your account credentials or API keys to any unauthorized third party</li>
+            <li>Use the Service to generate, disseminate, or amplify disinformation, propaganda, or coordinated inauthentic behavior</li>
+            <li>Impersonate any person or entity, or falsely state or otherwise misrepresent your affiliation with a person or entity</li>
+            <li>Use sentiment data, AI insights, or any output from the Service as the sole basis for decisions that have material legal, financial, or personal consequences for individuals</li>
+          </ul>
+          <p>
+            Saut reserves the right to investigate and take appropriate legal action against anyone who, in Saut&apos;s sole discretion, violates this provision, including removing content, suspending or terminating accounts, and reporting violators to law enforcement authorities.
+          </p>
+        </div>
+
+        <h2 className={h2}>6. Intellectual Property Rights</h2>
+        <h3 className={h3}>6.1 Saut&apos;s Intellectual Property</h3>
+        <div className={`${p} space-y-4`}>
+          <p>
+            The Service and its entire contents, features, and functionality, including but not limited to all information, software, code, text, displays, graphics, photographs, video, audio, design, presentation, selection, and arrangement thereof, are owned by Saut, its licensors, or other providers of such material and are protected by international copyright, trademark, patent, trade secret, and other intellectual property or proprietary rights laws. The Saut name, logo, and all related names, logos, product and service names, designs, and slogans are trademarks of Saut. You shall not use such marks without the prior written permission of Saut.
+          </p>
+        </div>
+        <h3 className={h3}>6.2 User Content</h3>
+        <div className={`${p} space-y-4`}>
+          <p>
+            You retain all rights in and to any content that you create, submit, or display on or through the Service (&ldquo;User Content&rdquo;), including polls you create and votes you cast. By submitting User Content, you grant Saut a worldwide, non-exclusive, royalty-free, sublicensable, and transferable license to use, reproduce, distribute, prepare derivative works of, display, and perform the User Content in connection with the Service and Saut&apos;s business, including for promoting and redistributing part or all of the Service in any media formats and through any media channels.
+          </p>
+        </div>
+        <h3 className={h3}>6.3 Third-Party Content</h3>
+        <div className={`${p} space-y-4`}>
+          <p>
+            The Service displays and analyzes content sourced from third-party platforms (X, Reddit, Hacker News, YouTube, and others). Such content remains the property of its respective authors and platforms. Saut&apos;s use of publicly available content is conducted in compliance with applicable terms of service and fair use principles. Saut does not claim ownership of any third-party content and provides attribution to original sources where feasible.
+          </p>
+        </div>
+
+        <h2 className={h2}>7. API Terms</h2>
+        <div className={`${p} space-y-4`}>
+          <p>
+            Access to the Saut REST API is subject to the following additional terms:
+          </p>
+          <ul className="list-disc pl-6 space-y-2">
+            <li>API keys are personal to your account and must not be shared, published, or embedded in client-side code</li>
+            <li>You must comply with all published rate limits. Current limits are detailed in the API documentation. Saut reserves the right to throttle, suspend, or revoke API access for accounts that exceed limits or engage in abusive patterns</li>
+            <li>You may cache API responses for up to 60 seconds unless otherwise specified in the response headers</li>
+            <li>You must not use the API to build a product that competes with Saut or replicates a substantial portion of the Service</li>
+            <li>If you display data obtained through the API to end users, you must include attribution to Saut as the data source</li>
+            <li>Saut may modify the API, including introducing breaking changes, with reasonable advance notice. We will endeavor to provide at least 30 days&apos; notice for breaking changes to production endpoints</li>
           </ul>
         </div>
 
-        <h2 className={subheading}>5. Intellectual Property</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>8. Payment and Billing</h2>
+        <div className={`${p} space-y-4`}>
           <p>
-            Saut and its original content, features, and functionality are owned by Saut and are protected by
-            international copyright, trademark, patent, trade secret, and other intellectual property laws.
-            You retain ownership of any content you submit to the platform.
+            Certain features of the Service may require payment. By subscribing to a paid plan, you agree to pay all applicable fees as described at the time of purchase. Fees are exclusive of taxes unless stated otherwise. You authorize Saut (or our payment processor) to charge your designated payment method for all fees incurred. All payments are non-refundable except as expressly set forth herein or as required by applicable law.
+          </p>
+          <p>
+            Saut reserves the right to change its pricing at any time. For existing subscribers, price changes will take effect at the start of the next billing cycle following at least 30 days&apos; notice. Your continued use of the Service after a price change constitutes acceptance of the new pricing.
           </p>
         </div>
 
-        <h2 className={subheading}>6. Data and Privacy</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>9. Disclaimer of Warranties</h2>
+        <div className={`${p} space-y-4`}>
           <p>
-            Saut processes publicly available data from social media and other public sources. Our collection
-            and use of personal information is described in our Privacy Policy. By using Saut, you acknowledge
-            that sentiment analysis is performed on publicly posted content.
+            THE SERVICE IS PROVIDED ON AN &ldquo;AS IS&rdquo; AND &ldquo;AS AVAILABLE&rdquo; BASIS, WITHOUT ANY WARRANTIES OF ANY KIND, EITHER EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO IMPLIED WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE, NON-INFRINGEMENT, AND ANY WARRANTIES ARISING OUT OF COURSE OF DEALING OR USAGE OF TRADE.
+          </p>
+          <p>
+            SAUT DOES NOT WARRANT THAT (A) THE SERVICE WILL FUNCTION UNINTERRUPTED, SECURE, OR AVAILABLE AT ANY PARTICULAR TIME OR LOCATION; (B) ANY ERRORS OR DEFECTS WILL BE CORRECTED; (C) THE SERVICE IS FREE OF VIRUSES OR OTHER HARMFUL COMPONENTS; (D) THE RESULTS OF USING THE SERVICE, INCLUDING ANY SENTIMENT ANALYSIS, AI-GENERATED INSIGHTS, VELOCITY METRICS, RISK ASSESSMENTS, OR OTHER OUTPUTS, WILL BE ACCURATE, RELIABLE, OR COMPLETE; OR (E) THE SERVICE WILL MEET YOUR REQUIREMENTS.
+          </p>
+          <p>
+            Sentiment analysis and AI-generated content are produced by automated systems and may contain errors, biases, or inaccuracies. Such outputs are provided for informational purposes only and should not be relied upon as the sole basis for any decision with material consequences.
           </p>
         </div>
 
-        <h2 className={subheading}>7. Enterprise Plans</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>10. Limitation of Liability</h2>
+        <div className={`${p} space-y-4`}>
           <p>
-            Enterprise customers are subject to additional terms outlined in their enterprise agreement.
-            In the event of a conflict between these Terms and an enterprise agreement, the enterprise
-            agreement will govern.
+            TO THE MAXIMUM EXTENT PERMITTED BY APPLICABLE LAW, IN NO EVENT SHALL SAUT, ITS OFFICERS, DIRECTORS, EMPLOYEES, AGENTS, SUPPLIERS, OR LICENSORS BE LIABLE FOR ANY INDIRECT, INCIDENTAL, SPECIAL, CONSEQUENTIAL, OR PUNITIVE DAMAGES, INCLUDING WITHOUT LIMITATION, LOSS OF PROFITS, DATA, USE, GOODWILL, OR OTHER INTANGIBLE LOSSES, RESULTING FROM (A) YOUR ACCESS TO OR USE OF OR INABILITY TO ACCESS OR USE THE SERVICE; (B) ANY CONDUCT OR CONTENT OF ANY THIRD PARTY ON THE SERVICE; (C) ANY CONTENT OBTAINED FROM THE SERVICE; (D) UNAUTHORIZED ACCESS, USE, OR ALTERATION OF YOUR TRANSMISSIONS OR CONTENT; OR (E) ANY DECISIONS MADE OR ACTIONS TAKEN IN RELIANCE ON DATA OR INSIGHTS PROVIDED BY THE SERVICE, WHETHER BASED ON WARRANTY, CONTRACT, TORT (INCLUDING NEGLIGENCE), OR ANY OTHER LEGAL THEORY, WHETHER OR NOT WE HAVE BEEN INFORMED OF THE POSSIBILITY OF SUCH DAMAGE.
+          </p>
+          <p>
+            IN NO EVENT SHALL SAUT&apos;S AGGREGATE LIABILITY FOR ALL CLAIMS RELATED TO THE SERVICE EXCEED THE GREATER OF (A) THE AMOUNT YOU HAVE PAID SAUT IN THE TWELVE (12) MONTHS PRECEDING THE EVENT GIVING RISE TO THE LIABILITY, OR (B) ONE HUNDRED U.S. DOLLARS (USD $100).
+          </p>
+          <p>
+            SOME JURISDICTIONS DO NOT ALLOW THE EXCLUSION OR LIMITATION OF CERTAIN DAMAGES. IF THESE LAWS APPLY TO YOU, SOME OR ALL OF THE ABOVE EXCLUSIONS OR LIMITATIONS MAY NOT APPLY, AND YOU MAY HAVE ADDITIONAL RIGHTS.
           </p>
         </div>
 
-        <h2 className={subheading}>8. API Usage</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>11. Indemnification</h2>
+        <div className={`${p} space-y-4`}>
           <p>
-            Access to the Saut API is subject to rate limits and usage quotas as described in the API
-            documentation. We reserve the right to throttle or suspend API access for accounts that
-            exceed their allocated limits or engage in abusive patterns.
+            You agree to defend, indemnify, and hold harmless Saut and its officers, directors, employees, contractors, agents, licensors, suppliers, successors, and assigns from and against any claims, liabilities, damages, judgments, awards, losses, costs, expenses, or fees (including reasonable attorneys&apos; fees) arising out of or relating to your violation of these Terms or your use of the Service, including but not limited to your User Content, any use of the Service&apos;s content, services, and products other than as expressly authorized in these Terms, or your use of any information obtained from the Service.
           </p>
         </div>
 
-        <h2 className={subheading}>9. Disclaimers</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>12. Termination</h2>
+        <div className={`${p} space-y-4`}>
           <p>
-            Saut is provided &ldquo;as is&rdquo; without warranty of any kind. We do not guarantee the accuracy,
-            completeness, or reliability of any sentiment analysis, AI-generated insights, or other data
-            provided through the platform. Saut should not be used as the sole basis for financial,
-            political, or business decisions.
+            Saut may terminate or suspend your account and access to the Service immediately, without prior notice or liability, for any reason whatsoever, including without limitation if you breach these Terms. Upon termination, your right to use the Service will immediately cease. If you wish to terminate your account, you may do so through your account settings or by contacting us at <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>.
+          </p>
+          <p>
+            All provisions of the Terms which by their nature should survive termination shall survive, including without limitation ownership provisions, warranty disclaimers, indemnity, and limitations of liability.
           </p>
         </div>
 
-        <h2 className={subheading}>10. Limitation of Liability</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>13. Governing Law and Dispute Resolution</h2>
+        <div className={`${p} space-y-4`}>
           <p>
-            To the maximum extent permitted by law, Saut shall not be liable for any indirect, incidental,
-            special, consequential, or punitive damages, or any loss of profits or revenues, whether incurred
-            directly or indirectly, or any loss of data, use, goodwill, or other intangible losses.
+            These Terms shall be governed by and construed in accordance with the laws of the State of Delaware, United States, without regard to its conflict of law provisions. Any dispute arising from or relating to the subject matter of these Terms shall be finally settled by binding arbitration in Wilmington, Delaware, in accordance with the rules of the American Arbitration Association. Each party shall bear its own costs in connection with the arbitration. Judgment upon the award rendered by the arbitrator may be entered in any court of competent jurisdiction.
+          </p>
+          <p>
+            Notwithstanding the foregoing, either party may seek injunctive or other equitable relief in any court of competent jurisdiction to prevent the actual or threatened infringement, misappropriation, or violation of a party&apos;s copyrights, trademarks, trade secrets, patents, or other intellectual property rights.
           </p>
         </div>
 
-        <h2 className={subheading}>11. Changes to Terms</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>14. General Provisions</h2>
+        <h3 className={h3}>14.1 Entire Agreement</h3>
+        <div className={`${p} space-y-4`}>
           <p>
-            We may update these Terms from time to time. We will notify you of material changes by posting
-            the new Terms on this page and updating the &ldquo;Last updated&rdquo; date. Your continued use of
-            Saut after changes constitutes acceptance of the updated Terms.
+            These Terms, together with the Privacy Policy and any enterprise agreements where applicable, constitute the entire agreement between you and Saut regarding the Service and supersede all prior agreements, understandings, and communications, whether written or oral.
+          </p>
+        </div>
+        <h3 className={h3}>14.2 Severability</h3>
+        <div className={`${p} space-y-4`}>
+          <p>
+            If any provision of these Terms is held to be unenforceable or invalid, such provision will be changed and interpreted to accomplish the objectives of such provision to the greatest extent possible under applicable law, and the remaining provisions will continue in full force and effect.
+          </p>
+        </div>
+        <h3 className={h3}>14.3 Waiver</h3>
+        <div className={`${p} space-y-4`}>
+          <p>
+            No waiver of any term or condition set forth in these Terms shall be deemed a further or continuing waiver of such term or condition or a waiver of any other term or condition, and any failure of Saut to assert a right or provision under these Terms shall not constitute a waiver of such right or provision.
+          </p>
+        </div>
+        <h3 className={h3}>14.4 Assignment</h3>
+        <div className={`${p} space-y-4`}>
+          <p>
+            You may not assign or transfer these Terms, by operation of law or otherwise, without Saut&apos;s prior written consent. Saut may assign or transfer these Terms, in whole or in part, without restriction. Subject to the foregoing, these Terms will bind and inure to the benefit of the parties, their successors, and permitted assigns.
+          </p>
+        </div>
+        <h3 className={h3}>14.5 Modifications</h3>
+        <div className={`${p} space-y-4`}>
+          <p>
+            Saut reserves the right to modify these Terms at any time. We will notify you of material changes by posting the updated Terms on this page and updating the &ldquo;Effective date&rdquo; above. For material changes, we will provide at least 30 days&apos; notice before the changes take effect. Your continued use of the Service after the effective date of the revised Terms constitutes your acceptance of the changes. If you do not agree to the new Terms, you must stop using the Service.
           </p>
         </div>
 
-        <h2 className={subheading}>12. Contact</h2>
-        <div className={`${body} space-y-4`}>
+        <h2 className={h2}>15. Contact Information</h2>
+        <div className={`${p} space-y-4 mb-4`}>
           <p>
-            If you have questions about these Terms, please contact us at{' '}
-            <a href="mailto:legal@saut.app" className="text-accent">legal@saut.app</a>.
+            If you have any questions about these Terms of Service, please contact us:
           </p>
+          <ul className="list-none space-y-1">
+            <li>Email: <a href="mailto:legal@saut.app" className="text-accent">legal@saut.app</a></li>
+            <li>Website: <a href="https://saut.app" className="text-accent">saut.app</a></li>
+          </ul>
         </div>
       </main>
     </div>

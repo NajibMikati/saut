@@ -10,6 +10,7 @@ const PRODUCT_LINKS = [
 const ENTERPRISE_LINKS = [
   { label: 'Overview', href: '/enterprise' },
   { label: 'Security', href: '/security' },
+  { label: 'Contact Sales', href: '/enterprise/contact' },
 ]
 
 const COMPANY_LINKS = [
@@ -19,7 +20,6 @@ const COMPANY_LINKS = [
 const LEGAL_LINKS = [
   { label: 'Terms of Service', href: '/terms' },
   { label: 'Privacy Policy', href: '/privacy' },
-  { label: 'Security', href: '/security' },
 ]
 
 function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
@@ -41,8 +41,8 @@ export function Footer(): React.ReactElement {
   return (
     <footer className="mt-auto" style={{ backgroundColor: '#111111', paddingTop: 64, paddingBottom: 32 }}>
       <div className="mx-auto max-w-[1200px] px-6">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-5">
-          <div className="col-span-2 sm:col-span-1">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-12">
+          <div className="col-span-2 sm:col-span-4">
             <Logo variant="full" className="brightness-0 invert" />
             <p className="mt-3 text-[13px] leading-relaxed" style={{ color: '#9CA3AF' }}>
               Real-time public opinion, powered by the crowd.
@@ -65,12 +65,11 @@ export function Footer(): React.ReactElement {
 
         <div className="mt-12 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style={{ borderTop: '1px solid #222222' }}>
           <p className="text-[12px]" style={{ color: '#6B7280' }}>
-            &copy; 2026 Saut. All rights reserved.
+            &copy; {new Date().getFullYear()} Saut. All rights reserved.
           </p>
           <div className="flex items-center gap-4">
             <Link href="/terms" className="text-[12px] transition-colors hover:text-white" style={{ color: '#6B7280' }}>Terms</Link>
             <Link href="/privacy" className="text-[12px] transition-colors hover:text-white" style={{ color: '#6B7280' }}>Privacy</Link>
-            <Link href="/security" className="text-[12px] transition-colors hover:text-white" style={{ color: '#6B7280' }}>Security</Link>
           </div>
         </div>
       </div>
