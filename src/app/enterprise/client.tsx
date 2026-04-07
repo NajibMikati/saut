@@ -40,7 +40,7 @@ function useScreen() {
   return { mobile, tablet: width >= 768 && width < 1024, width }
 }
 
-function ScaledMockup({ children, designWidth = 1100 }: { children: React.ReactNode; designWidth?: number }) {
+function ScaledMockup({ children, designWidth = 1000 }: { children: React.ReactNode; designWidth?: number }) {
   const { mobile, width } = useScreen()
   if (!mobile) return <>{children}</>
   const available = width - 40
@@ -339,6 +339,7 @@ function VelocityIllustration() {
 
 function HeroProductMockup() {
   const { mobile } = useScreen()
+  const isScaled = useContext(MockupDesktopCtx)
   const [heroRange, setHeroRange] = useState('24h')
 
   const heroPolls = [
@@ -364,8 +365,8 @@ function HeroProductMockup() {
   const ALERT_DOT: Record<string, string> = { velocity_spike: 'bg-red-500', polarization_shift: 'bg-amber-500', sentiment_flip: 'bg-blue-500' }
 
   return (
-    <div className="rounded-[12px] overflow-hidden bg-[#FAFAF9] dark:bg-zinc-900" style={{ border: '1px solid rgba(0,0,0,0.06)', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)' }}>
-      <div className="relative overflow-hidden" style={{ aspectRatio: mobile ? '4 / 3' : '1320 / 700' }}>
+    <div className="rounded-[12px] overflow-hidden bg-[#FAFAF9] dark:bg-zinc-900 border border-gray-200/60 dark:border-white/[0.08]" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
+      <div className="relative overflow-hidden" style={{ aspectRatio: isScaled ? '4 / 5' : mobile ? '4 / 3' : '1320 / 700' }}>
 
         {!mobile && (
           <div className="absolute top-0 left-0 bottom-0 w-[232px] flex flex-col py-3 bg-[#FAFAF9] dark:bg-zinc-900 overflow-hidden text-[13px]">
@@ -556,7 +557,7 @@ function Hero() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.25 }}
       >
-        <ScaledMockup designWidth={1320}>
+        <ScaledMockup designWidth={1000}>
           <HeroProductMockup />
         </ScaledMockup>
       </motion.div>
@@ -668,7 +669,7 @@ const DEMO_VOICES = [
 
 function MockupFrame({ children, className = '' }: { children: React.ReactNode; className?: string }) {
   return (
-    <div className={`rounded-[12px] overflow-hidden bg-white dark:bg-zinc-950 ${className}`} style={{ border: '1px solid rgba(0,0,0,0.06)', boxShadow: '0 1px 3px rgba(0,0,0,0.04), 0 1px 2px rgba(0,0,0,0.02)' }}>
+    <div className={`rounded-[12px] overflow-hidden bg-white dark:bg-zinc-950 border border-gray-200/60 dark:border-white/[0.08] ${className}`} style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
       {children}
     </div>
   )
@@ -830,7 +831,7 @@ function VoicesSnippet() {
           </div>
         </div>
       </MockupFrame>
-      <div className="absolute top-12 -right-4 sm:right-[-40px] w-[320px] sm:w-[400px] rounded-[12px] bg-white dark:bg-zinc-950 overflow-hidden z-10 hidden lg:block" style={{ border: '1px solid rgba(0,0,0,0.08)', boxShadow: '0 8px 30px -4px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.04)' }}>
+      <div className="absolute top-12 -right-4 sm:right-[-40px] w-[320px] sm:w-[400px] rounded-[12px] bg-white dark:bg-zinc-950 border border-gray-200/60 dark:border-white/[0.08] overflow-hidden z-10 hidden lg:block" style={{ boxShadow: '0 8px 30px -4px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.04)' }}>
         <div className="px-5 pt-5 pb-3 border-b border-gray-100 dark:border-zinc-800"><div className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">Voice Detail</div></div>
         <div className="px-5 py-4 space-y-4">
           <div className="flex items-center gap-1.5 text-[12px]">
@@ -1348,7 +1349,7 @@ export function EnterpriseClient() {
         <FeatureCards />
 
         <Divider />
-        <DemoSection num="01" heading={<>Track what<br />matters</>} description="Group polls into monitors. Track sentiment shifts across related topics in one view." mobile={mobile} px={px} subs={{ left: [['1.1', 'Monitors'], ['1.3', 'Sentiment Trends']], right: [['1.2', 'Tracked Polls'], ['1.4', 'Platforms']] }} mockup={<ScaledMockup designWidth={1100}><MonitorSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
+        <DemoSection num="01" heading={<>Track what<br />matters</>} description="Group polls into monitors. Track sentiment shifts across related topics in one view." mobile={mobile} px={px} subs={{ left: [['1.1', 'Monitors'], ['1.3', 'Sentiment Trends']], right: [['1.2', 'Tracked Polls'], ['1.4', 'Platforms']] }} mockup={<ScaledMockup designWidth={1000}><MonitorSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
 
         <Divider />
         <DemoSection num="02" heading={<>Hear what people<br />actually think</>} description="Every voice from Saut, X, and Reddit. Classified by stance, sorted by relevance." mobile={mobile} px={px} subs={{ left: [['2.1', 'Voice Feed'], ['2.3', 'Voice Detail']], right: [['2.2', 'Stance Filters'], ['2.4', 'Engagement']] }} mockup={<VoicesSnippet />} onOpenSpec={setActiveSpec} />
