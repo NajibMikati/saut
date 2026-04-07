@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, useEffect } from 'react'
+import { useRef, useState, useEffect, createContext, useContext } from 'react'
 import { motion, useScroll, useTransform, useInView } from 'framer-motion'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -24,8 +24,10 @@ const MONO = "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, monospace"
 const ease = [0.25, 0.1, 0.25, 1] as const
 
 const DESIGN_WIDTH = 1440
+const MockupDesktopCtx = createContext(false)
 
 function useScreen() {
+  const forceDesktop = useContext(MockupDesktopCtx)
   const [width, setWidth] = useState(0)
   useEffect(() => {
     const update = () => setWidth(window.innerWidth)
@@ -33,8 +35,22 @@ function useScreen() {
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
   }, [])
+  if (forceDesktop) return { mobile: false, tablet: false, width: DESIGN_WIDTH }
   const mobile = width > 0 && width < 768
   return { mobile, tablet: width >= 768 && width < 1024, width }
+}
+
+function ScaledMockup({ children, designWidth = 1100 }: { children: React.ReactNode; designWidth?: number }) {
+  const { mobile, width } = useScreen()
+  if (!mobile) return <>{children}</>
+  const available = width - 40
+  return (
+    <MockupDesktopCtx.Provider value={true}>
+      <div style={{ width: designWidth, zoom: available / designWidth }}>
+        {children}
+      </div>
+    </MockupDesktopCtx.Provider>
+  )
 }
 
 function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
@@ -540,7 +556,9 @@ function Hero() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.25 }}
       >
-        <HeroProductMockup />
+        <ScaledMockup designWidth={1320}>
+          <HeroProductMockup />
+        </ScaledMockup>
       </motion.div>
     </section>
   )
@@ -566,9 +584,19 @@ function IntroSection() {
 
 function FeatureCard({ fig, label, title, description, showBorder, mobile, illustration }: { fig: string; label: string; title: string; description: string; showBorder: boolean; mobile: boolean; illustration: React.ReactNode }) {
   return (
-    <div style={{ flex: mobile ? 'none' : 1, width: mobile ? '100%' : undefined, borderRight: !mobile && showBorder ? '1px solid var(--border-color)' : 'none', paddingRight: !mobile && showBorder ? 32 : 0 }} className="group [--border-color:#E5E7EB] dark:[--border-color:rgba(255,255,255,0.06)]">
+    <div
+      style={{
+        flex: mobile ? 'none' : 1,
+        width: mobile ? 'calc(100vw - 64px)' : undefined,
+        flexShrink: mobile ? 0 : undefined,
+        scrollSnapAlign: mobile ? 'start' : undefined,
+        borderRight: !mobile && showBorder ? '1px solid var(--border-color)' : 'none',
+        paddingRight: !mobile && showBorder ? 32 : 0,
+      }}
+      className="group [--border-color:#E5E7EB] dark:[--border-color:rgba(255,255,255,0.06)]"
+    >
       <p style={{ fontSize: 11, lineHeight: '16px', color: '#8a8f98', fontFamily: MONO, textTransform: 'uppercase', opacity: 0.35, marginBottom: 10, marginTop: 0 }}>{fig}</p>
-      <div className="w-full rounded-[12px] bg-gray-50 dark:bg-[#0A0A0B] border border-gray-200/60 dark:border-white/[0.06] overflow-hidden transition-all duration-500 group-hover:border-gray-300 dark:group-hover:border-white/[0.12] group-hover:shadow-[0_0_30px_rgba(0,0,0,0.04)] dark:group-hover:shadow-[0_0_40px_rgba(255,255,255,0.03)]" style={{ height: mobile ? 200 : 280 }}>
+      <div className="w-full rounded-[12px] bg-gray-50 dark:bg-[#0A0A0B] border border-gray-200/60 dark:border-white/[0.06] overflow-hidden transition-all duration-500 group-hover:border-gray-300 dark:group-hover:border-white/[0.12] group-hover:shadow-[0_0_30px_rgba(0,0,0,0.04)] dark:group-hover:shadow-[0_0_40px_rgba(255,255,255,0.03)]" style={{ height: mobile ? 220 : 280 }}>
         {illustration}
       </div>
       <p style={{ fontSize: 11.8, lineHeight: '16.8px', color: '#8a8f98', fontFamily: MONO, textTransform: 'uppercase', opacity: 0.5, marginTop: 16, marginBottom: 0 }}>{label}</p>
@@ -582,7 +610,19 @@ function FeatureCards() {
   const { mobile } = useScreen()
   return (
     <Reveal>
-      <div style={{ display: 'flex', flexDirection: mobile ? 'column' : 'row', gap: mobile ? 40 : 32, padding: mobile ? '40px 20px 0' : '60px 76px 0' }}>
+      <div
+        className={mobile ? '[&::-webkit-scrollbar]:hidden' : ''}
+        style={{
+          display: 'flex',
+          gap: mobile ? 16 : 32,
+          padding: mobile ? '40px 20px 0' : '60px 76px 0',
+          ...(mobile && {
+            overflowX: 'auto',
+            scrollSnapType: 'x mandatory',
+            scrollbarWidth: 'none',
+          }),
+        }}
+      >
         <FeatureCard fig="FIG 0.1" label="SIGNAL" title="Built for sentiment" description="Shaped by the needs of governments and enterprises tracking public opinion." showBorder mobile={mobile} illustration={<SignalIllustration />} />
         <FeatureCard fig="FIG 0.2" label="AGENTS" title="Powered by AI agents" description="Workflows shared by humans and agents. From sourcing voices to generating reports." showBorder mobile={mobile} illustration={<AgentsIllustration />} />
         <FeatureCard fig="FIG 0.3" label="VELOCITY" title="Designed for speed" description="Surfaces what matters. Act on sentiment shifts before they become headlines." showBorder={false} mobile={mobile} illustration={<VelocityIllustration />} />
@@ -647,11 +687,11 @@ function MonitorSnippet() {
           <span className="text-gray-400 hover:text-gray-600 transition-colors shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
           <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: '#14B8A6' }} />
           <span className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Climate & Environment</span>
-          <span className="text-[12px] text-gray-400 truncate min-w-0 hidden sm:inline">Tracking sentiment across climate, energy, and environmental policy</span>
+          {!mobile && <span className="text-[12px] text-gray-400 truncate min-w-0">Tracking sentiment across climate, energy, and environmental policy</span>}
           <div className="ml-auto shrink-0"><TimePills value={timeRange} onChange={setTimeRange} /></div>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 px-6 py-3">
+        <div className={`grid ${mobile ? 'grid-cols-2' : 'grid-cols-4'} gap-3 px-6 py-3`}>
           {[{ l: 'Polls Tracked', v: '4' }, { l: 'Total Voices', v: '2,350' }, { l: 'Avg Sentiment', v: '46' }, { l: 'Sources', v: 'Saut, X, Reddit' }].map(s => (
             <div key={s.l} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3 min-w-0">
               <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em]">{s.l}</div>
@@ -1308,7 +1348,7 @@ export function EnterpriseClient() {
         <FeatureCards />
 
         <Divider />
-        <DemoSection num="01" heading={<>Track what<br />matters</>} description="Group polls into monitors. Track sentiment shifts across related topics in one view." mobile={mobile} px={px} subs={{ left: [['1.1', 'Monitors'], ['1.3', 'Sentiment Trends']], right: [['1.2', 'Tracked Polls'], ['1.4', 'Platforms']] }} mockup={<MonitorSnippet />} onOpenSpec={setActiveSpec} />
+        <DemoSection num="01" heading={<>Track what<br />matters</>} description="Group polls into monitors. Track sentiment shifts across related topics in one view." mobile={mobile} px={px} subs={{ left: [['1.1', 'Monitors'], ['1.3', 'Sentiment Trends']], right: [['1.2', 'Tracked Polls'], ['1.4', 'Platforms']] }} mockup={<ScaledMockup designWidth={1100}><MonitorSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
 
         <Divider />
         <DemoSection num="02" heading={<>Hear what people<br />actually think</>} description="Every voice from Saut, X, and Reddit. Classified by stance, sorted by relevance." mobile={mobile} px={px} subs={{ left: [['2.1', 'Voice Feed'], ['2.3', 'Voice Detail']], right: [['2.2', 'Stance Filters'], ['2.4', 'Engagement']] }} mockup={<VoicesSnippet />} onOpenSpec={setActiveSpec} />
