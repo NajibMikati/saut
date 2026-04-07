@@ -41,8 +41,8 @@ export function Footer(): React.ReactElement {
   return (
     <footer className="mt-auto" style={{ backgroundColor: '#111111', paddingTop: 64, paddingBottom: 32 }}>
       <div className="mx-auto max-w-[1200px] px-6">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-12">
-          <div className="col-span-2 sm:col-span-4">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-5">
+          <div className="col-span-2 sm:col-span-1">
             <Logo variant="full" className="brightness-0 invert" />
             <p className="mt-3 text-[13px] leading-relaxed" style={{ color: '#9CA3AF' }}>
               Real-time public opinion, powered by the crowd.
