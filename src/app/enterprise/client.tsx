@@ -33,8 +33,7 @@ function useScreen() {
     window.addEventListener('resize', update)
     return () => window.removeEventListener('resize', update)
   }, [])
-  const mobile = width < 768
-  return { mobile, tablet: !mobile && width < 1024, width }
+  return { mobile: false, tablet: false, width }
 }
 
 function Reveal({ children, delay = 0 }: { children: React.ReactNode; delay?: number }) {
@@ -1279,7 +1278,8 @@ export function EnterpriseClient() {
   const router = useRouter()
   const [activeSpec, setActiveSpec] = useState<string | null>(null)
 
-  const zoom = mobile ? 1 : Math.min(1, width / DESIGN_WIDTH)
+  const needsScale = !mobile && width < DESIGN_WIDTH
+  const zoom = needsScale ? width / DESIGN_WIDTH : undefined
 
   useEffect(() => {
     if (isSignedIn && userMemberships.data && userMemberships.data.length > 0) {
@@ -1291,7 +1291,12 @@ export function EnterpriseClient() {
     <div className="bg-white dark:bg-[#09090B] text-black dark:text-white" style={{ overflow: 'hidden' }}>
       <Nav />
 
-      <main style={{ maxWidth: DESIGN_WIDTH, margin: '0 auto', width: '100%', zoom }}>
+      <main style={{
+        width: needsScale ? DESIGN_WIDTH : '100%',
+        maxWidth: DESIGN_WIDTH,
+        margin: '0 auto',
+        zoom,
+      }}>
         <Hero />
         <IntroSection />
         <FeatureCards />
