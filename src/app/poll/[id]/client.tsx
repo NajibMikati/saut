@@ -1,18 +1,17 @@
 'use client'
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
-import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
-import { isRTL } from '@/lib/utils'
 import { PollChart, CHART_COLORS } from '@/components/poll/PollChart'
 import { PollVoteCard } from '@/components/poll/PollVoteCard'
 import { PollVoices } from '@/components/poll/PollVoices'
 import { PollTimeline } from '@/components/poll/PollTimeline'
 import { PollSources } from '@/components/poll/PollSources'
 import { PollRelated } from '@/components/poll/PollRelated'
+import { PollInsights } from '@/components/poll/PollInsights'
 import { Share2, Link2, ImageDown, Bookmark, ArrowLeft } from 'lucide-react'
 import { SiX } from 'react-icons/si'
 import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
@@ -66,10 +65,9 @@ function relativeTime(d: string): string {
 
 function useCountUp(target: number, dur = 800): number {
   const [val, setVal] = useState(0)
-  const ran = useRef(false)
   useEffect(() => {
-    if (target === 0 || ran.current) return
-    ran.current = true
+    if (target === 0) { setVal(0); return }
+    setVal(0)
     let start: number | null = null
     let raf: number
     const step = (ts: number) => {
@@ -86,8 +84,8 @@ function useCountUp(target: number, dur = 800): number {
 
 /* ─── Tab definitions ─── */
 
-type TabId = 'overview' | 'chart' | 'voices' | 'timeline' | 'sources'
-const TAB_LABELS: Record<TabId, string> = { overview: 'Overview', chart: 'Chart', voices: 'Voices', timeline: 'Timeline', sources: 'Sources' }
+type TabId = 'overview' | 'insights' | 'voices' | 'timeline' | 'sources'
+const TAB_LABELS: Record<TabId, string> = { overview: 'Overview', insights: 'Insights', voices: 'Voices', timeline: 'Timeline', sources: 'Sources' }
 
 /* ─── Main Component ─── */
 
@@ -148,7 +146,7 @@ export function PollDetailClient({
 
   const availableTabs = useMemo<TabId[]>(() => {
     const tabs: TabId[] = ['overview']
-    if (trends.length > 0) tabs.push('chart')
+    if (trends.length > 0) tabs.push('insights')
     if (voices.length > 0) tabs.push('voices')
     if (realEvents.length > 0) tabs.push('timeline')
     if (sources.length > 0) tabs.push('sources')
@@ -162,38 +160,12 @@ export function PollDetailClient({
 
   /* ─── Observers ─── */
 
-  // Sticky header: hide when hero visible
   useEffect(() => {
     const el = heroRef.current
     if (!el) return
     const obs = new IntersectionObserver(([e]) => { if (e) setHeroVisible(e.isIntersecting) }, { threshold: 0 })
     obs.observe(el)
     return () => obs.disconnect()
-  }, [])
-
-  // Scroll-based tab tracking
-  useEffect(() => {
-    const handler = () => {
-      const offset = 160
-      for (const id of [...availableTabs].reverse()) {
-        const el = document.getElementById(`section-${id}`)
-        if (el && el.getBoundingClientRect().top <= offset) {
-          setActiveTab(id)
-          return
-        }
-      }
-    }
-    window.addEventListener('scroll', handler, { passive: true })
-    return () => window.removeEventListener('scroll', handler)
-  }, [availableTabs])
-
-  const scrollToSection = useCallback((id: TabId) => {
-    const el = document.getElementById(`section-${id}`)
-    if (el) {
-      const top = el.getBoundingClientRect().top + window.scrollY - 108
-      window.scrollTo({ top, behavior: 'smooth' })
-    }
-    setActiveTab(id)
   }, [])
 
   /* ─── Handlers ─── */
@@ -229,8 +201,6 @@ export function PollDetailClient({
       }
     } catch { /* noop */ } finally { setIsCommenting(false) }
   }, [commentText, isCommenting, isSignedIn, poll.id, selectedOption])
-
-  /* ─── Shared vote card props ─── */
 
   const voteCardProps = {
     options, countries, selectedOption, hasVoted, voteCounts, voteTotal,
@@ -276,7 +246,6 @@ export function PollDetailClient({
 
       {/* ═══════════════════ HERO SECTION ═══════════════════ */}
       <div ref={heroRef} className="mx-auto max-w-6xl px-4 lg:px-6 pt-4">
-        {/* Breadcrumb row */}
         <div className="flex items-center justify-between py-3">
           <div className="flex items-center gap-1.5 text-sm text-text-tertiary">
             <button onClick={() => router.back()} className="hover:text-text transition-colors cursor-pointer">&larr; Back</button>
@@ -302,16 +271,13 @@ export function PollDetailClient({
           </div>
         </div>
 
-        {/* Title */}
         <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold leading-tight text-text max-w-2xl tracking-tight">{poll.topic}</h1>
 
-        {/* Big percentage */}
         <div className="mt-5 mb-2">
           <span className="text-6xl md:text-7xl font-bold tabular-nums leading-none" style={{ color: CHART_COLORS[0] }}>{animatedPct}%</span>
         </div>
         <p className="text-lg text-text-secondary mb-2">&ldquo;{leading?.name ?? ''}&rdquo;</p>
 
-        {/* Meta row */}
         <div className="flex flex-wrap items-center gap-2 text-sm text-text-tertiary mb-6">
           {leading && leading.delta_24h !== 0 && (
             <span className={leading.delta_24h > 0 ? 'text-saut-supportive' : 'text-saut-critical'}>
@@ -346,11 +312,6 @@ export function PollDetailClient({
           {/* ─── MAIN COLUMN ─── */}
           <main className="flex-1 min-w-0">
 
-            {/* Mobile vote card */}
-            <div className="lg:hidden mb-8">
-              <PollVoteCard {...voteCardProps} />
-            </div>
-
             {/* ─── TAB NAVIGATION ─── */}
             <div
               className="sticky z-30 bg-bg border-b border-border -mx-4 px-4 lg:mx-0 lg:px-0"
@@ -360,7 +321,7 @@ export function PollDetailClient({
                 {availableTabs.map(id => (
                   <button
                     key={id}
-                    onClick={() => scrollToSection(id)}
+                    onClick={() => setActiveTab(id)}
                     className={`relative text-sm font-medium px-4 lg:px-5 py-3 whitespace-nowrap transition-colors cursor-pointer ${activeTab === id ? 'text-text' : 'text-text-tertiary hover:text-text-secondary'}`}
                   >
                     {TAB_LABELS[id]}
@@ -377,126 +338,118 @@ export function PollDetailClient({
               </nav>
             </div>
 
-            {/* ═══════════════════ TAB SECTIONS ═══════════════════ */}
+            {/* ═══════════════════ TAB CONTENT (only active tab renders) ═══════════════════ */}
+            <div className="pt-8 min-h-[400px]">
 
-            {/* OVERVIEW */}
-            <section id="section-overview" className="pt-8">
-              {options.length > 0 && (
-                <div className="mb-10">
-                  <PollChart trends={trends} optionNames={optionNames} height={320} />
-                </div>
+              {activeTab === 'overview' && (
+                <>
+                  {options.length > 0 && (
+                    <div className="mb-10">
+                      <PollChart trends={trends} optionNames={optionNames} height={320} />
+                    </div>
+                  )}
+                  {pollBio && (
+                    <div className="mb-10">
+                      <h3 className="text-base font-semibold text-text mb-3">Context</h3>
+                      <p className="text-sm md:text-base text-text-secondary leading-relaxed max-w-prose">{pollBio}</p>
+                    </div>
+                  )}
+                  {poll.community_summary && !pollBio && (
+                    <div className="mb-10 bg-bg-secondary rounded-lg p-4">
+                      <p className="text-sm text-text-secondary leading-relaxed">{poll.community_summary}</p>
+                    </div>
+                  )}
+                  {qualifiedRelated.length > 0 && (
+                    <div className="mb-10">
+                      <h3 className="text-base font-semibold text-text mb-4">Related Polls</h3>
+                      <PollRelated polls={qualifiedRelated} relatedOptions={relatedOptions} />
+                    </div>
+                  )}
+                </>
               )}
-              {pollBio && (
-                <div className="mb-10">
-                  <h3 className="text-base font-semibold text-text mb-3">Context</h3>
-                  <p className="text-sm md:text-base text-text-secondary leading-relaxed max-w-prose">{pollBio}</p>
-                </div>
-              )}
-              {poll.community_summary && !pollBio && (
-                <div className="mb-10 bg-bg-secondary rounded-lg p-4">
-                  <p className="text-sm text-text-secondary leading-relaxed">{poll.community_summary}</p>
-                </div>
-              )}
-              {qualifiedRelated.length > 0 && (
-                <div className="mb-10">
-                  <h3 className="text-base font-semibold text-text mb-4">Related Polls</h3>
-                  <PollRelated polls={qualifiedRelated} relatedOptions={relatedOptions} />
-                </div>
-              )}
-            </section>
 
-            {/* CHART (expanded) */}
-            {trends.length > 0 && (
-              <section id="section-chart" className="pt-8 pb-4">
-                <h3 className="text-base font-semibold text-text mb-4">Sentiment Chart</h3>
-                <PollChart trends={trends} optionNames={optionNames} height={480} expanded showControls />
-              </section>
-            )}
-
-            {/* VOICES */}
-            {voices.length > 0 && (
-              <section id="section-voices" className="pt-8 pb-4">
-                <h3 className="text-lg font-semibold text-text mb-1">The Discourse</h3>
-                <p className="text-sm text-text-tertiary mb-6">What people are actually saying</p>
-                <PollVoices voices={voices} />
-              </section>
-            )}
-
-            {/* TIMELINE */}
-            {realEvents.length > 0 && (
-              <section id="section-timeline" className="pt-8 pb-4">
-                <h3 className="text-base font-semibold text-text mb-4">Timeline</h3>
-                <PollTimeline events={realEvents} />
-              </section>
-            )}
-
-            {/* SOURCES */}
-            {sources.length > 0 && (
-              <section id="section-sources" className="pt-8 pb-8">
-                <h3 className="text-base font-semibold text-text mb-1">Sources</h3>
-                <p className="text-sm text-text-tertiary mb-4">News coverage driving this conversation</p>
-                <PollSources sources={sources} />
-              </section>
-            )}
-
-            {/* ═══════════════════ BOTTOM CTA ═══════════════════ */}
-            <section id="bottom-vote" className="py-12 border-t border-border">
-              <div className="max-w-md mx-auto">
-                <h2 className="text-xl font-semibold text-text text-center mb-6">Share your take</h2>
-                <PollVoteCard {...voteCardProps} />
-              </div>
-
-              {/* Comments */}
-              <div className="mt-10 max-w-2xl">
-                <textarea
-                  value={commentText}
-                  onChange={e => setCommentText(e.target.value)}
-                  placeholder={isSignedIn ? 'What do you think?' : 'Sign in to share your take'}
-                  maxLength={500}
-                  disabled={!isSignedIn}
-                  className="w-full p-3 rounded-lg border border-border bg-bg-secondary text-sm text-text placeholder:text-text-tertiary resize-none outline-none focus:border-text-faint transition-colors"
-                  rows={2}
+              {activeTab === 'insights' && (
+                <PollInsights
+                  trends={trends}
+                  options={options}
+                  optionNames={optionNames}
+                  voices={voices}
+                  sources={sources}
+                  platCounts={platCounts}
                 />
-                {commentText.trim() && (
-                  <div className="flex items-center justify-between mt-2">
-                    <span className="text-xs text-text-tertiary">{commentText.length}/500</span>
-                    <button onClick={handleComment} disabled={isCommenting}
-                      className="text-sm font-semibold px-3 py-1.5 rounded-md cursor-pointer hover:bg-accent-soft"
-                      style={{ color: 'var(--saut-accent, #22c55e)' }}
-                    >{isCommenting ? 'Posting\u2026' : 'Post'}</button>
-                  </div>
-                )}
-                {comments.length > 0 && (
-                  <div className="mt-4">
-                    {comments.map(c => (
-                      <div key={c.id} className="py-3 border-t border-border-subtle">
-                        <div className="flex items-center gap-2 mb-1">
-                          <span className="text-sm font-semibold text-text">{c.userName}</span>
-                          <span className="text-xs text-text-tertiary ml-auto">{relativeTime(c.createdAt)}</span>
-                        </div>
-                        <p className="text-sm text-text leading-relaxed">{c.content}</p>
-                      </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+              )}
 
-              {/* Related polls (bottom) */}
-              {qualifiedRelated.length > 0 && (
-                <div className="mt-12">
-                  <h3 className="text-base font-semibold text-text mb-4">Related Polls</h3>
-                  <PollRelated polls={qualifiedRelated} relatedOptions={relatedOptions} />
+              {activeTab === 'voices' && (
+                <>
+                  <h3 className="text-lg font-semibold text-text mb-1">The Discourse</h3>
+                  <p className="text-sm text-text-tertiary mb-6">What people are actually saying</p>
+                  <PollVoices voices={voices} />
+                </>
+              )}
+
+              {activeTab === 'timeline' && (
+                <>
+                  <h3 className="text-base font-semibold text-text mb-4">Timeline</h3>
+                  <PollTimeline events={realEvents} />
+                </>
+              )}
+
+              {activeTab === 'sources' && (
+                <>
+                  <h3 className="text-base font-semibold text-text mb-1">Sources</h3>
+                  <p className="text-sm text-text-tertiary mb-4">News coverage driving this conversation</p>
+                  <PollSources sources={sources} />
+                </>
+              )}
+            </div>
+
+            {/* Mobile-only vote card (single instance) */}
+            <div id="mobile-vote" className="lg:hidden pt-8 pb-4 border-t border-border mt-8">
+              <PollVoteCard {...voteCardProps} />
+            </div>
+
+            {/* Comments */}
+            <div className="pt-8 border-t border-border mt-4">
+              <h3 className="text-base font-semibold text-text mb-4">Comments</h3>
+              <textarea
+                value={commentText}
+                onChange={e => setCommentText(e.target.value)}
+                placeholder={isSignedIn ? 'What do you think?' : 'Sign in to share your take'}
+                maxLength={500}
+                disabled={!isSignedIn}
+                className="w-full p-3 rounded-lg border border-border bg-bg-secondary text-sm text-text placeholder:text-text-tertiary resize-none outline-none focus:border-text-faint transition-colors"
+                rows={2}
+              />
+              {commentText.trim() && (
+                <div className="flex items-center justify-between mt-2">
+                  <span className="text-xs text-text-tertiary">{commentText.length}/500</span>
+                  <button onClick={handleComment} disabled={isCommenting}
+                    className="text-sm font-semibold px-3 py-1.5 rounded-md cursor-pointer hover:bg-accent-soft"
+                    style={{ color: 'var(--saut-accent, #22c55e)' }}
+                  >{isCommenting ? 'Posting\u2026' : 'Post'}</button>
                 </div>
               )}
-            </section>
+              {comments.length > 0 && (
+                <div className="mt-4">
+                  {comments.map(c => (
+                    <div key={c.id} className="py-3 border-t border-border-subtle">
+                      <div className="flex items-center gap-2 mb-1">
+                        <span className="text-sm font-semibold text-text">{c.userName}</span>
+                        <span className="text-xs text-text-tertiary ml-auto">{relativeTime(c.createdAt)}</span>
+                      </div>
+                      <p className="text-sm text-text leading-relaxed">{c.content}</p>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
           </main>
 
-          {/* ─── SIDEBAR ─── */}
+          {/* ─── SIDEBAR (desktop only, ONE vote card) ─── */}
           <aside className="hidden lg:block lg:w-[340px] lg:flex-shrink-0">
-            <div className="sticky space-y-4" style={{ top: heroVisible ? 24 : 108 }}>
+            <div className="sticky space-y-4" style={{ top: heroVisible ? 24 : 68 }}>
               <PollVoteCard {...voteCardProps} />
 
-              {/* Stats card */}
               <div className="bg-bg-secondary border border-border rounded-xl p-5">
                 {[
                   { label: 'Voices', value: voices.length > 0 ? `${voices.length}` : null, icons: null },
@@ -581,7 +534,7 @@ export function PollDetailClient({
               <span className="text-sm text-text tabular-nums">{leading?.percentage ?? 0}% leading</span>
             </div>
             <button
-              onClick={() => document.getElementById('bottom-vote')?.scrollIntoView({ behavior: 'smooth' })}
+              onClick={() => document.getElementById('mobile-vote')?.scrollIntoView({ behavior: 'smooth' })}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white cursor-pointer"
               style={{ backgroundColor: 'var(--saut-accent, #22c55e)' }}
             >Vote Now</button>
