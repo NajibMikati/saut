@@ -49,7 +49,7 @@ export default function PrivacyPage() {
         <h3 className={h3}>1.3 Publicly Available Social Data</h3>
         <div className={`${p} space-y-4`}>
           <p>
-            The core function of Saut is to aggregate and analyze publicly available content from social media platforms and other public sources, including X (formerly Twitter), Reddit, Hacker News, YouTube comments, and public forums. This data includes:
+            The core function of Saut is to aggregate and analyze publicly available content from social media platforms and other public sources. This data includes:
           </p>
           <ul className="list-disc pl-6 space-y-2">
             <li>Public post text, comments, and replies</li>

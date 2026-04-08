@@ -603,7 +603,7 @@ function MonitorSnippet() {
         </div>
 
         <div className={`grid ${mobile ? 'grid-cols-2' : 'grid-cols-4'} gap-3 px-6 py-3`}>
-          {[{ l: 'Polls Tracked', v: '4' }, { l: 'Total Voices', v: '2,350' }, { l: 'Avg Sentiment', v: '46' }, { l: 'Sources', v: 'Saut, X, Reddit' }].map(s => (
+          {[{ l: 'Polls Tracked', v: '4' }, { l: 'Total Voices', v: '2,350' }, { l: 'Avg Sentiment', v: '46' }, { l: 'Sources', v: '4 Platforms' }].map(s => (
             <div key={s.l} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3 min-w-0">
               <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em]">{s.l}</div>
               <div className="text-[18px] font-semibold text-gray-900 dark:text-gray-100 mt-0.5 truncate">{s.v}</div>
@@ -791,7 +791,7 @@ function InsightsSnippet() {
           <SectionHeader label="Intelligence Brief" />
           <div className="bg-gray-50/70 dark:bg-zinc-900/50 rounded-[14px] border border-gray-100 dark:border-zinc-800 px-5 py-4">
             <p className="text-[13.5px] text-gray-700 dark:text-gray-300 leading-[1.75]">
-              Discourse around AI job displacement has intensified this week following corporate earnings calls mentioning &ldquo;AI efficiency gains.&rdquo; X voices skew heavily pessimistic (62% Critical) driven by firsthand layoff accounts. Reddit is more balanced with strong representation of the &ldquo;augmentation not replacement&rdquo; thesis.
+              Discourse around AI job displacement has intensified this week following corporate earnings calls mentioning &ldquo;AI efficiency gains.&rdquo; Social media voices skew heavily pessimistic (62% Critical) driven by firsthand layoff accounts. Forum communities are more balanced with strong representation of the &ldquo;augmentation not replacement&rdquo; thesis.
             </p>
           </div>
         </section>
@@ -834,8 +834,8 @@ function AlertsSnippet() {
   const [timeRange, setTimeRange] = useState('7d')
   const [expanded, setExpanded] = useState(0)
   const active = [
-    { type: 'velocity_spike', label: 'Velocity spike', monitor: 'Tech & Innovation', summary: '"AI job displacement" sentiment dropped 4.1pts in 6 hours', time: '2h ago', detail: 'Triggered by: "Will AI replace most entry-level jobs within 5 years?" \u2014 Sentiment shifted from 42 to 38 in 6 hours following a wave of tech layoff announcements across X and Reddit. 847 new voices detected.' },
-    { type: 'polarization_shift', label: 'Polarization shift', monitor: 'Climate & Env', summary: '"Nuclear energy" voices split 50/50 between Supportive and Critical', time: '8h ago', detail: 'Voices on nuclear energy have reached near-perfect polarization with 48% Supportive and 52% Critical. Driven by conflicting policy announcements and a viral Reddit AMA.' },
+    { type: 'velocity_spike', label: 'Velocity spike', monitor: 'Tech & Innovation', summary: '"AI job displacement" sentiment dropped 4.1pts in 6 hours', time: '2h ago', detail: 'Triggered by: "Will AI replace most entry-level jobs within 5 years?" \u2014 Sentiment shifted from 42 to 38 in 6 hours following a wave of tech layoff announcements across multiple platforms. 847 new voices detected.' },
+    { type: 'polarization_shift', label: 'Polarization shift', monitor: 'Climate & Env', summary: '"Nuclear energy" voices split 50/50 between Supportive and Critical', time: '8h ago', detail: 'Voices on nuclear energy have reached near-perfect polarization with 48% Supportive and 52% Critical. Driven by conflicting policy announcements and a viral community Q&amp;A thread.' },
     { type: 'sentiment_flip', label: 'Volume surge', monitor: 'Global Economy', summary: '"Remote work" received 3x normal voice volume after major RTO announcement', time: '1d ago', detail: 'Voice volume spiked from ~120/day to 380/day after a Fortune 500 company announced full return-to-office. Sentiment remains net positive at 61.' },
   ]
   const resolved = [
@@ -1042,7 +1042,7 @@ const SPECS: Record<string, { title: string; description: string; details: strin
   '1.1': { title: 'Monitors', description: 'Group related polls under a single monitor to track macro-level sentiment across an entire topic area.', details: ['Custom naming and color coding', 'Aggregate sentiment across all child polls', 'Real-time voice count and velocity roll-up', 'Share monitors across team members'] },
   '1.2': { title: 'Tracked Polls', description: 'Every poll inside a monitor is displayed with its own sentiment, voice count, velocity, and sparkline trend.', details: ['One-click add/remove polls from monitors', 'Sort by sentiment, velocity, or voice count', 'Inline sparklines show 30-day trend at a glance', 'Click any row to drill into the full poll detail'] },
   '1.3': { title: 'Sentiment Trends', description: 'Historical sentiment data for every monitor, with configurable time ranges and exportable charts.', details: ['24h, 7d, 30d, 90d time windows', 'Overlay multiple monitors on one chart', 'Detect inflection points automatically', 'Export chart data as CSV or PNG'] },
-  '1.4': { title: 'Platforms', description: 'See which platforms are driving the conversation. Break down voice counts and sentiment by source.', details: ['Saut, X, Reddit, YouTube', 'Per-platform sentiment comparison', 'Platform-specific engagement metrics', 'Filter monitors to one or more platforms'] },
+  '1.4': { title: 'Platforms', description: 'See which platforms are driving the conversation. Break down voice counts and sentiment by source.', details: ['Multi-platform coverage', 'Per-platform sentiment comparison', 'Platform-specific engagement metrics', 'Filter monitors to one or more platforms'] },
   '2.1': { title: 'Voice Feed', description: 'A real-time stream of classified voices for each poll, with stance labels, engagement scores, and AI summaries.', details: ['Auto-refresh every 60 seconds', 'AI-generated one-line summaries', 'Platform icon and handle for attribution', 'Engagement count (likes, upvotes, replies)'] },
   '2.2': { title: 'Stance Filters', description: 'Filter the voice feed by stance classification: Critical, Supportive, Neutral, or Divided.', details: ['One-click toggle filters', 'Combined multi-stance selection', 'Live count badges on each filter pill', 'Filters persist across page navigation'] },
   '2.3': { title: 'Voice Detail', description: 'Expand any voice to see the full original post, AI classification breakdown, and related context.', details: ['Full original post text with formatting', 'AI stance classification with confidence score', 'Topic and sub-topic assignment', 'Link back to the source platform'] },
@@ -1262,7 +1262,7 @@ export function EnterpriseClient() {
         <DemoSection num="01" heading={<>Track what<br />matters</>} description="Group polls into monitors. Track sentiment shifts across related topics in one view." mobile={mobile} px={px} subs={{ left: [['1.1', 'Monitors'], ['1.3', 'Sentiment Trends']], right: [['1.2', 'Tracked Polls'], ['1.4', 'Platforms']] }} mockup={<ScaledMockup><MonitorSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
 
         <Divider />
-        <DemoSection num="02" heading={<>Hear what people<br />actually think</>} description="Every voice from Saut, X, and Reddit. Classified by stance, sorted by relevance." mobile={mobile} px={px} subs={{ left: [['2.1', 'Voice Feed'], ['2.3', 'Voice Detail']], right: [['2.2', 'Stance Filters'], ['2.4', 'Engagement']] }} mockup={<ScaledMockup><VoicesSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
+        <DemoSection num="02" heading={<>Hear what people<br />actually think</>} description="Every voice across every platform. Classified by stance, sorted by relevance." mobile={mobile} px={px} subs={{ left: [['2.1', 'Voice Feed'], ['2.3', 'Voice Detail']], right: [['2.2', 'Stance Filters'], ['2.4', 'Engagement']] }} mockup={<ScaledMockup><VoicesSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
 
         <Divider />
         <DemoSection num="03" heading={<>AI that reads<br />between the lines</>} description="Synthesized briefs, key themes, and risk assessments. Hundreds of voices distilled into what matters." mobile={mobile} px={px} subs={{ left: [['3.1', 'Intelligence Brief'], ['3.3', 'Risk Assessment']], right: [['3.2', 'Key Themes']] }} mockup={<ScaledMockup><InsightsSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />

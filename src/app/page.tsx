@@ -7,10 +7,10 @@ export const dynamic = 'force-dynamic'
 
 export const metadata: Metadata = {
   title: 'Saut — Real-Time Public Opinion Intelligence',
-  description: 'Know what the world thinks before it makes headlines. Saut tracks and classifies public discourse across X, Reddit, YouTube, and Hacker News using AI — delivering real-time sentiment intelligence to newsrooms, governments, and enterprises.',
+  description: 'Know what the world thinks before it makes headlines. Saut uses AI to track and classify public discourse in real time — delivering structured sentiment intelligence to newsrooms, governments, and enterprises.',
   openGraph: {
     title: 'Saut — Real-Time Public Opinion Intelligence',
-    description: 'Know what the world thinks before it makes headlines. Saut tracks and classifies public discourse across X, Reddit, YouTube, and Hacker News using AI — delivering real-time sentiment intelligence to newsrooms, governments, and enterprises.',
+    description: 'Know what the world thinks before it makes headlines. Saut uses AI to track and classify public discourse in real time — delivering structured sentiment intelligence to newsrooms, governments, and enterprises.',
     url: 'https://saut.app',
     siteName: 'Saut',
     images: [{ url: 'https://saut.app/og-home.png', width: 1200, height: 630 }],
@@ -19,7 +19,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Saut — Real-Time Public Opinion Intelligence',
-    description: 'Know what the world thinks before it makes headlines. Saut tracks and classifies public discourse across X, Reddit, YouTube, and Hacker News using AI — delivering real-time sentiment intelligence to newsrooms, governments, and enterprises.',
+    description: 'Know what the world thinks before it makes headlines. Saut uses AI to track and classify public discourse in real time — delivering structured sentiment intelligence to newsrooms, governments, and enterprises.',
     images: ['https://saut.app/og-home.png'],
   },
 }

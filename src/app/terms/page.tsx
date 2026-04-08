@@ -123,7 +123,7 @@ export default function TermsPage() {
         <h3 className={h3}>7.3 Third-Party Content</h3>
         <div className={`${p} space-y-4`}>
           <p>
-            The Service displays and analyzes content sourced from third-party platforms (X, Reddit, Hacker News, YouTube, and others). Such content remains the property of its respective authors and platforms. Saut&apos;s use of publicly available content is conducted in compliance with applicable terms of service and fair use principles. Saut does not claim ownership of any third-party content and provides attribution to original sources where feasible.
+            The Service displays and analyzes content sourced from third-party social media platforms and public forums. Such content remains the property of its respective authors and platforms. Saut&apos;s use of publicly available content is conducted in compliance with applicable terms of service and fair use principles. Saut does not claim ownership of any third-party content and provides attribution to original sources where feasible.
           </p>
         </div>
         <h3 className={h3}>7.4 Feedback</h3>

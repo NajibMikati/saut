@@ -16,9 +16,9 @@ export function WelcomeEmail({ name }: { name: string }) {
           Welcome to Saut
         </Text>
         <Text style={{ fontSize: 15, color: PRIMARY, lineHeight: '1.7' }}>
-          Hey {name}, thanks for signing up. Saut tracks public
-          opinion across X, Reddit, YouTube, and Hacker News —
-          classified by AI in real time.
+          Hey {name}, thanks for signing up. Saut uses AI to track
+          and classify public discourse in real time — delivering
+          structured sentiment intelligence you can act on.
         </Text>
         <Text style={{ fontSize: 15, color: PRIMARY, lineHeight: '1.7' }}>
           Start exploring live polls at saut.app or set up your

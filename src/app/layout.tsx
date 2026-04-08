@@ -31,7 +31,7 @@ export const metadata: Metadata = {
     default: 'Saut — Real-Time Public Opinion Intelligence',
     template: '%s | Saut',
   },
-  description: 'Know what the world thinks before it makes headlines. Saut tracks and classifies public discourse across X, Reddit, YouTube, and Hacker News using AI — delivering real-time sentiment intelligence to newsrooms, governments, and enterprises.',
+  description: 'Know what the world thinks before it makes headlines. Saut uses AI to track and classify public discourse in real time — delivering structured sentiment intelligence to newsrooms, governments, and enterprises.',
   keywords: ['sentiment intelligence', 'public opinion', 'sentiment analysis', 'AI polling', 'real-time sentiment', 'social listening', 'opinion intelligence', 'voice tracking', 'saut'],
   authors: [{ name: 'Saut' }],
   creator: 'Saut',
@@ -42,7 +42,7 @@ export const metadata: Metadata = {
     url: SITE_URL,
     siteName: 'Saut',
     title: 'Saut — Real-Time Public Opinion Intelligence',
-    description: 'Know what the world thinks before it makes headlines. AI-powered sentiment intelligence across X, Reddit, YouTube, and Hacker News.',
+    description: 'Know what the world thinks before it makes headlines. AI-powered sentiment intelligence for teams and organizations.',
     images: [{ url: '/og-home.png', width: 1200, height: 630, alt: 'Saut — Real-Time Public Opinion Intelligence' }],
   },
   twitter: {

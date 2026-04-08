@@ -27,10 +27,10 @@ export function SalesReplyEmail({ name, company }: { name: string; company: stri
         <Text style={{ fontSize: 15, color: PRIMARY, lineHeight: '1.7' }}>
           Saut provides real-time public opinion intelligence to
           newsrooms, government agencies, and enterprises across
-          140+ countries. Our platform tracks and classifies
-          public discourse from X, Reddit, YouTube, and Hacker
-          News using AI — delivering structured sentiment data,
-          voice-level analysis, and automated alerts.
+          140+ countries. Our platform uses AI to track and classify
+          public discourse across major social platforms — delivering
+          structured sentiment data, voice-level analysis, and
+          automated alerts.
         </Text>
         <Text style={{ fontSize: 15, color: PRIMARY, lineHeight: '1.7' }}>
           You may find these useful:
