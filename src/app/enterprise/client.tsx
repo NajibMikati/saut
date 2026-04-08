@@ -40,14 +40,38 @@ function useScreen() {
   return { mobile, tablet: width >= 768 && width < 1024, width }
 }
 
-function ScaledMockup({ children, designWidth = 1000 }: { children: React.ReactNode; designWidth?: number }) {
-  const { mobile, width } = useScreen()
-  if (!mobile) return <>{children}</>
-  const available = width - 40
+const MOCKUP_W = 1060
+
+function ScaledMockup({ children }: { children: React.ReactNode }) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const innerRef = useRef<HTMLDivElement>(null)
+  const [cw, setCw] = useState(MOCKUP_W)
+  const [ih, setIh] = useState(580)
+
+  useEffect(() => {
+    const el = containerRef.current
+    if (!el) return
+    const ro = new ResizeObserver((entries) => { if (entries[0]) setCw(entries[0].contentRect.width) })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  useEffect(() => {
+    const el = innerRef.current
+    if (!el) return
+    const ro = new ResizeObserver((entries) => { if (entries[0]) setIh(entries[0].contentRect.height) })
+    ro.observe(el)
+    return () => ro.disconnect()
+  }, [])
+
+  const scale = Math.min(cw / MOCKUP_W, 1)
+
   return (
     <MockupDesktopCtx.Provider value={true}>
-      <div style={{ width: designWidth, zoom: available / designWidth }}>
-        {children}
+      <div ref={containerRef} className="w-full overflow-hidden rounded-xl" style={{ height: ih * scale }}>
+        <div ref={innerRef} style={{ width: MOCKUP_W, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
+          {children}
+        </div>
       </div>
     </MockupDesktopCtx.Provider>
   )
@@ -339,7 +363,6 @@ function VelocityIllustration() {
 
 function HeroProductMockup() {
   const { mobile } = useScreen()
-  const isScaled = useContext(MockupDesktopCtx)
   const [heroRange, setHeroRange] = useState('24h')
 
   const heroPolls = [
@@ -366,7 +389,7 @@ function HeroProductMockup() {
 
   return (
     <div className="rounded-[12px] overflow-hidden bg-[#FAFAF9] dark:bg-zinc-900 border border-gray-200/60 dark:border-white/[0.08]" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-      <div className="relative overflow-hidden" style={{ aspectRatio: isScaled ? '4 / 5' : mobile ? '4 / 3' : '1320 / 700' }}>
+      <div className="relative overflow-hidden" style={{ aspectRatio: mobile ? '4 / 3' : '1320 / 700' }}>
 
         {!mobile && (
           <div className="absolute top-0 left-0 bottom-0 w-[232px] flex flex-col py-3 bg-[#FAFAF9] dark:bg-zinc-900 overflow-hidden text-[13px]">
@@ -557,7 +580,7 @@ function Hero() {
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.25 }}
       >
-        <ScaledMockup designWidth={1000}>
+        <ScaledMockup>
           <HeroProductMockup />
         </ScaledMockup>
       </motion.div>
@@ -1349,19 +1372,19 @@ export function EnterpriseClient() {
         <FeatureCards />
 
         <Divider />
-        <DemoSection num="01" heading={<>Track what<br />matters</>} description="Group polls into monitors. Track sentiment shifts across related topics in one view." mobile={mobile} px={px} subs={{ left: [['1.1', 'Monitors'], ['1.3', 'Sentiment Trends']], right: [['1.2', 'Tracked Polls'], ['1.4', 'Platforms']] }} mockup={<ScaledMockup designWidth={1000}><MonitorSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
+        <DemoSection num="01" heading={<>Track what<br />matters</>} description="Group polls into monitors. Track sentiment shifts across related topics in one view." mobile={mobile} px={px} subs={{ left: [['1.1', 'Monitors'], ['1.3', 'Sentiment Trends']], right: [['1.2', 'Tracked Polls'], ['1.4', 'Platforms']] }} mockup={<ScaledMockup><MonitorSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
 
         <Divider />
-        <DemoSection num="02" heading={<>Hear what people<br />actually think</>} description="Every voice from Saut, X, and Reddit. Classified by stance, sorted by relevance." mobile={mobile} px={px} subs={{ left: [['2.1', 'Voice Feed'], ['2.3', 'Voice Detail']], right: [['2.2', 'Stance Filters'], ['2.4', 'Engagement']] }} mockup={<VoicesSnippet />} onOpenSpec={setActiveSpec} />
+        <DemoSection num="02" heading={<>Hear what people<br />actually think</>} description="Every voice from Saut, X, and Reddit. Classified by stance, sorted by relevance." mobile={mobile} px={px} subs={{ left: [['2.1', 'Voice Feed'], ['2.3', 'Voice Detail']], right: [['2.2', 'Stance Filters'], ['2.4', 'Engagement']] }} mockup={<ScaledMockup><VoicesSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
 
         <Divider />
-        <DemoSection num="03" heading={<>AI that reads<br />between the lines</>} description="Synthesized briefs, key themes, and risk assessments. Hundreds of voices distilled into what matters." mobile={mobile} px={px} subs={{ left: [['3.1', 'Intelligence Brief'], ['3.3', 'Risk Assessment']], right: [['3.2', 'Key Themes']] }} mockup={<InsightsSnippet />} onOpenSpec={setActiveSpec} />
+        <DemoSection num="03" heading={<>AI that reads<br />between the lines</>} description="Synthesized briefs, key themes, and risk assessments. Hundreds of voices distilled into what matters." mobile={mobile} px={px} subs={{ left: [['3.1', 'Intelligence Brief'], ['3.3', 'Risk Assessment']], right: [['3.2', 'Key Themes']] }} mockup={<ScaledMockup><InsightsSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
 
         <Divider />
-        <DemoSection num="04" heading={<>Know the moment<br />sentiment shifts</>} description="Velocity spikes, polarization events, volume surges. Surfaced the moment they happen." mobile={mobile} px={px} subs={{ left: [['4.1', 'Alert Events'], ['4.3', 'Real-Time Triggers']], right: [['4.2', 'Rules']] }} mockup={<AlertsSnippet />} onOpenSpec={setActiveSpec} />
+        <DemoSection num="04" heading={<>Know the moment<br />sentiment shifts</>} description="Velocity spikes, polarization events, volume surges. Surfaced the moment they happen." mobile={mobile} px={px} subs={{ left: [['4.1', 'Alert Events'], ['4.3', 'Real-Time Triggers']], right: [['4.2', 'Rules']] }} mockup={<ScaledMockup><AlertsSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
 
         <Divider />
-        <DemoSection num="05" heading={<>Your data,<br />your way</>} description="CSV, JSON, and PDF exports. REST API for everything. Scheduled reports on autopilot." mobile={mobile} px={px} subs={{ left: [['5.1', 'Export'], ['5.3', 'Reports']], right: [['5.2', 'API Access']] }} mockup={<ExportSnippet />} onOpenSpec={setActiveSpec} />
+        <DemoSection num="05" heading={<>Your data,<br />your way</>} description="CSV, JSON, and PDF exports. REST API for everything. Scheduled reports on autopilot." mobile={mobile} px={px} subs={{ left: [['5.1', 'Export'], ['5.3', 'Reports']], right: [['5.2', 'API Access']] }} mockup={<ScaledMockup><ExportSnippet /></ScaledMockup>} onOpenSpec={setActiveSpec} />
 
         <Divider />
         <SignalSection />
