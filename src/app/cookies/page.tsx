@@ -133,7 +133,7 @@ export default function CookiePolicyPage() {
         <div className={`${p} space-y-4 mb-4`}>
           <p>If you have questions about our use of cookies or this Cookie Policy, please contact us:</p>
           <ul className="list-none space-y-1">
-            <li>Email: <a href="mailto:privacy@saut.app" className="text-accent">privacy@saut.app</a></li>
+            <li>Email: <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a></li>
             <li>Website: <a href="https://saut.app" className="text-accent">saut.app</a></li>
           </ul>
           <p>

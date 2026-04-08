@@ -363,7 +363,7 @@ export default function AboutPage(): React.ReactElement {
           <div className={`${body} space-y-5 mt-5`}>
             <p>
               For media inquiries, partnership opportunities, and institutional access, contact us
-              at <Link href="mailto:info@saut.app" className={link}>info@saut.app</Link>.
+              at <Link href="mailto:hello@saut.app" className={link}>hello@saut.app</Link>.
               You can also find us on <Link href="https://x.com" target="_blank" className={link}>X (Twitter)</Link>.
             </p>
           </div>

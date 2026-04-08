@@ -56,7 +56,7 @@ export default function TermsPage() {
         <h2 className={h2}>3. Account Registration and Security</h2>
         <div className={`${p} space-y-4`}>
           <p>
-            To access certain features of the Service, you must create an account. When registering, you agree to provide accurate, current, and complete information and to update such information to keep it accurate, current, and complete. You are solely responsible for safeguarding your account credentials and for any and all activity that occurs under your account. You agree to notify Saut immediately at <a href="mailto:security@saut.app" className="text-accent">security@saut.app</a> if you become aware of any unauthorized use of your account or any other breach of security.
+            To access certain features of the Service, you must create an account. When registering, you agree to provide accurate, current, and complete information and to update such information to keep it accurate, current, and complete. You are solely responsible for safeguarding your account credentials and for any and all activity that occurs under your account. You agree to notify Saut immediately at <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a> if you become aware of any unauthorized use of your account or any other breach of security.
           </p>
           <p>
             Saut uses Clerk as its identity provider for authentication. Your use of authentication services is also subject to Clerk&apos;s terms. Saut reserves the right to suspend or terminate accounts that we reasonably believe have been compromised or that violate these Terms.
@@ -147,7 +147,7 @@ export default function TermsPage() {
             <li>A statement, made under penalty of perjury, that the information in the notification is accurate and that you are authorized to act on behalf of the copyright owner</li>
           </ul>
           <p>
-            DMCA notices should be sent to <a href="mailto:legal@saut.app" className="text-accent">legal@saut.app</a> with the subject line &ldquo;DMCA Takedown Request.&rdquo; Saut will respond to valid DMCA notices in accordance with applicable law. Repeated infringers may have their accounts terminated.
+            DMCA notices should be sent to <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a> with the subject line &ldquo;DMCA Takedown Request.&rdquo; Saut will respond to valid DMCA notices in accordance with applicable law. Repeated infringers may have their accounts terminated.
           </p>
         </div>
 
@@ -304,7 +304,7 @@ export default function TermsPage() {
         <h3 className={h3}>21.6 Notices</h3>
         <div className={`${p} space-y-4`}>
           <p>
-            All notices from Saut to you may be delivered via email to the address associated with your account, in-app notification, or by posting on the Service. Notices to Saut must be sent to <a href="mailto:legal@saut.app" className="text-accent">legal@saut.app</a> and are deemed received when actually received by Saut.
+            All notices from Saut to you may be delivered via email to the address associated with your account, in-app notification, or by posting on the Service. Notices to Saut must be sent to <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a> and are deemed received when actually received by Saut.
           </p>
         </div>
 
@@ -314,7 +314,7 @@ export default function TermsPage() {
             If you have any questions about these Terms of Service, please contact us:
           </p>
           <ul className="list-none space-y-1">
-            <li>Email: <a href="mailto:legal@saut.app" className="text-accent">legal@saut.app</a></li>
+            <li>Email: <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a></li>
             <li>Website: <a href="https://saut.app" className="text-accent">saut.app</a></li>
           </ul>
         </div>

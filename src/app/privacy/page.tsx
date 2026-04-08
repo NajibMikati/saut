@@ -111,7 +111,7 @@ export default function PrivacyPage() {
             <li><strong className="text-text">OpenAI</strong> — AI/ML processing for sentiment analysis and insight generation (United States)</li>
           </ul>
           <p>
-            We maintain an up-to-date list of sub-processors, and enterprise customers may subscribe to receive notifications of changes. You may request the current sub-processor list at <a href="mailto:privacy@saut.app" className="text-accent">privacy@saut.app</a>.
+            We maintain an up-to-date list of sub-processors, and enterprise customers may subscribe to receive notifications of changes. You may request the current sub-processor list at <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>.
           </p>
           <p><strong className="text-text">Enterprise Workspaces.</strong> If you are part of an enterprise organization on Saut, certain usage data and activity within the workspace may be visible to your organization&apos;s administrator. Administrators may have access to aggregate analytics for their workspace. Individual voting data is never exposed to other users.</p>
           <p><strong className="text-text">Legal Requirements.</strong> We may disclose your information if we are required to do so by law, regulation, legal process, or governmental request, or if we believe in good faith that disclosure is necessary to (a) comply with a legal obligation, (b) protect and defend the rights or property of Saut, (c) prevent or investigate possible wrongdoing in connection with the Service, (d) protect the personal safety of users of the Service or the public, or (e) protect against legal liability.</p>
@@ -165,7 +165,7 @@ export default function PrivacyPage() {
             <li><strong className="text-text">Right to Lodge a Complaint:</strong> Lodge a complaint with a supervisory authority in your jurisdiction. For the EU, a list of supervisory authorities is available at <a href="https://edpb.europa.eu/about-edpb/about-edpb/members_en" className="text-accent" target="_blank" rel="noopener noreferrer">edpb.europa.eu</a>. For the UK, you may contact the Information Commissioner&apos;s Office (ICO) at <a href="https://ico.org.uk" className="text-accent" target="_blank" rel="noopener noreferrer">ico.org.uk</a></li>
           </ul>
           <p>
-            To exercise any of these rights, contact us at <a href="mailto:privacy@saut.app" className="text-accent">privacy@saut.app</a>. We will respond to your request within 30 days (or sooner if required by applicable law). We may request verification of your identity before processing your request. We will not charge a fee for processing your request unless the request is manifestly unfounded or excessive.
+            To exercise any of these rights, contact us at <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>. We will respond to your request within 30 days (or sooner if required by applicable law). We may request verification of your identity before processing your request. We will not charge a fee for processing your request unless the request is manifestly unfounded or excessive.
           </p>
         </div>
 
@@ -184,14 +184,14 @@ export default function PrivacyPage() {
             <li>Non-discrimination for exercising their privacy rights</li>
           </ul>
           <p>
-            To exercise your rights, contact us at <a href="mailto:privacy@saut.app" className="text-accent">privacy@saut.app</a>. We will not discriminate against you for exercising your CCPA/CPRA rights.
+            To exercise your rights, contact us at <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>. We will not discriminate against you for exercising your CCPA/CPRA rights.
           </p>
         </div>
 
         <h3 className={h3}>8.2 Additional U.S. State Privacy Rights</h3>
         <div className={`${p} space-y-4`}>
           <p>
-            Residents of Virginia (VCDPA), Colorado (CPA), Connecticut (CTDPA), Utah (UCPA), Oregon (OCPA), Texas (TDPSA), Montana (MCDPA), and other states with comprehensive privacy legislation may have additional rights, including the right to access, correct, delete, and obtain a copy of personal data, as well as the right to opt out of targeted advertising, the sale of personal data, and profiling in furtherance of decisions that produce legal or similarly significant effects. To exercise these rights, contact us at <a href="mailto:privacy@saut.app" className="text-accent">privacy@saut.app</a>.
+            Residents of Virginia (VCDPA), Colorado (CPA), Connecticut (CTDPA), Utah (UCPA), Oregon (OCPA), Texas (TDPSA), Montana (MCDPA), and other states with comprehensive privacy legislation may have additional rights, including the right to access, correct, delete, and obtain a copy of personal data, as well as the right to opt out of targeted advertising, the sale of personal data, and profiling in furtherance of decisions that produce legal or similarly significant effects. To exercise these rights, contact us at <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>.
           </p>
           <p>
             If we deny your request, you may appeal the decision by contacting us at the same email address. We will respond to your appeal within the timeframe required by applicable state law.
@@ -229,14 +229,14 @@ export default function PrivacyPage() {
             <li>The EU-U.S. Data Privacy Framework where certified by the receiving party</li>
           </ul>
           <p>
-            You may request a copy of the relevant transfer safeguards by contacting <a href="mailto:privacy@saut.app" className="text-accent">privacy@saut.app</a>.
+            You may request a copy of the relevant transfer safeguards by contacting <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>.
           </p>
         </div>
 
         <h2 className={h2}>12. Children&apos;s Privacy</h2>
         <div className={`${p} space-y-4`}>
           <p>
-            The Service is not directed at individuals under the age of 16. We do not knowingly collect personal information from children under 16. If we learn that we have inadvertently collected personal information from a child under 16, we will take steps to delete such information promptly. If you believe that a child under 16 has provided us with personal information, please contact us at <a href="mailto:privacy@saut.app" className="text-accent">privacy@saut.app</a>.
+            The Service is not directed at individuals under the age of 16. We do not knowingly collect personal information from children under 16. If we learn that we have inadvertently collected personal information from a child under 16, we will take steps to delete such information promptly. If you believe that a child under 16 has provided us with personal information, please contact us at <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>.
           </p>
         </div>
 
@@ -258,11 +258,11 @@ export default function PrivacyPage() {
         <div className={`${p} space-y-4 mb-4`}>
           <p>If you have questions, concerns, or requests regarding this Privacy Policy or our data practices, please contact us:</p>
           <ul className="list-none space-y-1">
-            <li>Email: <a href="mailto:privacy@saut.app" className="text-accent">privacy@saut.app</a></li>
+            <li>Email: <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a></li>
             <li>Website: <a href="https://saut.app" className="text-accent">saut.app</a></li>
           </ul>
           <p>
-            For data protection inquiries from the EEA, UK, or Switzerland, you may also contact our Data Protection Officer at <a href="mailto:dpo@saut.app" className="text-accent">dpo@saut.app</a>.
+            For data protection inquiries from the EEA, UK, or Switzerland, you may also contact our Data Protection Officer at <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>.
           </p>
           <p>
             If you are not satisfied with our response, you have the right to lodge a complaint with the relevant supervisory authority in your jurisdiction.

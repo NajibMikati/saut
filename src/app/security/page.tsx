@@ -159,7 +159,7 @@ export default function SecurityPage() {
             <li><strong className="text-text">SOC 2 Type II:</strong> Audit in progress — estimated completion Q3 2026</li>
           </ul>
           <p>
-            Enterprise customers requiring specific compliance documentation or attestations should contact <a href="mailto:security@saut.app" className="text-accent">security@saut.app</a>.
+            Enterprise customers requiring specific compliance documentation or attestations should contact <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>.
           </p>
         </div>
 
@@ -167,7 +167,7 @@ export default function SecurityPage() {
         <div className={`${p} space-y-4 mb-4`}>
           <p>
             If you discover a security vulnerability in Saut, we ask that you report it responsibly. Please
-            send details to <a href="mailto:security@saut.app" className="text-accent">security@saut.app</a>.
+            send details to <a href="mailto:support@saut.app" className="text-accent">support@saut.app</a>.
             We take all reports seriously and will:
           </p>
           <ul className="list-disc pl-6 space-y-2">

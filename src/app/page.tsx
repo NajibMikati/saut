@@ -66,7 +66,7 @@ const jsonLd = {
       description: 'Real-time public opinion intelligence',
       contactPoint: {
         '@type': 'ContactPoint',
-        email: 'mike@saut.app',
+        email: 'sales@saut.app',
         contactType: 'sales',
       },
       sameAs: [],
