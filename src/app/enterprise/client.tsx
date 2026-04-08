@@ -121,160 +121,89 @@ function Nav() {
   )
 }
 
-/* ─── Illustrations — monotone, animated, premium ─── */
+/* ─── Illustrations — monochrome, CSS-animated ─── */
 
-const P = 'stroke-[#1a1a1a] dark:stroke-[rgba(255,255,255,0.55)]'
-const S = 'stroke-[#1a1a1a]/40 dark:stroke-[rgba(255,255,255,0.2)]'
-const T = 'stroke-[#1a1a1a]/15 dark:stroke-[rgba(255,255,255,0.07)]'
-const FP = 'fill-[#1a1a1a] dark:fill-[rgba(255,255,255,0.55)]'
-const FS = 'fill-[#1a1a1a]/30 dark:fill-[rgba(255,255,255,0.15)]'
+function smoothCurve(pts: { x: number; y: number }[]) {
+  if (pts.length < 2) return ''
+  let d = `M${pts[0]!.x},${pts[0]!.y}`
+  for (let i = 0; i < pts.length - 1; i++) {
+    const p0 = pts[Math.max(0, i - 1)]!, p1 = pts[i]!, p2 = pts[i + 1]!, p3 = pts[Math.min(pts.length - 1, i + 2)]!
+    d += ` C${(p1.x + (p2.x - p0.x) / 6).toFixed(1)},${(p1.y + (p2.y - p0.y) / 6).toFixed(1)} ${(p2.x - (p3.x - p1.x) / 6).toFixed(1)},${(p2.y - (p3.y - p1.y) / 6).toFixed(1)} ${p2.x},${p2.y}`
+  }
+  return d
+}
 
 function SignalIllustration() {
-  const cx = 140, base = 170, gap = 28, bw = 14
+  const ref = useRef<HTMLDivElement>(null)
+  const inView = useInView(ref, { once: true, margin: '-40px' })
+  const BL = 218, W = 16
   const bars = [
-    { h: 48 }, { h: 72 }, { h: 56 }, { h: 88 }, { h: 64 },
-    { h: 96 }, { h: 80 }, { h: 52 }, { h: 68 },
+    { x: 52, h: 55 }, { x: 88, h: 85 }, { x: 124, h: 110 },
+    { x: 160, h: 128 }, { x: 196, h: 98 }, { x: 232, h: 70 }, { x: 268, h: 46 },
   ]
-  const totalW = bars.length * gap
-  const startX = cx - totalW / 2 + gap / 2
+  const pts = bars.map(b => ({ x: b.x + W / 2, y: BL - b.h }))
+  const curve = smoothCurve(pts)
 
   return (
-    <div className="w-full h-full flex items-center justify-center">
-      <svg viewBox="0 0 280 220" className="w-full h-full" fill="none">
-        {/* Baseline */}
-        <line x1={startX - 16} y1={base} x2={startX + totalW - gap + bw + 16} y2={base}
-          className={T} strokeWidth={0.5} />
-
-        {/* Bars — each breathes independently */}
-        {bars.map((b, i) => {
-          const x = startX + i * gap
-          return (
-            <motion.rect
-              key={i}
-              x={x} width={bw} rx={2}
-              className={i === 5 ? P : S}
-              strokeWidth={i === 5 ? 1 : 0.8}
-              animate={{
-                y: [base - b.h, base - b.h - 6, base - b.h + 4, base - b.h],
-                height: [b.h, b.h + 6, b.h - 4, b.h],
-              }}
-              transition={{
-                duration: 4,
-                repeat: Infinity,
-                delay: i * 0.22,
-                ease: 'easeInOut',
-              }}
-            />
-          )
-        })}
-
-        {/* Trend line weaving through bar tops */}
-        <motion.path
-          className={P}
-          strokeWidth={1.5}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          animate={{
-            d: [
-              `M${startX + bw / 2} ${base - 48} ${bars.map((b, i) => i === 0 ? '' : `L${startX + i * gap + bw / 2} ${base - b.h}`).join(' ')}`,
-              `M${startX + bw / 2} ${base - 54} ${bars.map((b, i) => i === 0 ? '' : `L${startX + i * gap + bw / 2} ${base - b.h - 6}`).join(' ')}`,
-              `M${startX + bw / 2} ${base - 44} ${bars.map((b, i) => i === 0 ? '' : `L${startX + i * gap + bw / 2} ${base - b.h + 4}`).join(' ')}`,
-              `M${startX + bw / 2} ${base - 48} ${bars.map((b, i) => i === 0 ? '' : `L${startX + i * gap + bw / 2} ${base - b.h}`).join(' ')}`,
-            ],
-          }}
-          transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
-        />
-
-        {/* Dot riding the highest bar */}
-        <motion.circle
-          r={3.5}
-          className={FP}
-          animate={{
-            cx: [startX + 5 * gap + bw / 2, startX + 5 * gap + bw / 2],
-            cy: [base - 96, base - 102],
-          }}
-          transition={{ duration: 2, repeat: Infinity, repeatType: 'reverse', ease: 'easeInOut' }}
-        />
-
-        {/* Subtle horizontal grid lines */}
-        {[40, 65, 90].map(y => (
-          <line key={y} x1={startX - 8} y1={base - y} x2={startX + totalW - gap + bw + 8} y2={base - y}
-            className={T} strokeWidth={0.3} strokeDasharray="3 5" />
+    <div ref={ref} className="w-full h-full flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
+      <svg viewBox="0 0 320 280" className="w-full h-full" fill="none">
+        <style>{`
+          .sig-b{transform-box:fill-box;transform-origin:bottom center}
+          .sig-b.on{animation:sigP 3.5s ease-in-out infinite}
+          @keyframes sigP{0%,100%{transform:scaleY(1)}50%{transform:scaleY(1.12)}}
+          @media(prefers-reduced-motion:reduce){.sig-b{animation:none!important}}
+        `}</style>
+        {[100, 148, 186].map(y => (
+          <line key={y} x1="44" y1={y} x2="292" y2={y} stroke="currentColor" strokeOpacity="0.04" strokeDasharray="4 6" strokeWidth="1" />
         ))}
+        <line x1="44" y1={BL} x2="292" y2={BL} stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" />
+        {bars.map((b, i) => (
+          <rect key={i} className={`sig-b${inView ? ' on' : ''}`} x={b.x} y={BL - b.h} width={W} height={b.h} rx="4" fill="currentColor" fillOpacity="0.1" style={{ animationDelay: `${i * 0.3}s` }} />
+        ))}
+        <path d={curve} stroke="currentColor" strokeOpacity="0.25" strokeWidth="2" strokeLinecap="round" />
+        <circle r="4" fill="currentColor" fillOpacity="0">
+          {inView && (
+            <>
+              <animateMotion dur="8s" repeatCount="indefinite" path={curve} calcMode="paced" />
+              <animate attributeName="fill-opacity" values="0;0.7;0.7;0" keyTimes="0;0.05;0.92;1" dur="8s" repeatCount="indefinite" />
+            </>
+          )}
+        </circle>
       </svg>
     </div>
   )
 }
 
 function AgentsIllustration() {
-  const cx = 140, cy = 115
-  const nodes = [
-    { x: cx, y: cy, r: 14, primary: true },
-    { x: cx - 56, y: cy - 38, r: 8 },
-    { x: cx + 56, y: cy - 38, r: 8 },
-    { x: cx - 68, y: cy + 28, r: 7 },
-    { x: cx + 68, y: cy + 28, r: 7 },
-    { x: cx - 28, y: cy + 58, r: 7 },
-    { x: cx + 28, y: cy + 58, r: 7 },
-    { x: cx, y: cy - 62, r: 6 },
-  ]
-  const edges: [number, number][] = [
-    [0,1],[0,2],[0,3],[0,4],[0,5],[0,6],[0,7],[1,7],[2,7],[1,3],[2,4],[5,3],[6,4],
-  ]
+  const ref = useRef<HTMLDivElement>(null)
+  const inView = useInView(ref, { once: true, margin: '-40px' })
+  const cx = 160, cy = 140, R = 88
+  const nodes = Array.from({ length: 6 }, (_, i) => ({
+    x: Math.round(cx + R * Math.sin((i * Math.PI * 2) / 6)),
+    y: Math.round(cy - R * Math.cos((i * Math.PI * 2) / 6)),
+  }))
 
   return (
-    <div className="w-full h-full flex items-center justify-center">
-      <svg viewBox="0 0 280 220" className="w-full h-full" fill="none">
-        {/* Edges */}
-        {edges.map(([a, b], i) => (
-          <line key={`e${i}`}
-            x1={nodes[a]!.x} y1={nodes[a]!.y}
-            x2={nodes[b]!.x} y2={nodes[b]!.y}
-            className={T} strokeWidth={0.6}
-          />
-        ))}
-
-        {/* Data particles flowing along edges */}
-        {edges.slice(0, 7).map(([a, b], i) => (
-          <motion.circle key={`p${i}`} r={1.8} className={FS}
-            animate={{
-              cx: [nodes[a]!.x, nodes[b]!.x],
-              cy: [nodes[a]!.y, nodes[b]!.y],
-              opacity: [0, 0.6, 0.6, 0],
-            }}
-            transition={{
-              duration: 2.5,
-              repeat: Infinity,
-              delay: i * 0.5,
-              ease: 'easeInOut',
-            }}
-          />
-        ))}
-
-        {/* Nodes */}
+    <div ref={ref} className="w-full h-full flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
+      <svg viewBox="0 0 320 280" className="w-full h-full" fill="none">
+        <circle cx={cx} cy={cy} r={R} stroke="currentColor" strokeOpacity="0.04" strokeWidth="1" strokeDasharray="4 8" />
         {nodes.map((n, i) => (
-          <g key={`n${i}`}>
-            {/* Outer breathing ring for primary */}
-            {n.primary && (
-              <motion.circle cx={n.x} cy={n.y}
-                className={S} strokeWidth={0.5} fill="none"
-                animate={{ r: [20, 24, 20] }}
-                transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-              />
-            )}
-            {/* Node ring */}
-            <circle cx={n.x} cy={n.y} r={n.r}
-              className={n.primary ? P : S}
-              strokeWidth={n.primary ? 1.2 : 0.8}
-              fill="none"
-            />
-            {/* Inner dot */}
-            <motion.circle cx={n.x} cy={n.y} r={n.primary ? 4 : 2}
-              className={n.primary ? FP : FS}
-              animate={{ opacity: n.primary ? [0.6, 1, 0.6] : [0.3, 0.6, 0.3] }}
-              transition={{ duration: 2.5, repeat: Infinity, delay: i * 0.15, ease: 'easeInOut' }}
-            />
-          </g>
+          <line key={`l${i}`} x1={cx} y1={cy} x2={n.x} y2={n.y} stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" />
+        ))}
+        {nodes.map((n, i) => (
+          <circle key={`n${i}`} cx={n.x} cy={n.y} r="5" fill="currentColor" fillOpacity="0.15">
+            {inView && <animate attributeName="fill-opacity" values="0.15;0.35;0.15" dur="4.8s" begin={`${i * 0.8}s`} repeatCount="indefinite" />}
+          </circle>
+        ))}
+        <circle cx={cx} cy={cy} r="10" fill="currentColor" fillOpacity="0.15">
+          {inView && <animate attributeName="r" values="10;11.5;10" dur="2.4s" repeatCount="indefinite" />}
+        </circle>
+        <circle cx={cx} cy={cy} r="4" fill="currentColor" fillOpacity="0.45" />
+        {inView && nodes.map((n, i) => (
+          <circle key={`p${i}`} r="2" fill="currentColor">
+            <animateMotion dur="2s" begin={`${i * 0.8}s`} repeatCount="indefinite" path={`M${n.x},${n.y} L${cx},${cy}`} />
+            <animate attributeName="fill-opacity" values="0;0.5;0.5;0" dur="2s" begin={`${i * 0.8}s`} repeatCount="indefinite" />
+          </circle>
         ))}
       </svg>
     </div>
@@ -282,83 +211,38 @@ function AgentsIllustration() {
 }
 
 function VelocityIllustration() {
-  const cx = 140, cy = 110
+  const ref = useRef<HTMLDivElement>(null)
+  const inView = useInView(ref, { once: true, margin: '-40px' })
+  const right = 280
   const lines = [
-    { y: -42, w: 64, offset: 20, speed: 1.8 },
-    { y: -28, w: 92, offset: -8, speed: 1.4 },
-    { y: -14, w: 48, offset: 32, speed: 2.2 },
-    { y: 0, w: 120, offset: -16, speed: 1.0 },
-    { y: 14, w: 72, offset: 12, speed: 1.6 },
-    { y: 28, w: 56, offset: 28, speed: 2.0 },
-    { y: 42, w: 84, offset: -4, speed: 1.2 },
+    { y: 72, w: 55, h: 1.5, o: 0.06 },
+    { y: 92, w: 85, h: 1.5, o: 0.07 },
+    { y: 112, w: 120, h: 2, o: 0.09 },
+    { y: 132, w: 165, h: 2.5, o: 0.14 },
+    { y: 152, w: 235, h: 4, o: 0.28 },
+    { y: 172, w: 165, h: 2.5, o: 0.14 },
+    { y: 192, w: 120, h: 2, o: 0.09 },
+    { y: 212, w: 85, h: 1.5, o: 0.07 },
+    { y: 232, w: 55, h: 1.5, o: 0.06 },
   ]
 
   return (
-    <div className="w-full h-full flex items-center justify-center">
-      <svg viewBox="0 0 280 220" className="w-full h-full" fill="none">
-        {/* Faint horizontal guides */}
+    <div ref={ref} className="w-full h-full flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
+      <svg viewBox="0 0 320 280" className="w-full h-full" fill="none">
+        <style>{`
+          .vel-l{transform-box:fill-box;transform-origin:right center}
+          .vel-l.on{animation:velB 4s ease-in-out infinite}
+          .vel-s{opacity:0}
+          .vel-s.on{animation:velS 6s ease-in-out infinite}
+          @keyframes velB{0%,100%{transform:scaleX(1)}50%{transform:scaleX(1.08)}}
+          @keyframes velS{0%,88%{transform:translateX(340px);opacity:0}91%{opacity:0.5}97%{transform:translateX(-120px);opacity:0.4}100%{transform:translateX(-120px);opacity:0}}
+          @media(prefers-reduced-motion:reduce){.vel-l,.vel-s{animation:none!important}}
+        `}</style>
         {lines.map((l, i) => (
-          <line key={`g${i}`}
-            x1={30} y1={cy + l.y} x2={250} y2={cy + l.y}
-            className={T} strokeWidth={0.3}
-          />
+          <rect key={i} className={`vel-l${inView ? ' on' : ''}`} x={right - l.w} y={l.y - l.h / 2} width={l.w} height={l.h} rx={l.h / 2} fill="currentColor" fillOpacity={l.o} style={{ animationDelay: `${Math.abs(i - 4) * 0.25}s` }} />
         ))}
-
-        {/* Animated streaks */}
-        {lines.map((l, i) => (
-          <motion.line key={i}
-            y1={cy + l.y} y2={cy + l.y}
-            className={i === 3 ? P : S}
-            strokeWidth={i === 3 ? 2 : 1.2}
-            strokeLinecap="round"
-            animate={{
-              x1: [cx + l.offset - l.w, cx + l.offset + 40 - l.w, cx + l.offset - l.w],
-              x2: [cx + l.offset, cx + l.offset + 40, cx + l.offset],
-            }}
-            transition={{
-              duration: l.speed * 2,
-              repeat: Infinity,
-              ease: 'easeInOut',
-            }}
-          />
-        ))}
-
-        {/* Accent — a bold moving bar on the center line */}
-        <motion.line
-          y1={cy} y2={cy}
-          className={P}
-          strokeWidth={2.5}
-          strokeLinecap="round"
-          animate={{
-            x1: [cx - 60, cx - 30, cx - 60],
-            x2: [cx + 60, cx + 90, cx + 60],
-          }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-        />
-
-        {/* Small arrowhead at the end of the accent */}
-        <motion.path
-          d="M0 -4 L6 0 L0 4"
-          className={P}
-          strokeWidth={1.2}
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          animate={{ x: [cx + 60, cx + 90, cx + 60] }}
-          transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
-          style={{ transform: `translateY(${cy}px)` }}
-        />
-
-        {/* Speed metric */}
-        <motion.text
-          x={cx} y={cy + 72}
-          textAnchor="middle"
-          className={FP}
-          style={{ fontSize: 11, fontFamily: MONO, letterSpacing: '0.08em' }}
-          animate={{ opacity: [0.3, 0.6, 0.3] }}
-          transition={{ duration: 2, repeat: Infinity, ease: 'easeInOut' }}
-        >
-          2.8× VELOCITY
-        </motion.text>
+        <rect className={`vel-s${inView ? ' on' : ''}`} y="149" width="70" height="6" rx="3" fill="currentColor" />
+        <text x="262" y="262" fill="currentColor" fillOpacity="0.18" style={{ fontSize: 12, fontFamily: MONO, letterSpacing: '0.05em' }}>2.8×</text>
       </svg>
     </div>
   )
@@ -611,7 +495,7 @@ function IntroSection() {
 
 /* ─── Feature Cards ─── */
 
-function FeatureCard({ fig, label, title, description, showBorder, mobile, illustration }: { fig: string; label: string; title: string; description: string; showBorder: boolean; mobile: boolean; illustration: React.ReactNode }) {
+function FeatureCard({ label, title, description, showBorder, mobile, illustration }: { label: string; title: string; description: string; showBorder: boolean; mobile: boolean; illustration: React.ReactNode }) {
   return (
     <div
       style={{
@@ -624,8 +508,7 @@ function FeatureCard({ fig, label, title, description, showBorder, mobile, illus
       }}
       className="group [--border-color:#E5E7EB] dark:[--border-color:rgba(255,255,255,0.06)]"
     >
-      <p style={{ fontSize: 11, lineHeight: '16px', color: '#8a8f98', fontFamily: MONO, textTransform: 'uppercase', opacity: 0.35, marginBottom: 10, marginTop: 0 }}>{fig}</p>
-      <div className="w-full rounded-[12px] bg-gray-50 dark:bg-[#0A0A0B] border border-gray-200/60 dark:border-white/[0.06] overflow-hidden transition-all duration-500 group-hover:border-gray-300 dark:group-hover:border-white/[0.12] group-hover:shadow-[0_0_30px_rgba(0,0,0,0.04)] dark:group-hover:shadow-[0_0_40px_rgba(255,255,255,0.03)]" style={{ height: mobile ? 220 : 280 }}>
+      <div className="w-full rounded-2xl bg-[#FAFAF9] dark:bg-[#0A0A0C] border border-[rgba(36,38,39,0.06)] dark:border-[rgba(250,250,250,0.06)] overflow-hidden transition-all duration-500 group-hover:border-[rgba(36,38,39,0.12)] dark:group-hover:border-[rgba(250,250,250,0.1)]" style={{ height: mobile ? 220 : 280, padding: '24px 24px 16px' }}>
         {illustration}
       </div>
       <p style={{ fontSize: 11.8, lineHeight: '16.8px', color: '#8a8f98', fontFamily: MONO, textTransform: 'uppercase', opacity: 0.5, marginTop: 16, marginBottom: 0 }}>{label}</p>
@@ -652,9 +535,9 @@ function FeatureCards() {
           }),
         }}
       >
-        <FeatureCard fig="FIG 0.1" label="SIGNAL" title="Built for sentiment" description="Shaped by the needs of governments and enterprises tracking public opinion." showBorder mobile={mobile} illustration={<SignalIllustration />} />
-        <FeatureCard fig="FIG 0.2" label="AGENTS" title="Powered by AI agents" description="Workflows shared by humans and agents. From sourcing voices to generating reports." showBorder mobile={mobile} illustration={<AgentsIllustration />} />
-        <FeatureCard fig="FIG 0.3" label="VELOCITY" title="Designed for speed" description="Surfaces what matters. Act on sentiment shifts before they become headlines." showBorder={false} mobile={mobile} illustration={<VelocityIllustration />} />
+        <FeatureCard label="SIGNAL" title="Built for sentiment" description="Shaped by the needs of governments and enterprises tracking public opinion." showBorder mobile={mobile} illustration={<SignalIllustration />} />
+        <FeatureCard label="AGENTS" title="Powered by AI agents" description="Workflows shared by humans and agents. From sourcing voices to generating reports." showBorder mobile={mobile} illustration={<AgentsIllustration />} />
+        <FeatureCard label="VELOCITY" title="Designed for speed" description="Surfaces what matters. Act on sentiment shifts before they become headlines." showBorder={false} mobile={mobile} illustration={<VelocityIllustration />} />
       </div>
     </Reveal>
   )
