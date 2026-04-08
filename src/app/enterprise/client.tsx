@@ -242,7 +242,6 @@ function VelocityIllustration() {
           <rect key={i} className={`vel-l${inView ? ' on' : ''}`} x={right - l.w} y={l.y - l.h / 2} width={l.w} height={l.h} rx={l.h / 2} fill="currentColor" fillOpacity={l.o} style={{ animationDelay: `${Math.abs(i - 4) * 0.25}s` }} />
         ))}
         <rect className={`vel-s${inView ? ' on' : ''}`} y="149" width="70" height="6" rx="3" fill="currentColor" />
-        <text x="262" y="262" fill="currentColor" fillOpacity="0.18" style={{ fontSize: 12, fontFamily: MONO, letterSpacing: '0.05em' }}>2.8×</text>
       </svg>
     </div>
   )
@@ -508,7 +507,7 @@ function FeatureCard({ label, title, description, showBorder, mobile, illustrati
       }}
       className="group [--border-color:#E5E7EB] dark:[--border-color:rgba(255,255,255,0.06)]"
     >
-      <div className="w-full rounded-2xl bg-[#FAFAF9] dark:bg-[#0A0A0C] border border-[rgba(36,38,39,0.06)] dark:border-[rgba(250,250,250,0.06)] overflow-hidden transition-all duration-500 group-hover:border-[rgba(36,38,39,0.12)] dark:group-hover:border-[rgba(250,250,250,0.1)]" style={{ height: mobile ? 220 : 280, padding: '24px 24px 16px' }}>
+      <div className="w-full" style={{ height: mobile ? 220 : 280 }}>
         {illustration}
       </div>
       <p style={{ fontSize: 11.8, lineHeight: '16.8px', color: '#8a8f98', fontFamily: MONO, textTransform: 'uppercase', opacity: 0.5, marginTop: 16, marginBottom: 0 }}>{label}</p>
