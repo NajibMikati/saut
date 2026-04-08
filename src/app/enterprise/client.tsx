@@ -41,7 +41,6 @@ function useScreen() {
 }
 
 const MOCKUP_W = 1060
-const MIN_MOCKUP_SCALE = 0.5
 
 function ScaledMockup({ children }: { children: React.ReactNode }) {
   const containerRef = useRef<HTMLDivElement>(null)
@@ -65,11 +64,11 @@ function ScaledMockup({ children }: { children: React.ReactNode }) {
     return () => ro.disconnect()
   }, [])
 
-  const scale = Math.max(Math.min(cw / MOCKUP_W, 1), MIN_MOCKUP_SCALE)
+  const scale = Math.min(cw / MOCKUP_W, 1)
 
   return (
     <MockupDesktopCtx.Provider value={true}>
-      <div ref={containerRef} className="w-full overflow-hidden rounded-xl" style={{ height: ih * scale }}>
+      <div ref={containerRef} className="w-full" style={{ height: ih * scale }}>
         <div ref={innerRef} style={{ width: MOCKUP_W, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
           {children}
         </div>
@@ -576,7 +575,7 @@ function Hero() {
       )}
 
       <motion.div
-        style={{ marginTop: mobile ? 32 : 60, marginLeft: mobile ? -px : 0, marginRight: mobile ? -px : 0, y: mobile ? 0 : y, scale: mobile ? 1 : scale }}
+        style={{ marginTop: mobile ? 32 : 60, y: mobile ? 0 : y, scale: mobile ? 1 : scale }}
         initial={{ opacity: 0, y: 60 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 1.2, ease: [0.16, 1, 0.3, 1], delay: 0.25 }}
@@ -1140,7 +1139,7 @@ function DemoSection({ num, heading, description, mobile, px, mockup, subs, onOp
           </div>
         </div>
         {mockup && (
-          <div style={{ marginTop: mobile ? 32 : 70, marginLeft: mobile ? -px : 0, marginRight: mobile ? -px : 0 }}>{mockup}</div>
+          <div style={{ marginTop: mobile ? 32 : 70 }}>{mockup}</div>
         )}
         {subs && (
           <div className={`grid ${mobile ? 'grid-cols-2' : 'grid-cols-4'} gap-0`} style={{ marginTop: mobile ? 20 : 36 }}>
