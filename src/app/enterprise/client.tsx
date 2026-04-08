@@ -43,26 +43,31 @@ function useScreen() {
 const MOCKUP_W = 1060
 
 function ScaledMockup({ children }: { children: React.ReactNode }) {
+  const { mobile } = useScreen()
   const containerRef = useRef<HTMLDivElement>(null)
   const innerRef = useRef<HTMLDivElement>(null)
   const [cw, setCw] = useState(MOCKUP_W)
   const [ih, setIh] = useState(580)
 
   useEffect(() => {
+    if (!mobile) return
     const el = containerRef.current
     if (!el) return
     const ro = new ResizeObserver((entries) => { if (entries[0]) setCw(entries[0].contentRect.width) })
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [mobile])
 
   useEffect(() => {
+    if (!mobile) return
     const el = innerRef.current
     if (!el) return
     const ro = new ResizeObserver((entries) => { if (entries[0]) setIh(entries[0].contentRect.height) })
     ro.observe(el)
     return () => ro.disconnect()
-  }, [])
+  }, [mobile])
+
+  if (!mobile) return <>{children}</>
 
   const scale = Math.min(cw / MOCKUP_W, 1)
 
