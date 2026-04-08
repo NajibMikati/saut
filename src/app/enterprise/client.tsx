@@ -611,9 +611,9 @@ function FeatureCard({ fig, label, title, description, showBorder, mobile, illus
     <div
       style={{
         flex: mobile ? 'none' : 1,
-        width: mobile ? 'calc(100vw - 64px)' : undefined,
+        width: mobile ? 'calc(100vw - 80px)' : undefined,
         flexShrink: mobile ? 0 : undefined,
-        scrollSnapAlign: mobile ? 'start' : undefined,
+        scrollSnapAlign: mobile ? 'center' : undefined,
         borderRight: !mobile && showBorder ? '1px solid var(--border-color)' : 'none',
         paddingRight: !mobile && showBorder ? 32 : 0,
       }}
@@ -639,7 +639,7 @@ function FeatureCards() {
         style={{
           display: 'flex',
           gap: mobile ? 16 : 32,
-          padding: mobile ? '40px 20px 0' : '60px 76px 0',
+          padding: mobile ? '40px 32px 0' : '60px 76px 0',
           ...(mobile && {
             overflowX: 'auto',
             scrollSnapType: 'x mandatory',
