@@ -84,8 +84,11 @@ function useCountUp(target: number, dur = 800): number {
 
 /* ─── Tab definitions ─── */
 
-type TabId = 'overview' | 'insights' | 'voices' | 'timeline' | 'sources'
-const TAB_LABELS: Record<TabId, string> = { overview: 'Overview', insights: 'Insights', voices: 'Voices', timeline: 'Timeline', sources: 'Sources' }
+type TabId = 'overview' | 'insights' | 'voices' | 'discussion' | 'timeline' | 'sources'
+const TAB_LABELS: Record<TabId, string> = {
+  overview: 'Overview', insights: 'Insights', voices: 'Voices',
+  discussion: 'Discussion', timeline: 'Timeline', sources: 'Sources',
+}
 
 /* ─── Main Component ─── */
 
@@ -97,7 +100,6 @@ export function PollDetailClient({
 }: Props) {
   const router = useRouter()
 
-  // Vote state
   const [selectedOption, setSelectedOption] = useState<string | null>(initialUserVote)
   const [hasVoted, setHasVoted] = useState(!!initialUserVote)
   const [voteCounts, setVoteCounts] = useState(initialVoteCounts)
@@ -105,21 +107,18 @@ export function PollDetailClient({
   const [isVoting, setIsVoting] = useState(false)
   const [voteError, setVoteError] = useState<string | null>(null)
 
-  // UI state
   const [showShare, setShowShare] = useState(false)
   const [copied, setCopied] = useState(false)
   const [activeTab, setActiveTab] = useState<TabId>('overview')
   const [heroVisible, setHeroVisible] = useState(true)
 
-  // Comments
   const [commentText, setCommentText] = useState('')
   const [isCommenting, setIsCommenting] = useState(false)
   const [comments, setComments] = useState<CommentData[]>(initialComments)
+  const [commentSort, setCommentSort] = useState<'top' | 'recent'>('recent')
 
-  // Refs
   const heroRef = useRef<HTMLDivElement>(null)
 
-  // Derived data
   const { options } = result
   const optionNames = options.map(o => o.name)
   const leading = options[0]
@@ -144,10 +143,18 @@ export function PollDetailClient({
 
   const realEvents = useMemo(() => events.filter(e => e.label !== 'Poll created'), [events])
 
+  const sortedComments = useMemo(() => {
+    const arr = [...comments]
+    if (commentSort === 'top') arr.sort((a, b) => b.likes - a.likes)
+    else arr.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime())
+    return arr
+  }, [comments, commentSort])
+
   const availableTabs = useMemo<TabId[]>(() => {
     const tabs: TabId[] = ['overview']
     if (trends.length > 0) tabs.push('insights')
     if (voices.length > 0) tabs.push('voices')
+    tabs.push('discussion')
     if (realEvents.length > 0) tabs.push('timeline')
     if (sources.length > 0) tabs.push('sources')
     return tabs
@@ -158,8 +165,6 @@ export function PollDetailClient({
     ? `I voted "${selectedOption}" on: ${poll.topic} \u2014 ${leading?.percentage ?? 0}% of discourse agrees.`
     : `${poll.topic} \u2014 ${leading?.percentage ?? 0}% say "${leading?.name ?? ''}". What do you think?`
 
-  /* ─── Observers ─── */
-
   useEffect(() => {
     const el = heroRef.current
     if (!el) return
@@ -167,8 +172,6 @@ export function PollDetailClient({
     obs.observe(el)
     return () => obs.disconnect()
   }, [])
-
-  /* ─── Handlers ─── */
 
   const handleVote = useCallback(async () => {
     if (!selectedOption || isVoting) return
@@ -209,12 +212,10 @@ export function PollDetailClient({
     onVote: handleVote,
   }
 
-  /* ─── Render ─── */
-
   return (
     <div className="bg-bg min-h-screen">
 
-      {/* ═══════════════════ STICKY HEADER BAR ═══════════════════ */}
+      {/* ═══ STICKY HEADER ═══ */}
       <div
         className="fixed top-0 left-0 right-0 z-40 bg-bg border-b border-border transition-all duration-200"
         style={{ opacity: heroVisible ? 0 : 1, pointerEvents: heroVisible ? 'none' : 'auto', transform: heroVisible ? 'translateY(-4px)' : 'translateY(0)' }}
@@ -244,7 +245,7 @@ export function PollDetailClient({
         </div>
       </div>
 
-      {/* ═══════════════════ HERO SECTION ═══════════════════ */}
+      {/* ═══ HERO ═══ */}
       <div ref={heroRef} className="mx-auto max-w-6xl px-4 lg:px-6 pt-4">
         <div className="flex items-center justify-between py-3">
           <div className="flex items-center gap-1.5 text-sm text-text-tertiary">
@@ -289,7 +290,6 @@ export function PollDetailClient({
           <span>Updated {updatedAgo}</span>
         </div>
 
-        {/* Mobile stats row */}
         <div className="flex items-center gap-6 mb-6 md:hidden">
           {[
             { l: 'Voices', v: voices.length > 0 ? `${voices.length}` : null },
@@ -305,14 +305,13 @@ export function PollDetailClient({
         </div>
       </div>
 
-      {/* ═══════════════════ MAIN LAYOUT ═══════════════════ */}
+      {/* ═══ MAIN LAYOUT ═══ */}
       <div className="mx-auto max-w-6xl px-4 lg:px-6 pb-16">
-        <div className="lg:flex lg:gap-8">
+        <div className="lg:flex lg:gap-8 items-start">
 
-          {/* ─── MAIN COLUMN ─── */}
           <main className="flex-1 min-w-0">
 
-            {/* ─── TAB NAVIGATION ─── */}
+            {/* TAB NAV */}
             <div
               className="sticky z-30 bg-bg border-b border-border -mx-4 px-4 lg:mx-0 lg:px-0"
               style={{ top: heroVisible ? 0 : 52, transition: 'top 200ms ease-out' }}
@@ -338,7 +337,7 @@ export function PollDetailClient({
               </nav>
             </div>
 
-            {/* ═══════════════════ TAB CONTENT (only active tab renders) ═══════════════════ */}
+            {/* ═══ TAB CONTENT ═══ */}
             <div className="pt-8 min-h-[400px]">
 
               {activeTab === 'overview' && (
@@ -382,9 +381,74 @@ export function PollDetailClient({
               {activeTab === 'voices' && (
                 <>
                   <h3 className="text-lg font-semibold text-text mb-1">The Discourse</h3>
-                  <p className="text-sm text-text-tertiary mb-6">What people are actually saying</p>
+                  <p className="text-sm text-text-tertiary mb-6">What people are actually saying across platforms</p>
                   <PollVoices voices={voices} />
                 </>
+              )}
+
+              {activeTab === 'discussion' && (
+                <div>
+                  <h3 className="text-lg font-semibold text-text mb-1">Discussion</h3>
+                  <p className="text-sm text-text-tertiary mb-6">Join the conversation</p>
+
+                  <div className="mb-6">
+                    <textarea
+                      value={commentText}
+                      onChange={e => setCommentText(e.target.value)}
+                      placeholder={isSignedIn ? 'Share your take on this poll...' : 'Sign in to join the discussion'}
+                      maxLength={500}
+                      disabled={!isSignedIn}
+                      className="w-full p-4 rounded-xl border border-border bg-bg-secondary text-sm text-text placeholder:text-text-tertiary resize-none outline-none focus:border-text-faint transition-colors"
+                      rows={3}
+                    />
+                    {commentText.trim() && (
+                      <div className="flex items-center justify-between mt-2">
+                        <span className="text-xs text-text-tertiary">{commentText.length}/500</span>
+                        <button onClick={handleComment} disabled={isCommenting}
+                          className="text-sm font-semibold px-4 py-2 rounded-lg text-white cursor-pointer disabled:opacity-50"
+                          style={{ backgroundColor: 'var(--saut-accent, #22c55e)' }}
+                        >{isCommenting ? 'Posting\u2026' : 'Post'}</button>
+                      </div>
+                    )}
+                  </div>
+
+                  {comments.length > 0 && (
+                    <>
+                      <div className="flex items-center gap-1 mb-4">
+                        {(['recent', 'top'] as const).map(s => (
+                          <button key={s} onClick={() => setCommentSort(s)}
+                            className={`text-sm px-2.5 py-1 rounded-md transition-colors cursor-pointer ${commentSort === s ? 'bg-bg-tertiary text-text font-medium' : 'text-text-tertiary hover:text-text'}`}
+                          >{s === 'top' ? 'Top' : 'Recent'}</button>
+                        ))}
+                        <span className="text-xs text-text-tertiary ml-auto">{comments.length} comment{comments.length !== 1 ? 's' : ''}</span>
+                      </div>
+
+                      <div className="space-y-3">
+                        {sortedComments.map(c => (
+                          <div key={c.id} className="rounded-lg border border-border-subtle p-4 hover:border-text-faint transition-colors">
+                            <div className="flex items-center gap-2 mb-2">
+                              <div className="w-7 h-7 rounded-full bg-bg-tertiary flex items-center justify-center text-xs font-semibold text-text-secondary shrink-0">
+                                {c.userName.charAt(0).toUpperCase()}
+                              </div>
+                              <span className="text-sm font-semibold text-text">{c.userName}</span>
+                              {c.optionName && (
+                                <span className="text-xs px-1.5 py-0.5 rounded bg-bg-tertiary text-text-tertiary">voted &ldquo;{c.optionName.length > 30 ? c.optionName.slice(0, 30) + '\u2026' : c.optionName}&rdquo;</span>
+                              )}
+                              <span className="text-xs text-text-tertiary ml-auto shrink-0">{relativeTime(c.createdAt)}</span>
+                            </div>
+                            <p className="text-sm text-text leading-relaxed">{c.content}</p>
+                          </div>
+                        ))}
+                      </div>
+                    </>
+                  )}
+
+                  {comments.length === 0 && (
+                    <div className="text-center py-12">
+                      <p className="text-sm text-text-tertiary">No comments yet. {isSignedIn ? 'Be the first to share your take.' : 'Sign in to start the discussion.'}</p>
+                    </div>
+                  )}
+                </div>
               )}
 
               {activeTab === 'timeline' && (
@@ -403,51 +467,22 @@ export function PollDetailClient({
               )}
             </div>
 
-            {/* Mobile-only vote card (single instance) */}
+            {/* Mobile-only vote card */}
             <div id="mobile-vote" className="lg:hidden pt-8 pb-4 border-t border-border mt-8">
               <PollVoteCard {...voteCardProps} />
             </div>
-
-            {/* Comments */}
-            <div className="pt-8 border-t border-border mt-4">
-              <h3 className="text-base font-semibold text-text mb-4">Comments</h3>
-              <textarea
-                value={commentText}
-                onChange={e => setCommentText(e.target.value)}
-                placeholder={isSignedIn ? 'What do you think?' : 'Sign in to share your take'}
-                maxLength={500}
-                disabled={!isSignedIn}
-                className="w-full p-3 rounded-lg border border-border bg-bg-secondary text-sm text-text placeholder:text-text-tertiary resize-none outline-none focus:border-text-faint transition-colors"
-                rows={2}
-              />
-              {commentText.trim() && (
-                <div className="flex items-center justify-between mt-2">
-                  <span className="text-xs text-text-tertiary">{commentText.length}/500</span>
-                  <button onClick={handleComment} disabled={isCommenting}
-                    className="text-sm font-semibold px-3 py-1.5 rounded-md cursor-pointer hover:bg-accent-soft"
-                    style={{ color: 'var(--saut-accent, #22c55e)' }}
-                  >{isCommenting ? 'Posting\u2026' : 'Post'}</button>
-                </div>
-              )}
-              {comments.length > 0 && (
-                <div className="mt-4">
-                  {comments.map(c => (
-                    <div key={c.id} className="py-3 border-t border-border-subtle">
-                      <div className="flex items-center gap-2 mb-1">
-                        <span className="text-sm font-semibold text-text">{c.userName}</span>
-                        <span className="text-xs text-text-tertiary ml-auto">{relativeTime(c.createdAt)}</span>
-                      </div>
-                      <p className="text-sm text-text leading-relaxed">{c.content}</p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
           </main>
 
-          {/* ─── SIDEBAR (desktop only, ONE vote card) ─── */}
+          {/* ═══ SIDEBAR ═══ */}
           <aside className="hidden lg:block lg:w-[340px] lg:flex-shrink-0">
-            <div className="sticky space-y-4" style={{ top: heroVisible ? 24 : 68 }}>
+            <div
+              className="sticky space-y-4 pb-8"
+              style={{
+                top: heroVisible ? 24 : 68,
+                maxHeight: 'calc(100vh - 84px)',
+                overflowY: 'auto',
+              }}
+            >
               <PollVoteCard {...voteCardProps} />
 
               <div className="bg-bg-secondary border border-border rounded-xl p-5">
@@ -479,7 +514,7 @@ export function PollDetailClient({
         </div>
       </div>
 
-      {/* ═══════════════════ SHARE SHEET ═══════════════════ */}
+      {/* ═══ SHARE SHEET ═══ */}
       <AnimatePresence>
         {showShare && (
           <>
@@ -522,7 +557,7 @@ export function PollDetailClient({
         )}
       </AnimatePresence>
 
-      {/* ═══════════════════ STICKY MOBILE VOTE CTA ═══════════════════ */}
+      {/* ═══ STICKY MOBILE VOTE CTA ═══ */}
       <AnimatePresence>
         {!heroVisible && !hasVoted && (
           <motion.div

@@ -1,13 +1,20 @@
 'use client'
 
-import { useMemo } from 'react'
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
+import { useMemo, useCallback, useRef } from 'react'
+import { Group } from '@visx/group'
+import { scaleBand, scaleLinear } from '@visx/scale'
+import { AxisBottom, AxisLeft } from '@visx/axis'
+import { GridRows } from '@visx/grid'
+import { useTooltip, TooltipWithBounds } from '@visx/tooltip'
+import { localPoint } from '@visx/event'
+import { ParentSize } from '@visx/responsive'
 import { PollChart, CHART_COLORS } from './PollChart'
 import type { PollTrend, PollOption } from '@/types'
 import { FaXTwitter } from 'react-icons/fa6'
 import { FaRedditAlien, FaYoutube, FaTelegram } from 'react-icons/fa'
 import { SiBluesky } from 'react-icons/si'
-import { TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { Heart } from 'lucide-react'
+import { isRTL } from '@/lib/utils'
 
 const PLAT_META: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; label: string }> = {
   x: { icon: FaXTwitter, color: '', label: 'X / Twitter' },
@@ -17,21 +24,107 @@ const PLAT_META: Record<string, { icon: React.ComponentType<{ className?: string
   bluesky: { icon: SiBluesky, color: '#0085FF', label: 'Bluesky' },
 }
 
+const STANCE_STYLE: Record<string, string> = {
+  Supportive: 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400',
+  Critical: 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+  Divided: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  Neutral: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400',
+}
+
+interface Voice {
+  name: string; handle: string; avatar: string; quote: string
+  platform: string; side: 'for' | 'against'; stance?: string
+  url?: string; engagement?: number; postedAt?: string
+}
+
 interface Props {
   trends: PollTrend[]
   options: PollOption[]
   optionNames: string[]
-  voices: { platform: string; postedAt?: string }[]
+  voices: Voice[]
   sources: { name: string }[]
   platCounts: Record<string, number>
 }
 
-function VolumeTooltip({ active, payload, label }: { active?: boolean; payload?: Array<{ value: number }>; label?: string }) {
-  if (!active || !payload?.length || !label) return null
+function fmtEng(n: number): string {
+  if (n >= 1_000_000) return `${(n / 1_000_000).toFixed(1)}M`
+  if (n >= 1_000) return `${(n / 1_000).toFixed(1)}K`
+  return `${n}`
+}
+
+function computeChange(trends: PollTrend[], optionName: string, msAgo: number): number | null {
+  const sorted = trends
+    .filter(t => t.option_name === optionName)
+    .sort((a, b) => new Date(b.snapshot_at).getTime() - new Date(a.snapshot_at).getTime())
+  if (sorted.length === 0) return null
+  const latest = sorted[0]!
+  const cutoff = new Date(latest.snapshot_at).getTime() - msAgo
+  const past = sorted.find(t => new Date(t.snapshot_at).getTime() <= cutoff)
+  if (!past) return null
+  return latest.percentage - past.percentage
+}
+
+function VolumeBarChart({ data, width, height }: { data: { date: string; count: number }[]; width: number; height: number }) {
+  const { showTooltip, hideTooltip, tooltipData, tooltipLeft, tooltipTop, tooltipOpen } =
+    useTooltip<{ date: string; count: number }>()
+
+  const margin = { top: 8, right: 8, bottom: 28, left: 32 }
+  const iw = width - margin.left - margin.right
+  const ih = height - margin.top - margin.bottom
+
+  const xScale = useMemo(() => scaleBand({ domain: data.map(d => d.date), range: [0, iw], padding: 0.3 }), [data, iw])
+  const yScale = useMemo(() => scaleLinear({ domain: [0, Math.max(...data.map(d => d.count), 1)], range: [ih, 0], nice: true }), [data, ih])
+
+  const handleHover = useCallback((event: React.MouseEvent, d: { date: string; count: number }) => {
+    const pt = localPoint(event)
+    if (!pt) return
+    showTooltip({ tooltipData: d, tooltipLeft: pt.x, tooltipTop: pt.y - 12 })
+  }, [showTooltip])
+
+  if (iw <= 0 || ih <= 0) return null
+
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 px-3 py-2">
-      <p className="text-xs text-gray-500 dark:text-gray-400">{label}</p>
-      <p className="text-sm font-semibold text-text">{payload[0]!.value} voices</p>
+    <div className="relative" style={{ outline: 'none', userSelect: 'none' }}>
+      <svg width={width} height={height}>
+        <Group top={margin.top} left={margin.left}>
+          <GridRows scale={yScale} width={iw} stroke="var(--saut-border, rgba(0,0,0,0.1))" strokeDasharray="1,4" numTicks={4} />
+          {data.map(d => {
+            const bw = xScale.bandwidth()
+            const bh = ih - yScale(d.count)
+            return (
+              <rect
+                key={d.date}
+                x={xScale(d.date)}
+                y={yScale(d.count)}
+                width={bw}
+                height={bh}
+                rx={3}
+                fill="#94a3b8"
+                className="transition-opacity hover:opacity-80"
+                onMouseMove={(e) => handleHover(e, d)}
+                onMouseLeave={hideTooltip}
+              />
+            )
+          })}
+          <AxisBottom
+            scale={xScale} top={ih} stroke="transparent" tickStroke="transparent"
+            tickLabelProps={() => ({ fill: 'var(--saut-text-muted, rgba(0,0,0,0.3))', fontSize: 10, textAnchor: 'middle' as const, dy: 4 })}
+          />
+          <AxisLeft
+            scale={yScale} stroke="transparent" tickStroke="transparent" numTicks={4}
+            tickLabelProps={() => ({ fill: 'var(--saut-text-muted, rgba(0,0,0,0.3))', fontSize: 10, textAnchor: 'end' as const, dx: -4 })}
+            tickFormat={v => String(Math.round(Number(v)))}
+          />
+        </Group>
+      </svg>
+      {tooltipOpen && tooltipData && (
+        <TooltipWithBounds left={tooltipLeft} top={tooltipTop} unstyled applyPositionStyle className="pointer-events-none z-10">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 px-3 py-2">
+            <p className="text-xs text-gray-500">{tooltipData.date}</p>
+            <p className="text-sm font-semibold text-text">{tooltipData.count} voices</p>
+          </div>
+        </TooltipWithBounds>
+      )}
     </div>
   )
 }
@@ -41,31 +134,49 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
 
   const momentum = useMemo(() => {
     if (trends.length === 0) return []
-    const now = Math.max(...trends.map(t => new Date(t.snapshot_at).getTime()))
-    const weekAgo = now - 7 * 86_400_000
-    return options.map((opt, i) => {
-      const recent = trends.filter(t => t.option_name === opt.name).sort((a, b) => new Date(b.snapshot_at).getTime() - new Date(a.snapshot_at).getTime())
-      const current = recent[0]?.percentage ?? opt.percentage
-      const pastEntries = recent.filter(t => new Date(t.snapshot_at).getTime() <= weekAgo)
-      const past = pastEntries.length > 0 ? pastEntries[0]!.percentage : (recent[recent.length - 1]?.percentage ?? current)
-      const change = current - past
-      return { name: opt.name, current, change, color: CHART_COLORS[i % CHART_COLORS.length]! }
-    })
+    return options.map((opt, i) => ({
+      name: opt.name,
+      current: opt.percentage,
+      d24h: computeChange(trends, opt.name, 86_400_000),
+      d7d: computeChange(trends, opt.name, 7 * 86_400_000),
+      d30d: computeChange(trends, opt.name, 30 * 86_400_000),
+      color: CHART_COLORS[i % CHART_COLORS.length]!,
+    }))
   }, [trends, options])
 
   const volumeData = useMemo(() => {
     const buckets: Record<string, number> = {}
     for (const v of voices) {
       if (v.postedAt) {
-        const d = new Date(v.postedAt)
-        const key = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+        const key = new Date(v.postedAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
         buckets[key] = (buckets[key] ?? 0) + 1
       }
     }
     return Object.entries(buckets).map(([date, count]) => ({ date, count })).slice(-14)
   }, [voices])
 
+  const sentimentByPlatform = useMemo(() => {
+    const result: Record<string, Record<string, number>> = {}
+    for (const v of voices) {
+      if (!result[v.platform]) result[v.platform] = {}
+      const stance = v.stance ?? 'Neutral'
+      result[v.platform]![stance] = (result[v.platform]![stance] ?? 0) + 1
+    }
+    return result
+  }, [voices])
+
+  const topVoices = useMemo(() =>
+    [...voices].sort((a, b) => (b.engagement ?? 0) - (a.engagement ?? 0)).slice(0, 5),
+  [voices])
+
   const publications = useMemo(() => [...new Set(sources.map(s => s.name))], [sources])
+
+  const formatChange = (v: number | null) => {
+    if (v === null) return <span className="text-text-faint">&mdash;</span>
+    const cls = v > 1 ? 'text-saut-supportive' : v < -1 ? 'text-saut-critical' : 'text-text-tertiary'
+    const arrow = v > 1 ? '\u25B2' : v < -1 ? '\u25BC' : ''
+    return <span className={`${cls} tabular-nums`}>{arrow} {v >= 0 ? '+' : ''}{v.toFixed(1)}</span>
+  }
 
   return (
     <div className="space-y-10">
@@ -74,69 +185,49 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
         <PollChart trends={trends} optionNames={optionNames} height={480} expanded showControls />
       </div>
 
-      {/* Sentiment Distribution */}
-      <div>
-        <h3 className="text-base font-semibold text-text mb-4">Sentiment Distribution</h3>
-        <div className="space-y-3">
-          {options.map((opt, i) => {
-            const c = CHART_COLORS[i % CHART_COLORS.length]!
-            return (
-              <div key={opt.name} className="flex items-center gap-3">
-                <span className="text-sm text-text-secondary w-[45%] truncate">{opt.name}</span>
-                <div className="flex-1 h-6 rounded bg-bg-tertiary overflow-hidden">
-                  <div className="h-full rounded transition-all duration-500 ease-out" style={{ width: `${Math.max(opt.percentage, 1)}%`, backgroundColor: c }} />
-                </div>
-                <span className="text-sm font-semibold text-text tabular-nums w-12 text-right">{opt.percentage}%</span>
-              </div>
-            )
-          })}
-        </div>
-      </div>
-
-      {/* Momentum */}
+      {/* Momentum Table (24h / 7d / 30d) */}
       {momentum.length > 0 && (
         <div>
-          <h3 className="text-base font-semibold text-text mb-4">Momentum (7-day change)</h3>
-          <div className="border border-border rounded-lg overflow-hidden">
-            {momentum.map((m, i) => {
-              const rising = m.change > 1
-              const declining = m.change < -1
-              return (
-                <div key={m.name} className={`flex items-center justify-between px-4 py-3 ${i > 0 ? 'border-t border-border-subtle' : ''}`}>
-                  <div className="flex items-center gap-2 min-w-0 flex-1">
-                    <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
-                    <span className="text-sm text-text truncate">{m.name}</span>
-                  </div>
-                  <div className="flex items-center gap-4 shrink-0">
-                    <span className="text-sm font-semibold text-text tabular-nums">{m.current.toFixed(0)}%</span>
-                    <span className={`flex items-center gap-1 text-sm font-medium tabular-nums ${rising ? 'text-saut-supportive' : declining ? 'text-saut-critical' : 'text-text-tertiary'}`}>
-                      {rising ? <TrendingUp className="w-3.5 h-3.5" /> : declining ? <TrendingDown className="w-3.5 h-3.5" /> : <Minus className="w-3.5 h-3.5" />}
-                      {m.change >= 0 ? '+' : ''}{m.change.toFixed(1)}
-                    </span>
-                    <span className={`text-xs font-medium px-2 py-0.5 rounded-full ${rising ? 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400' : declining ? 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400' : 'bg-gray-100 text-gray-500 dark:bg-gray-800 dark:text-gray-400'}`}>
-                      {rising ? 'Rising' : declining ? 'Declining' : 'Stable'}
-                    </span>
-                  </div>
-                </div>
-              )
-            })}
+          <h3 className="text-base font-semibold text-text mb-4">Momentum</h3>
+          <div className="border border-border rounded-lg overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border-subtle text-text-tertiary text-xs">
+                  <th className="text-left px-4 py-2.5 font-medium">Option</th>
+                  <th className="text-right px-4 py-2.5 font-medium w-16">Current</th>
+                  <th className="text-right px-4 py-2.5 font-medium w-20">24h</th>
+                  <th className="text-right px-4 py-2.5 font-medium w-20">7d</th>
+                  <th className="text-right px-4 py-2.5 font-medium w-20">30d</th>
+                </tr>
+              </thead>
+              <tbody>
+                {momentum.map((m, i) => (
+                  <tr key={m.name} className={i > 0 ? 'border-t border-border-subtle' : ''}>
+                    <td className="px-4 py-3">
+                      <div className="flex items-center gap-2">
+                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
+                        <span className="text-text truncate max-w-[200px]">{m.name}</span>
+                      </div>
+                    </td>
+                    <td className="px-4 py-3 text-right font-semibold text-text tabular-nums">{m.current}%</td>
+                    <td className="px-4 py-3 text-right text-sm">{formatChange(m.d24h)}</td>
+                    <td className="px-4 py-3 text-right text-sm">{formatChange(m.d7d)}</td>
+                    <td className="px-4 py-3 text-right text-sm">{formatChange(m.d30d)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
         </div>
       )}
 
-      {/* Voice Volume */}
+      {/* Voice Velocity */}
       {volumeData.length > 2 && (
         <div>
           <h3 className="text-base font-semibold text-text mb-4">Voice Activity</h3>
-          <ResponsiveContainer width="100%" height={200}>
-            <BarChart data={volumeData} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-              <CartesianGrid horizontal vertical={false} strokeDasharray="4 4" stroke="var(--saut-border, #e5e7eb)" strokeOpacity={0.6} />
-              <XAxis dataKey="date" fontSize={11} stroke="var(--saut-text-muted, #9ca3af)" tickLine={false} axisLine={false} dy={8} />
-              <YAxis fontSize={11} stroke="var(--saut-text-muted, #9ca3af)" tickLine={false} axisLine={false} width={30} allowDecimals={false} />
-              <Tooltip content={<VolumeTooltip />} cursor={{ fill: 'var(--saut-border, #e5e7eb)', opacity: 0.3 }} isAnimationActive={false} />
-              <Bar dataKey="count" fill="#94a3b8" radius={[3, 3, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
+          <ParentSize debounceTime={100}>
+            {({ width }) => width > 0 ? <VolumeBarChart data={volumeData} width={width} height={200} /> : null}
+          </ParentSize>
         </div>
       )}
 
@@ -150,14 +241,98 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
               const Icon = meta?.icon
               const pct = totalVoices > 0 ? Math.round((count / totalVoices) * 100) : 0
               return (
-                <div key={p} className={`flex items-center justify-between px-4 py-3 ${i > 0 ? 'border-t border-border-subtle' : ''}`}>
-                  <div className="flex items-center gap-3">
+                <div key={p} className={`flex items-center gap-3 px-4 py-3 ${i > 0 ? 'border-t border-border-subtle' : ''}`}>
+                  <div className="flex items-center gap-3 flex-1 min-w-0">
                     {Icon ? <span style={meta?.color ? { color: meta.color } : undefined}><Icon className="w-4 h-4" /></span> : <span className="text-sm">{p}</span>}
                     <span className="text-sm text-text">{meta?.label ?? p}</span>
                   </div>
-                  <div className="flex items-center gap-4">
-                    <span className="text-sm text-text-secondary">{count} voices</span>
-                    <span className="text-sm font-semibold text-text tabular-nums w-10 text-right">{pct}%</span>
+                  <span className="text-sm text-text-secondary shrink-0">{count} voices</span>
+                  <div className="w-24 h-2 rounded-full bg-bg-tertiary overflow-hidden shrink-0">
+                    <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: meta?.color || '#94a3b8' }} />
+                  </div>
+                  <span className="text-sm font-semibold text-text tabular-nums w-10 text-right shrink-0">{pct}%</span>
+                </div>
+              )
+            })}
+          </div>
+        </div>
+      )}
+
+      {/* Sentiment by Platform */}
+      {Object.keys(sentimentByPlatform).length > 0 && (
+        <div>
+          <h3 className="text-base font-semibold text-text mb-4">Sentiment by Platform</h3>
+          <div className="border border-border rounded-lg overflow-x-auto">
+            <table className="w-full text-sm">
+              <thead>
+                <tr className="border-b border-border-subtle text-text-tertiary text-xs">
+                  <th className="text-left px-4 py-2.5 font-medium">Platform</th>
+                  {['Supportive', 'Critical', 'Neutral', 'Divided'].map(s => (
+                    <th key={s} className="text-right px-3 py-2.5 font-medium">{s}</th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(sentimentByPlatform).sort((a, b) => {
+                  const totalA = Object.values(a[1]).reduce((s, v) => s + v, 0)
+                  const totalB = Object.values(b[1]).reduce((s, v) => s + v, 0)
+                  return totalB - totalA
+                }).map(([plat, stances], i) => {
+                  const meta = PLAT_META[plat]
+                  const Icon = meta?.icon
+                  const total = Object.values(stances).reduce((s, v) => s + v, 0)
+                  return (
+                    <tr key={plat} className={i > 0 ? 'border-t border-border-subtle' : ''}>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          {Icon && <span style={meta?.color ? { color: meta.color } : undefined}><Icon className="w-3.5 h-3.5" /></span>}
+                          <span className="text-text">{meta?.label ?? plat}</span>
+                        </div>
+                      </td>
+                      {['Supportive', 'Critical', 'Neutral', 'Divided'].map(s => {
+                        const c = stances[s] ?? 0
+                        const p = total > 0 ? Math.round((c / total) * 100) : 0
+                        return (
+                          <td key={s} className="px-3 py-3 text-right tabular-nums">
+                            {c > 0 ? <span className="text-text">{c} <span className="text-text-tertiary">({p}%)</span></span> : <span className="text-text-faint">0</span>}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      )}
+
+      {/* Top Voices */}
+      {topVoices.length > 0 && (
+        <div>
+          <h3 className="text-base font-semibold text-text mb-4">Top Voices</h3>
+          <div className="space-y-2">
+            {topVoices.map((v, idx) => {
+              const meta = PLAT_META[v.platform]
+              const Icon = meta?.icon
+              return (
+                <div key={`${v.handle}-${idx}`} className="flex items-start gap-3 rounded-lg border border-border-subtle p-3 hover:border-text-faint transition-colors">
+                  <div className="shrink-0 mt-0.5">
+                    {Icon && <span style={meta?.color ? { color: meta.color } : undefined}><Icon className="w-4 h-4" /></span>}
+                  </div>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-center gap-2 mb-0.5">
+                      {v.url ? (
+                        <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 dark:text-blue-400 hover:underline truncate">{v.handle || v.name}</a>
+                      ) : (
+                        <span className="text-sm text-text-secondary truncate">{v.handle || v.name}</span>
+                      )}
+                      {v.stance && <span className={`text-xs px-1.5 py-0.5 rounded-full ${STANCE_STYLE[v.stance] ?? STANCE_STYLE.Neutral}`}>{v.stance}</span>}
+                    </div>
+                    <p className="text-sm text-text line-clamp-2" dir={isRTL(v.quote) ? 'rtl' : 'ltr'}>{v.quote}</p>
+                    {v.engagement != null && v.engagement > 0 && (
+                      <span className="flex items-center gap-1 text-xs text-text-tertiary mt-1 tabular-nums"><Heart className="w-3 h-3" />{fmtEng(v.engagement)}</span>
+                    )}
                   </div>
                 </div>
               )
@@ -170,7 +345,7 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
       {sources.length > 0 && (
         <div>
           <h3 className="text-base font-semibold text-text mb-2">Source Coverage</h3>
-          <p className="text-sm text-text-secondary">{sources.length} sources from {publications.length} publication{publications.length !== 1 ? 's' : ''} covering this topic</p>
+          <p className="text-sm text-text-secondary">{sources.length} sources from {publications.length} publication{publications.length !== 1 ? 's' : ''}</p>
         </div>
       )}
     </div>

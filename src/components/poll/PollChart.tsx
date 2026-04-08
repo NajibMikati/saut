@@ -1,33 +1,29 @@
 'use client'
 
-import { useState, useMemo, useEffect, useCallback, useRef } from 'react'
-import {
-  ResponsiveContainer,
-  AreaChart,
-  Area,
-  XAxis,
-  YAxis,
-  Tooltip,
-  CartesianGrid,
-} from 'recharts'
+import { useState, useMemo, useCallback, useRef, useEffect } from 'react'
+import { Group } from '@visx/group'
+import { AreaClosed, LinePath, Bar } from '@visx/shape'
+import { scaleLinear, scaleTime } from '@visx/scale'
+import { AxisBottom, AxisRight } from '@visx/axis'
+import { GridRows } from '@visx/grid'
+import { curveMonotoneX } from '@visx/curve'
+import { useTooltip, TooltipWithBounds } from '@visx/tooltip'
+import { localPoint } from '@visx/event'
+import { ParentSize } from '@visx/responsive'
 import { motion } from 'framer-motion'
-import type { PollTrend } from '@/types'
 import { Maximize2, X as XIcon, GitCompare } from 'lucide-react'
+import type { PollTrend } from '@/types'
 
 export const CHART_COLORS = ['#22c55e', '#64748b', '#f97316', '#8b5cf6', '#06b6d4', '#ec4899']
 
 type TimeRange = '6H' | '1D' | '1W' | '1M' | '1Y' | 'ALL'
 const RANGES: TimeRange[] = ['6H', '1D', '1W', '1M', '1Y', 'ALL']
 const RANGE_MS: Record<TimeRange, number> = {
-  '6H': 6 * 3600_000,
-  '1D': 24 * 3600_000,
-  '1W': 7 * 24 * 3600_000,
-  '1M': 30 * 24 * 3600_000,
-  '1Y': 365 * 24 * 3600_000,
-  ALL: Infinity,
+  '6H': 6 * 3600_000, '1D': 86_400_000, '1W': 7 * 86_400_000,
+  '1M': 30 * 86_400_000, '1Y': 365 * 86_400_000, ALL: Infinity,
 }
 
-type Row = Record<string, unknown> & { ts: number }
+type Row = { ts: number } & Record<string, number>
 
 interface PollChartProps {
   trends: PollTrend[]
@@ -37,16 +33,20 @@ interface PollChartProps {
   showControls?: boolean
 }
 
+interface TooltipData {
+  time: number
+  values: { name: string; value: number; color: string }[]
+}
+
+const MARGIN = { top: 16, right: 56, bottom: 32, left: 12 }
+
 function deduplicateByDay(data: Row[], names: string[]): Row[] {
   const byDay = new Map<string, Row>()
   for (const row of data) {
     const key = new Date(row.ts).toISOString().slice(0, 10)
     const ex = byDay.get(key)
-    if (!ex || row.ts > ex.ts) {
-      byDay.set(key, row)
-    } else {
-      for (const n of names) if (ex[n] == null && row[n] != null) ex[n] = row[n]
-    }
+    if (!ex || row.ts > ex.ts) byDay.set(key, { ...row })
+    else { for (const n of names) if (ex[n] == null && row[n] != null) ex[n] = row[n] }
   }
   return [...byDay.values()].sort((a, b) => a.ts - b.ts)
 }
@@ -62,6 +62,21 @@ function isChartWorthy(data: Row[], names: string[]): boolean {
     }
   }
   return false
+}
+
+function formatAxisDate(ts: number, spanDays: number): string {
+  const d = new Date(ts)
+  if (spanDays < 1) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
+  if (spanDays < 7) return d.toLocaleDateString('en-US', { weekday: 'short' })
+  if (spanDays < 90) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+  if (spanDays < 365) return d.toLocaleDateString('en-US', { month: 'short' })
+  return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
+}
+
+function formatTooltipDate(ts: number): string {
+  const d = new Date(ts)
+  return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) +
+    ' \u00B7 ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
 }
 
 function OptionBars({ options }: { options: { name: string; percentage: number; color: string }[] }) {
@@ -91,53 +106,228 @@ function OptionBars({ options }: { options: { name: string; percentage: number; 
   )
 }
 
-function ChartTooltip({ active, payload, label, spanDays }: {
-  active?: boolean
-  payload?: Array<{ name: string; value: number; color: string }>
-  label?: number
-  spanDays: number
+function SentimentChart({
+  data, optionNames, width, height, compare, highlighted, spanDays, singleOption,
+}: {
+  data: Row[]; optionNames: string[]; width: number; height: number
+  compare: boolean; highlighted: string | null; spanDays: number; singleOption: boolean
 }) {
-  if (!active || !payload?.length || !label) return null
-  const d = new Date(label)
-  let dateStr: string
-  if (spanDays < 2) dateStr = d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' })
-  else if (spanDays < 365) dateStr = d.toLocaleDateString('en-US', { weekday: 'short', month: 'short', day: 'numeric' })
-  else dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })
+  const { showTooltip, hideTooltip, tooltipData, tooltipLeft, tooltipTop, tooltipOpen } =
+    useTooltip<TooltipData>()
+  const svgRef = useRef<SVGSVGElement>(null)
 
-  const sorted = [...payload].sort((a, b) => (b.value ?? 0) - (a.value ?? 0))
+  const innerWidth = width - MARGIN.left - MARGIN.right
+  const innerHeight = height - MARGIN.top - MARGIN.bottom
+
+  const xScale = useMemo(() =>
+    scaleTime({ domain: [new Date(data[0]?.ts ?? 0), new Date(data[data.length - 1]?.ts ?? 0)], range: [0, innerWidth] }),
+    [data, innerWidth]
+  )
+
+  const yDomain: [number, number] = useMemo(() => {
+    if (!compare) return [0, 100]
+    let min = 0, max = 0
+    for (const row of data) for (const n of optionNames) {
+      const v = row[n]
+      if (v != null) { if (v < min) min = v; if (v > max) max = v }
+    }
+    return [Math.min(min, -5), Math.max(max, 5)]
+  }, [data, optionNames, compare])
+
+  const yScale = useMemo(() =>
+    scaleLinear({ domain: yDomain, range: [innerHeight, 0], nice: true }),
+    [yDomain, innerHeight]
+  )
+
+  const handleHover = useCallback((event: React.MouseEvent<SVGRectElement> | React.TouchEvent<SVGRectElement>) => {
+    const pt = localPoint(event)
+    if (!pt || data.length === 0) return
+    const x = pt.x - MARGIN.left
+    const time = xScale.invert(x).getTime()
+    let closest = data[0]!
+    let minDist = Infinity
+    for (const d of data) {
+      const dist = Math.abs(d.ts - time)
+      if (dist < minDist) { minDist = dist; closest = d }
+    }
+    const values = optionNames.map((name, i) => ({
+      name,
+      value: closest[name] ?? 0,
+      color: singleOption ? CHART_COLORS[0]! : CHART_COLORS[i % CHART_COLORS.length]!,
+    })).sort((a, b) => b.value - a.value)
+
+    showTooltip({
+      tooltipData: { time: closest.ts, values },
+      tooltipLeft: xScale(new Date(closest.ts)) + MARGIN.left,
+      tooltipTop: pt.y,
+    })
+  }, [data, optionNames, xScale, showTooltip, singleOption])
+
+  if (innerWidth <= 0 || innerHeight <= 0) return null
+
+  const crosshairX = tooltipData ? xScale(new Date(tooltipData.time)) : 0
 
   return (
-    <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 p-3 min-w-[160px]">
-      <p className="text-xs text-gray-500 dark:text-gray-400 mb-2">{dateStr}</p>
-      {sorted.map(entry => (
-        <div key={entry.name} className="flex items-center gap-2 py-0.5">
-          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: entry.color }} />
-          <span className="text-xs text-gray-500 dark:text-gray-400 flex-1 truncate max-w-[140px]">
-            {entry.name.length > 22 ? entry.name.slice(0, 22) + '\u2026' : entry.name}
-          </span>
-          <span className="text-sm font-semibold text-text tabular-nums">{entry.value?.toFixed(1)}%</span>
-        </div>
-      ))}
+    <div className="relative" style={{ outline: 'none', WebkitTapHighlightColor: 'transparent', userSelect: 'none' }}>
+      <svg ref={svgRef} width={width} height={height} style={{ touchAction: 'pan-y', outline: 'none' }}>
+        <Group top={MARGIN.top} left={MARGIN.left}>
+          <GridRows
+            scale={yScale}
+            width={innerWidth}
+            stroke="var(--saut-border, rgba(0,0,0,0.1))"
+            strokeWidth={1}
+            strokeDasharray="1,4"
+            numTicks={5}
+          />
+
+          {optionNames.map((name, i) => {
+            const color = singleOption ? CHART_COLORS[0]! : CHART_COLORS[i % CHART_COLORS.length]!
+            const dimmed = highlighted !== null && highlighted !== name
+            const opacity = dimmed ? 0.12 : 1
+            const fillOpacity = dimmed ? 0.03 : 0.15
+            const gradId = `area-grad-${i}-${width}`
+            const seriesData = data.filter(d => d[name] != null)
+
+            return (
+              <Group key={name}>
+                <defs>
+                  <linearGradient id={gradId} x1="0" y1="0" x2="0" y2="1">
+                    <stop offset="0%" stopColor={color} stopOpacity={fillOpacity} />
+                    <stop offset="100%" stopColor={color} stopOpacity={0} />
+                  </linearGradient>
+                </defs>
+                <AreaClosed
+                  data={seriesData}
+                  x={d => xScale(new Date(d.ts))}
+                  y={d => yScale(d[name] ?? 0)}
+                  yScale={yScale}
+                  fill={`url(#${gradId})`}
+                  curve={curveMonotoneX}
+                  opacity={opacity}
+                />
+                <LinePath
+                  data={seriesData}
+                  x={d => xScale(new Date(d.ts))}
+                  y={d => yScale(d[name] ?? 0)}
+                  stroke={color}
+                  strokeWidth={2}
+                  curve={curveMonotoneX}
+                  opacity={opacity}
+                />
+              </Group>
+            )
+          })}
+
+          {/* Crosshair + dots */}
+          {tooltipOpen && tooltipData && (
+            <>
+              <line
+                x1={crosshairX} x2={crosshairX}
+                y1={0} y2={innerHeight}
+                stroke="var(--saut-text-faint, rgba(0,0,0,0.15))"
+                strokeWidth={1}
+                strokeDasharray="4 4"
+                pointerEvents="none"
+              />
+              {tooltipData.values.map(v => (
+                <circle
+                  key={v.name}
+                  cx={crosshairX}
+                  cy={yScale(v.value)}
+                  r={4}
+                  fill={v.color}
+                  stroke="var(--saut-bg, #ffffff)"
+                  strokeWidth={2}
+                  pointerEvents="none"
+                />
+              ))}
+            </>
+          )}
+
+          <AxisBottom
+            scale={xScale}
+            top={innerHeight}
+            stroke="transparent"
+            tickStroke="transparent"
+            numTicks={Math.min(6, data.length)}
+            tickFormat={(d) => formatAxisDate((d as Date).getTime(), spanDays)}
+            tickLabelProps={() => ({
+              fill: 'var(--saut-text-muted, rgba(0,0,0,0.3))',
+              fontSize: 11,
+              textAnchor: 'middle' as const,
+              dy: 8,
+            })}
+          />
+
+          <AxisRight
+            scale={yScale}
+            left={innerWidth}
+            stroke="transparent"
+            tickStroke="transparent"
+            numTicks={5}
+            tickFormat={(v) => compare ? `${Number(v) >= 0 ? '+' : ''}${Number(v).toFixed(0)}pp` : `${v}%`}
+            tickLabelProps={() => ({
+              fill: 'var(--saut-text-muted, rgba(0,0,0,0.3))',
+              fontSize: 11,
+              textAnchor: 'start' as const,
+              dx: 4,
+              paintOrder: 'stroke',
+              stroke: 'var(--saut-bg, #ffffff)',
+              strokeWidth: 4,
+            })}
+          />
+
+          {/* Invisible overlay for mouse events */}
+          <Bar
+            x={0} y={0}
+            width={innerWidth} height={innerHeight}
+            fill="transparent"
+            onMouseMove={handleHover}
+            onMouseLeave={hideTooltip}
+            onTouchMove={handleHover}
+            onTouchEnd={hideTooltip}
+          />
+        </Group>
+      </svg>
+
+      {tooltipOpen && tooltipData && (
+        <TooltipWithBounds
+          left={tooltipLeft}
+          top={tooltipTop}
+          unstyled
+          applyPositionStyle
+          className="pointer-events-none z-10"
+        >
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 p-3 min-w-[160px]">
+            <p className="text-xs text-gray-500 dark:text-gray-400 mb-1.5">{formatTooltipDate(tooltipData.time)}</p>
+            {tooltipData.values.map(v => (
+              <div key={v.name} className="flex items-center gap-2 py-0.5">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: v.color }} />
+                <span className="text-xs text-gray-500 dark:text-gray-400 flex-1 truncate max-w-[140px]">
+                  {v.name.length > 24 ? v.name.slice(0, 24) + '\u2026' : v.name}
+                </span>
+                <span className="text-sm font-semibold text-text tabular-nums">{v.value.toFixed(1)}%</span>
+              </div>
+            ))}
+          </div>
+        </TooltipWithBounds>
+      )}
     </div>
   )
 }
 
 export function PollChart({ trends, optionNames, height = 400, expanded = false, showControls = false }: PollChartProps) {
   const [range, setRange] = useState<TimeRange>('ALL')
-  const [mounted, setMounted] = useState(false)
   const [highlighted, setHighlighted] = useState<string | null>(null)
   const [compare, setCompare] = useState(false)
   const [fullscreen, setFullscreen] = useState(false)
-  const containerRef = useRef<HTMLDivElement>(null)
-
-  useEffect(() => { setMounted(true) }, [])
 
   const singleOption = optionNames.length === 1
 
   const allData: Row[] = useMemo(() => {
     const snaps = [...new Set(trends.map(t => t.snapshot_at))].sort()
     const raw: Row[] = snaps.map(ts => {
-      const row: Row = { ts: new Date(ts).getTime() }
+      const row = { ts: new Date(ts).getTime() } as Row
       for (const t of trends) if (t.snapshot_at === ts) row[t.option_name] = t.percentage
       return row
     })
@@ -173,10 +363,10 @@ export function PollChart({ trends, optionNames, height = 400, expanded = false,
   const data = useMemo(() => {
     if (!compare || rawData.length === 0) return rawData
     const base: Record<string, number> = {}
-    for (const n of optionNames) base[n] = (rawData[0]![n] as number) || 0
+    for (const n of optionNames) base[n] = rawData[0]![n] || 0
     return rawData.map(row => {
-      const nr: Row = { ts: row.ts }
-      for (const n of optionNames) nr[n] = ((row[n] as number) || 0) - (base[n] || 0)
+      const nr = { ts: row.ts } as Row
+      for (const n of optionNames) nr[n] = (row[n] || 0) - (base[n] || 0)
       return nr
     })
   }, [rawData, optionNames, compare])
@@ -184,43 +374,25 @@ export function PollChart({ trends, optionNames, height = 400, expanded = false,
   const spanMs = data.length > 1 ? data[data.length - 1]!.ts - data[0]!.ts : 0
   const spanDays = spanMs / 86_400_000
 
-  const formatTick = useCallback((ts: number) => {
-    const d = new Date(ts)
-    if (spanDays < 1) return d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' })
-    if (spanDays < 7) return d.toLocaleDateString('en-US', { weekday: 'short' })
-    if (spanDays < 90) return d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-    if (spanDays < 365) return d.toLocaleDateString('en-US', { month: 'short' })
-    return d.toLocaleDateString('en-US', { month: 'short', year: '2-digit' })
-  }, [spanDays])
-
-  const tickCount = spanDays < 1 ? 5 : spanDays < 7 ? 7 : 6
-
-  if (!mounted) return <div style={{ width: '100%', height }} />
-
   const barOptions = optionNames.map((name, i) => {
     const last = allData.length > 0 ? allData[allData.length - 1]! : null
     return {
       name,
-      percentage: last ? (last[name] as number ?? 0) : Math.round(100 / optionNames.length),
+      percentage: last ? (last[name] ?? 0) : Math.round(100 / optionNames.length),
       color: CHART_COLORS[i % CHART_COLORS.length] || '#22c55e',
     }
   })
 
   if (!chartWorthy) return <OptionBars options={barOptions} />
 
-  const yDomain: [number | string, number | string] = compare ? ['auto', 'auto'] : [0, 100]
-  const yTicks = compare ? undefined : [0, 25, 50, 75, 100]
-
-  const gradIdSuffix = expanded ? '-exp' : ''
-
-  function renderLegend() {
+  const renderLegend = () => {
     if (optionNames.length <= 1) return null
     return (
       <div className="flex flex-wrap items-center gap-x-6 gap-y-1 mb-3">
         {optionNames.map((name, i) => {
           const color = CHART_COLORS[i % CHART_COLORS.length]!
           const last = data[data.length - 1]
-          const val = last ? (last[name] as number) : null
+          const val = last ? last[name] : null
           const pctStr = val != null ? (compare ? (val >= 0 ? '+' : '') + val.toFixed(1) + 'pp' : val.toFixed(0) + '%') : ''
           const dimmed = highlighted !== null && highlighted !== name
           return (
@@ -241,89 +413,31 @@ export function PollChart({ trends, optionNames, height = 400, expanded = false,
     )
   }
 
-  function renderChart(h: number) {
-    return (
-      <ResponsiveContainer width="100%" height={h}>
-        <AreaChart data={data} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-          <defs>
-            {optionNames.map((name, i) => {
-              const color = singleOption ? CHART_COLORS[0]! : CHART_COLORS[i % CHART_COLORS.length]!
-              return (
-                <linearGradient key={name} id={`poll-grad-${i}${gradIdSuffix}`} x1="0" y1="0" x2="0" y2="1">
-                  <stop offset="0%" stopColor={color} stopOpacity={0.2} />
-                  <stop offset="100%" stopColor={color} stopOpacity={0} />
-                </linearGradient>
-              )
-            })}
-          </defs>
-          <CartesianGrid horizontal vertical={false} strokeDasharray="4 4" stroke="var(--saut-border, #e5e7eb)" strokeOpacity={0.6} />
-          <XAxis
-            dataKey="ts" type="number" domain={['dataMin', 'dataMax']}
-            tickFormatter={formatTick} tickCount={tickCount}
-            stroke="var(--saut-text-muted, #9ca3af)" fontSize={11}
-            tickLine={false} axisLine={false} dy={8}
-          />
-          <YAxis
-            stroke="var(--saut-text-muted, #9ca3af)" fontSize={11}
-            domain={yDomain} ticks={yTicks}
-            tickLine={false} axisLine={false}
-            tickFormatter={(v: number) => compare ? `${v >= 0 ? '+' : ''}${v.toFixed(0)}pp` : `${v}%`}
-            width={compare ? 50 : 40}
-          />
-          <Tooltip
-            content={<ChartTooltip spanDays={spanDays} />}
-            wrapperStyle={{ outline: 'none', border: 'none', background: 'none', boxShadow: 'none', zIndex: 10 }}
-            cursor={{ stroke: 'var(--saut-text-faint, #d1d5db)', strokeWidth: 1, strokeDasharray: '4 4' }}
-            isAnimationActive={false}
-          />
-          {optionNames.map((name, i) => {
-            const color = singleOption ? CHART_COLORS[0]! : CHART_COLORS[i % CHART_COLORS.length]!
-            const dimmed = highlighted !== null && highlighted !== name
-            return (
-              <Area
-                key={name} type="monotone" dataKey={name}
-                stroke={color} strokeWidth={2}
-                fill={`url(#poll-grad-${i}${gradIdSuffix})`}
-                dot={false}
-                activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--saut-bg, #ffffff)', fill: color }}
-                strokeOpacity={dimmed ? 0.2 : 1}
-                fillOpacity={dimmed ? 0.05 : 1}
-                animationDuration={300}
-              />
-            )
-          })}
-        </AreaChart>
-      </ResponsiveContainer>
-    )
-  }
-
-  function renderRangeSelector() {
-    return (
-      <div className="flex items-center justify-end gap-0.5 mt-3">
-        {RANGES.map(r => {
-          const avail = availableRanges.has(r)
-          const active = range === r
-          return (
-            <button
-              key={r}
-              onClick={() => avail && setRange(r)}
-              disabled={!avail}
-              className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
-                active ? 'bg-bg-tertiary text-text' :
-                avail ? 'text-text-tertiary hover:text-text cursor-pointer' :
-                'text-text-faint opacity-40'
-              }`}
-            >
-              {r}
-            </button>
-          )
-        })}
-      </div>
-    )
-  }
+  const renderRangeSelector = () => (
+    <div className="flex items-center justify-end gap-0.5 mt-3">
+      {RANGES.map(r => {
+        const avail = availableRanges.has(r)
+        const active = range === r
+        return (
+          <button
+            key={r}
+            onClick={() => avail && setRange(r)}
+            disabled={!avail}
+            className={`px-3 py-1 text-xs font-medium rounded-md transition-colors ${
+              active ? 'bg-bg-tertiary text-text' :
+              avail ? 'text-text-tertiary hover:text-text cursor-pointer' :
+              'text-text-faint opacity-40'
+            }`}
+          >
+            {r}
+          </button>
+        )
+      })}
+    </div>
+  )
 
   return (
-    <div ref={containerRef}>
+    <div style={{ outline: 'none' }}>
       {showControls && (
         <div className="flex items-center justify-end gap-2 mb-3">
           <button
@@ -332,71 +446,61 @@ export function PollChart({ trends, optionNames, height = 400, expanded = false,
               compare ? 'bg-bg-tertiary border-border text-text' : 'border-border text-text-tertiary hover:text-text'
             }`}
           >
-            <GitCompare className="w-3.5 h-3.5" />
-            Compare
+            <GitCompare className="w-3.5 h-3.5" /> Normalize
           </button>
           <button
             onClick={() => setFullscreen(true)}
             className="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border border-border text-text-tertiary hover:text-text transition-colors cursor-pointer"
           >
-            <Maximize2 className="w-3.5 h-3.5" />
-            Fullscreen
+            <Maximize2 className="w-3.5 h-3.5" /> Fullscreen
           </button>
         </div>
       )}
 
       {renderLegend()}
-      {renderChart(height)}
+      <ParentSize debounceTime={100}>
+        {({ width: w }) => w > 0 ? (
+          <SentimentChart
+            data={data} optionNames={optionNames}
+            width={w} height={height}
+            compare={compare} highlighted={highlighted}
+            spanDays={spanDays} singleOption={singleOption}
+          />
+        ) : null}
+      </ParentSize>
       {renderRangeSelector()}
 
       {fullscreen && (
         <div className="fixed inset-0 z-50 bg-bg flex flex-col">
           <div className="flex items-center justify-between px-6 py-4 border-b border-border">
             <span className="text-base font-semibold text-text">Sentiment Chart</span>
-            <button onClick={() => setFullscreen(false)} className="p-2 rounded-lg hover:bg-bg-tertiary transition-colors cursor-pointer">
-              <XIcon className="w-5 h-5 text-text-tertiary" />
-            </button>
-          </div>
-          <div className="flex-1 p-6 overflow-hidden flex flex-col">
-            <div className="flex items-center justify-end gap-2 mb-4">
+            <div className="flex items-center gap-2">
               <button
                 onClick={() => setCompare(!compare)}
                 className={`flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-md border transition-colors cursor-pointer ${
                   compare ? 'bg-bg-tertiary border-border text-text' : 'border-border text-text-tertiary hover:text-text'
                 }`}
               >
-                <GitCompare className="w-3.5 h-3.5" />
-                Compare
+                <GitCompare className="w-3.5 h-3.5" /> Normalize
+              </button>
+              <button onClick={() => setFullscreen(false)} className="p-2 rounded-lg hover:bg-bg-tertiary transition-colors cursor-pointer">
+                <XIcon className="w-5 h-5 text-text-tertiary" />
               </button>
             </div>
+          </div>
+          <div className="flex-1 p-6 overflow-hidden flex flex-col">
             {renderLegend()}
             <div className="flex-1 min-h-0">
-              <ResponsiveContainer width="100%" height="100%">
-                <AreaChart data={data} margin={{ top: 4, right: 8, left: -20, bottom: 0 }}>
-                  <defs>
-                    {optionNames.map((name, i) => {
-                      const color = singleOption ? CHART_COLORS[0]! : CHART_COLORS[i % CHART_COLORS.length]!
-                      return (
-                        <linearGradient key={name} id={`poll-grad-${i}-fs`} x1="0" y1="0" x2="0" y2="1">
-                          <stop offset="0%" stopColor={color} stopOpacity={0.2} />
-                          <stop offset="100%" stopColor={color} stopOpacity={0} />
-                        </linearGradient>
-                      )
-                    })}
-                  </defs>
-                  <CartesianGrid horizontal vertical={false} strokeDasharray="4 4" stroke="var(--saut-border, #e5e7eb)" strokeOpacity={0.6} />
-                  <XAxis dataKey="ts" type="number" domain={['dataMin', 'dataMax']} tickFormatter={formatTick} tickCount={tickCount} stroke="var(--saut-text-muted)" fontSize={11} tickLine={false} axisLine={false} dy={8} />
-                  <YAxis stroke="var(--saut-text-muted)" fontSize={11} domain={yDomain} ticks={yTicks} tickLine={false} axisLine={false} tickFormatter={(v: number) => compare ? `${v >= 0 ? '+' : ''}${v.toFixed(0)}pp` : `${v}%`} width={compare ? 50 : 40} />
-                  <Tooltip content={<ChartTooltip spanDays={spanDays} />} wrapperStyle={{ outline: 'none', border: 'none', background: 'none', boxShadow: 'none', zIndex: 10 }} cursor={{ stroke: 'var(--saut-text-faint)', strokeWidth: 1, strokeDasharray: '4 4' }} isAnimationActive={false} />
-                  {optionNames.map((name, i) => {
-                    const color = singleOption ? CHART_COLORS[0]! : CHART_COLORS[i % CHART_COLORS.length]!
-                    const dimmed = highlighted !== null && highlighted !== name
-                    return (
-                      <Area key={name} type="monotone" dataKey={name} stroke={color} strokeWidth={2} fill={`url(#poll-grad-${i}-fs)`} dot={false} activeDot={{ r: 4, strokeWidth: 2, stroke: 'var(--saut-bg)', fill: color }} strokeOpacity={dimmed ? 0.2 : 1} fillOpacity={dimmed ? 0.05 : 1} animationDuration={300} />
-                    )
-                  })}
-                </AreaChart>
-              </ResponsiveContainer>
+              <ParentSize debounceTime={100}>
+                {({ width: w, height: h }) => w > 0 && h > 0 ? (
+                  <SentimentChart
+                    data={data} optionNames={optionNames}
+                    width={w} height={h}
+                    compare={compare} highlighted={highlighted}
+                    spanDays={spanDays} singleOption={singleOption}
+                  />
+                ) : null}
+              </ParentSize>
             </div>
             {renderRangeSelector()}
           </div>
