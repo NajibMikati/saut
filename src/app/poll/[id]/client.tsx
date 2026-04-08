@@ -477,11 +477,7 @@ export function PollDetailClient({
           <aside className="hidden lg:block lg:w-[340px] lg:flex-shrink-0">
             <div
               className="sticky space-y-4 pb-8"
-              style={{
-                top: heroVisible ? 24 : 68,
-                maxHeight: 'calc(100vh - 84px)',
-                overflowY: 'auto',
-              }}
+              style={{ top: heroVisible ? 24 : 68 }}
             >
               <PollVoteCard {...voteCardProps} />
 

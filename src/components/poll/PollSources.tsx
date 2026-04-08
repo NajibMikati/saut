@@ -9,7 +9,7 @@ interface Source {
 
 interface Props { sources: Source[] }
 
-const SOURCE_LOGOS: Record<string, string> = {
+const LOGO_BY_DOMAIN: Record<string, string> = {
   'bbc.com': '/logos/bbc.svg',
   'bbc.co.uk': '/logos/bbc.svg',
   'politico.eu': '/logos/politico.svg',
@@ -28,6 +28,31 @@ const SOURCE_LOGOS: Record<string, string> = {
   'carnegieendowment.org': '/logos/carnegie.svg',
 }
 
+const LOGO_BY_NAME: Record<string, string> = {
+  'bbc': '/logos/bbc.svg',
+  'bbc news': '/logos/bbc.svg',
+  'politico': '/logos/politico.svg',
+  'the guardian': '/logos/guardian.svg',
+  'guardian': '/logos/guardian.svg',
+  'financial times': '/logos/ft.svg',
+  'reuters': '/logos/reuters.svg',
+  'the new york times': '/logos/nyt.svg',
+  'new york times': '/logos/nyt.svg',
+  'nyt': '/logos/nyt.svg',
+  'the washington post': '/logos/wapo.svg',
+  'washington post': '/logos/wapo.svg',
+  'cnn': '/logos/cnn.svg',
+  'al jazeera': '/logos/aljazeera.svg',
+  'bloomberg': '/logos/bloomberg.svg',
+  'wall street journal': '/logos/wsj.svg',
+  'the wall street journal': '/logos/wsj.svg',
+  'wsj': '/logos/wsj.svg',
+  'associated press': '/logos/ap.svg',
+  'ap news': '/logos/ap.svg',
+  'the conversation': '/logos/theconversation.svg',
+  'carnegie endowment': '/logos/carnegie.svg',
+}
+
 function extractDomain(url: string): string {
   try {
     if (url.includes('news.google.com')) {
@@ -35,12 +60,24 @@ function extractDomain(url: string): string {
       if (m) return new URL(decodeURIComponent(m[1]!)).hostname.replace('www.', '')
     }
     return new URL(url).hostname.replace('www.', '')
-  } catch { return 'source' }
+  } catch { return '' }
 }
 
-function getSourceLogo(url: string): string {
-  const domain = extractDomain(url)
-  return SOURCE_LOGOS[domain] || `https://www.google.com/s2/favicons?domain=${domain}&sz=64`
+function getSourceLogo(src: Source): string {
+  const nameLower = src.name.toLowerCase().trim()
+  if (LOGO_BY_NAME[nameLower]) return LOGO_BY_NAME[nameLower]!
+
+  if (src.url) {
+    const domain = extractDomain(src.url)
+    if (domain && LOGO_BY_DOMAIN[domain]) return LOGO_BY_DOMAIN[domain]!
+  }
+
+  if (src.favicon && src.favicon.startsWith('http')) return src.favicon
+
+  const domain = src.url ? extractDomain(src.url) : ''
+  if (domain) return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`
+
+  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(src.name)}&sz=64`
 }
 
 export function PollSources({ sources }: Props) {
@@ -52,18 +89,26 @@ export function PollSources({ sources }: Props) {
   return (
     <div>
       {visible.map((src, idx) => {
-        const logoUrl = getSourceLogo(src.url ?? '')
-        const isSvg = logoUrl.startsWith('/logos/')
+        const logoUrl = getSourceLogo(src)
+        const isLocal = logoUrl.startsWith('/logos/')
         return (
           <a key={`${src.headline}-${idx}`} href={src.url || '#'} target="_blank" rel="noopener noreferrer"
             className="flex items-center gap-3 py-3 border-b border-border-subtle last:border-b-0 group hover:bg-bg-secondary -mx-2 px-2 rounded-lg transition-colors"
           >
-            <div className="w-8 h-8 shrink-0 flex items-center justify-center">
+            <div className="w-8 h-8 shrink-0 flex items-center justify-center rounded bg-bg-tertiary/50">
               <img
                 src={logoUrl}
                 alt=""
-                className={isSvg ? 'h-6 w-auto max-w-[28px] object-contain' : 'w-5 h-5 rounded-sm'}
-                onError={e => { (e.target as HTMLImageElement).style.display = 'none' }}
+                className={isLocal ? 'h-5 w-auto max-w-[24px] object-contain' : 'w-5 h-5 rounded-sm'}
+                onError={e => {
+                  const el = e.target as HTMLImageElement
+                  if (!el.dataset.retried) {
+                    el.dataset.retried = '1'
+                    el.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(src.name)}&sz=64`
+                  } else {
+                    el.style.display = 'none'
+                  }
+                }}
               />
             </div>
             <div className="min-w-0 flex-1">

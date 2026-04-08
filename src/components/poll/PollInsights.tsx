@@ -1,14 +1,14 @@
 'use client'
 
-import { useMemo, useCallback, useRef } from 'react'
+import { useMemo, useCallback } from 'react'
 import { Group } from '@visx/group'
 import { scaleBand, scaleLinear } from '@visx/scale'
 import { AxisBottom, AxisLeft } from '@visx/axis'
-import { GridRows } from '@visx/grid'
+import { GridRows, GridColumns } from '@visx/grid'
 import { useTooltip, TooltipWithBounds } from '@visx/tooltip'
 import { localPoint } from '@visx/event'
 import { ParentSize } from '@visx/responsive'
-import { PollChart, CHART_COLORS } from './PollChart'
+import { CHART_COLORS } from './PollChart'
 import type { PollTrend, PollOption } from '@/types'
 import { FaXTwitter } from 'react-icons/fa6'
 import { FaRedditAlien, FaYoutube, FaTelegram } from 'react-icons/fa'
@@ -64,6 +64,75 @@ function computeChange(trends: PollTrend[], optionName: string, msAgo: number): 
   return latest.percentage - past.percentage
 }
 
+/* Horizontal bar chart for sentiment distribution */
+function SentimentBars({ options, width, height }: {
+  options: { name: string; percentage: number; color: string }[]
+  width: number; height: number
+}) {
+  const { showTooltip, hideTooltip, tooltipData, tooltipLeft, tooltipTop, tooltipOpen } =
+    useTooltip<{ name: string; percentage: number }>()
+
+  const margin = { top: 4, right: 48, bottom: 4, left: 8 }
+  const iw = width - margin.left - margin.right
+  const ih = height - margin.top - margin.bottom
+
+  const yScale = useMemo(() => scaleBand({
+    domain: options.map(o => o.name), range: [0, ih], padding: 0.35,
+  }), [options, ih])
+
+  const xScale = useMemo(() => scaleLinear({
+    domain: [0, 100], range: [0, iw],
+  }), [iw])
+
+  if (iw <= 0 || ih <= 0) return null
+
+  return (
+    <div className="relative" style={{ outline: 'none', userSelect: 'none' }}>
+      <svg width={width} height={height}>
+        <Group top={margin.top} left={margin.left}>
+          <GridColumns scale={xScale} height={ih} stroke="var(--saut-border, rgba(0,0,0,0.06))" strokeDasharray="1,4" numTicks={4} />
+          {options.map(opt => {
+            const barY = yScale(opt.name) ?? 0
+            const barH = yScale.bandwidth()
+            const barW = xScale(opt.percentage)
+            return (
+              <Group key={opt.name}>
+                <rect x={0} y={barY} width={iw} height={barH} rx={4} fill="var(--saut-border, rgba(0,0,0,0.04))" />
+                <rect
+                  x={0} y={barY} width={barW} height={barH} rx={4}
+                  fill={opt.color} opacity={0.85}
+                  className="transition-all duration-300"
+                  onMouseMove={(e) => {
+                    const pt = localPoint(e)
+                    if (pt) showTooltip({ tooltipData: opt, tooltipLeft: pt.x, tooltipTop: pt.y - 12 })
+                  }}
+                  onMouseLeave={hideTooltip}
+                />
+                <text
+                  x={barW + 6} y={barY + barH / 2}
+                  dy="0.35em" fontSize={12} fontWeight={600}
+                  fill="var(--saut-text, #000)"
+                >
+                  {opt.percentage}%
+                </text>
+              </Group>
+            )
+          })}
+        </Group>
+      </svg>
+      {tooltipOpen && tooltipData && (
+        <TooltipWithBounds left={tooltipLeft} top={tooltipTop} unstyled applyPositionStyle className="pointer-events-none z-10">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 px-3 py-2">
+            <p className="text-xs text-gray-500 truncate max-w-[200px]">{tooltipData.name}</p>
+            <p className="text-sm font-semibold text-text">{tooltipData.percentage}%</p>
+          </div>
+        </TooltipWithBounds>
+      )}
+    </div>
+  )
+}
+
+/* Voice velocity bar chart */
 function VolumeBarChart({ data, width, height }: { data: { date: string; count: number }[]; width: number; height: number }) {
   const { showTooltip, hideTooltip, tooltipData, tooltipLeft, tooltipTop, tooltipOpen } =
     useTooltip<{ date: string; count: number }>()
@@ -88,24 +157,20 @@ function VolumeBarChart({ data, width, height }: { data: { date: string; count: 
       <svg width={width} height={height}>
         <Group top={margin.top} left={margin.left}>
           <GridRows scale={yScale} width={iw} stroke="var(--saut-border, rgba(0,0,0,0.1))" strokeDasharray="1,4" numTicks={4} />
-          {data.map(d => {
-            const bw = xScale.bandwidth()
-            const bh = ih - yScale(d.count)
-            return (
-              <rect
-                key={d.date}
-                x={xScale(d.date)}
-                y={yScale(d.count)}
-                width={bw}
-                height={bh}
-                rx={3}
-                fill="#94a3b8"
-                className="transition-opacity hover:opacity-80"
-                onMouseMove={(e) => handleHover(e, d)}
-                onMouseLeave={hideTooltip}
-              />
-            )
-          })}
+          {data.map(d => (
+            <rect
+              key={d.date}
+              x={xScale(d.date)}
+              y={yScale(d.count)}
+              width={xScale.bandwidth()}
+              height={ih - yScale(d.count)}
+              rx={3}
+              fill="#94a3b8"
+              className="transition-opacity hover:opacity-80"
+              onMouseMove={(e) => handleHover(e, d)}
+              onMouseLeave={hideTooltip}
+            />
+          ))}
           <AxisBottom
             scale={xScale} top={ih} stroke="transparent" tickStroke="transparent"
             tickLabelProps={() => ({ fill: 'var(--saut-text-muted, rgba(0,0,0,0.3))', fontSize: 10, textAnchor: 'middle' as const, dy: 4 })}
@@ -131,6 +196,14 @@ function VolumeBarChart({ data, width, height }: { data: { date: string; count: 
 
 export function PollInsights({ trends, options, optionNames, voices, sources, platCounts }: Props) {
   const totalVoices = voices.length
+
+  const barOptions = useMemo(() =>
+    options.map((opt, i) => ({
+      name: opt.name,
+      percentage: opt.percentage,
+      color: CHART_COLORS[i % CHART_COLORS.length]!,
+    })),
+  [options])
 
   const momentum = useMemo(() => {
     if (trends.length === 0) return []
@@ -180,10 +253,24 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
 
   return (
     <div className="space-y-10">
-      {/* Expanded Chart */}
-      <div>
-        <PollChart trends={trends} optionNames={optionNames} height={480} expanded showControls />
-      </div>
+      {/* Sentiment Distribution — visx horizontal bar chart */}
+      {barOptions.length > 0 && (
+        <div>
+          <h3 className="text-base font-semibold text-text mb-1">Sentiment Distribution</h3>
+          <p className="text-sm text-text-tertiary mb-4">Current share of discourse by option</p>
+          <div className="mb-2">
+            {barOptions.map(opt => (
+              <div key={opt.name} className="flex items-center gap-2 mb-1">
+                <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: opt.color }} />
+                <span className="text-xs text-text-secondary truncate">{opt.name}</span>
+              </div>
+            ))}
+          </div>
+          <ParentSize debounceTime={100}>
+            {({ width }) => width > 0 ? <SentimentBars options={barOptions} width={width} height={Math.max(barOptions.length * 48, 120)} /> : null}
+          </ParentSize>
+        </div>
+      )}
 
       {/* Momentum Table (24h / 7d / 30d) */}
       {momentum.length > 0 && (
