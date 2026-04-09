@@ -91,6 +91,24 @@ export async function getAllOptions(): Promise<Record<string, PollOption[]>> {
   return grouped
 }
 
+export async function getOptionsByPollIds(pollIds: string[]): Promise<Record<string, PollOption[]>> {
+  if (pollIds.length === 0) return {}
+  const supabase = createServiceClient()
+  const { data, error } = await supabase
+    .from('poll_options')
+    .select('*')
+    .in('poll_id', pollIds)
+
+  if (error) throw new Error(`Failed to fetch options: ${error.message}`)
+
+  const grouped: Record<string, PollOption[]> = {}
+  for (const row of data as DbOption[]) {
+    if (!grouped[row.poll_id]) grouped[row.poll_id] = []
+    grouped[row.poll_id]!.push(dbOptionToApp(row))
+  }
+  return grouped
+}
+
 export async function getPollById(id: string): Promise<Poll | null> {
   const supabase = createServiceClient()
   const { data, error } = await supabase

@@ -96,51 +96,81 @@ export async function getCountryByName(name: string): Promise<CountryInfo | null
  * Extract country names from a poll question and resolve them.
  * Returns array of country info for mentioned countries.
  */
-export async function extractCountries(text: string): Promise<CountryInfo[]> {
-  const COMMON_COUNTRIES: Record<string, string> = {
-    'us': 'US', 'usa': 'US', 'united states': 'US', 'america': 'US',
-    'uk': 'GB', 'britain': 'GB', 'united kingdom': 'GB', 'england': 'GB',
-    'china': 'CN', 'russia': 'RU', 'india': 'IN', 'japan': 'JP',
-    'germany': 'DE', 'france': 'FR', 'brazil': 'BR', 'canada': 'CA',
-    'australia': 'AU', 'mexico': 'MX', 'south korea': 'KR', 'korea': 'KR',
-    'italy': 'IT', 'spain': 'ES', 'iran': 'IR', 'turkey': 'TR',
-    'saudi arabia': 'SA', 'nigeria': 'NG', 'israel': 'IL', 'ukraine': 'UA',
-    'pakistan': 'PK', 'indonesia': 'ID', 'egypt': 'EG', 'taiwan': 'TW',
-    'philippines': 'PH', 'vietnam': 'VN', 'thailand': 'TH', 'poland': 'PL',
-    'argentina': 'AR', 'colombia': 'CO', 'south africa': 'ZA', 'kenya': 'KE',
-    'eu': 'EU', 'european union': 'EU',
-  }
+const KEYWORD_TO_CODE: Record<string, string> = {
+  'us': 'US', 'usa': 'US', 'united states': 'US', 'america': 'US',
+  'uk': 'GB', 'britain': 'GB', 'united kingdom': 'GB', 'england': 'GB',
+  'china': 'CN', 'russia': 'RU', 'india': 'IN', 'japan': 'JP',
+  'germany': 'DE', 'france': 'FR', 'brazil': 'BR', 'canada': 'CA',
+  'australia': 'AU', 'mexico': 'MX', 'south korea': 'KR', 'korea': 'KR',
+  'italy': 'IT', 'spain': 'ES', 'iran': 'IR', 'turkey': 'TR',
+  'saudi arabia': 'SA', 'nigeria': 'NG', 'israel': 'IL', 'ukraine': 'UA',
+  'pakistan': 'PK', 'indonesia': 'ID', 'egypt': 'EG', 'taiwan': 'TW',
+  'philippines': 'PH', 'vietnam': 'VN', 'thailand': 'TH', 'poland': 'PL',
+  'argentina': 'AR', 'colombia': 'CO', 'south africa': 'ZA', 'kenya': 'KE',
+  'palestine': 'PS', 'syria': 'SY', 'iraq': 'IQ', 'yemen': 'YE',
+  'lebanon': 'LB', 'jordan': 'JO', 'qatar': 'QA', 'kuwait': 'KW',
+  'bahrain': 'BH', 'oman': 'OM', 'uae': 'AE', 'morocco': 'MA',
+  'tunisia': 'TN', 'algeria': 'DZ', 'libya': 'LY', 'sudan': 'SD',
+  'ethiopia': 'ET', 'ghana': 'GH', 'tanzania': 'TZ',
+  'eu': 'EU', 'european union': 'EU',
+}
 
+const STATIC_COUNTRIES: Record<string, { name: string; flag: string }> = {
+  US: { name: 'United States', flag: '🇺🇸' }, GB: { name: 'United Kingdom', flag: '🇬🇧' },
+  CN: { name: 'China', flag: '🇨🇳' }, RU: { name: 'Russia', flag: '🇷🇺' },
+  IN: { name: 'India', flag: '🇮🇳' }, JP: { name: 'Japan', flag: '🇯🇵' },
+  DE: { name: 'Germany', flag: '🇩🇪' }, FR: { name: 'France', flag: '🇫🇷' },
+  BR: { name: 'Brazil', flag: '🇧🇷' }, CA: { name: 'Canada', flag: '🇨🇦' },
+  AU: { name: 'Australia', flag: '🇦🇺' }, MX: { name: 'Mexico', flag: '🇲🇽' },
+  KR: { name: 'South Korea', flag: '🇰🇷' }, IT: { name: 'Italy', flag: '🇮🇹' },
+  ES: { name: 'Spain', flag: '🇪🇸' }, IR: { name: 'Iran', flag: '🇮🇷' },
+  TR: { name: 'Turkey', flag: '🇹🇷' }, SA: { name: 'Saudi Arabia', flag: '🇸🇦' },
+  NG: { name: 'Nigeria', flag: '🇳🇬' }, IL: { name: 'Israel', flag: '🇮🇱' },
+  UA: { name: 'Ukraine', flag: '🇺🇦' }, PK: { name: 'Pakistan', flag: '🇵🇰' },
+  ID: { name: 'Indonesia', flag: '🇮🇩' }, EG: { name: 'Egypt', flag: '🇪🇬' },
+  TW: { name: 'Taiwan', flag: '🇹🇼' }, PH: { name: 'Philippines', flag: '🇵🇭' },
+  VN: { name: 'Vietnam', flag: '🇻🇳' }, TH: { name: 'Thailand', flag: '🇹🇭' },
+  PL: { name: 'Poland', flag: '🇵🇱' }, AR: { name: 'Argentina', flag: '🇦🇷' },
+  CO: { name: 'Colombia', flag: '🇨🇴' }, ZA: { name: 'South Africa', flag: '🇿🇦' },
+  KE: { name: 'Kenya', flag: '🇰🇪' }, PS: { name: 'Palestine', flag: '🇵🇸' },
+  SY: { name: 'Syria', flag: '🇸🇾' }, IQ: { name: 'Iraq', flag: '🇮🇶' },
+  YE: { name: 'Yemen', flag: '🇾🇪' }, LB: { name: 'Lebanon', flag: '🇱🇧' },
+  JO: { name: 'Jordan', flag: '🇯🇴' }, QA: { name: 'Qatar', flag: '🇶🇦' },
+  KW: { name: 'Kuwait', flag: '🇰🇼' }, BH: { name: 'Bahrain', flag: '🇧🇭' },
+  OM: { name: 'Oman', flag: '🇴🇲' }, AE: { name: 'UAE', flag: '🇦🇪' },
+  MA: { name: 'Morocco', flag: '🇲🇦' }, TN: { name: 'Tunisia', flag: '🇹🇳' },
+  DZ: { name: 'Algeria', flag: '🇩🇿' }, LY: { name: 'Libya', flag: '🇱🇾' },
+  SD: { name: 'Sudan', flag: '🇸🇩' }, ET: { name: 'Ethiopia', flag: '🇪🇹' },
+  GH: { name: 'Ghana', flag: '🇬🇭' }, TZ: { name: 'Tanzania', flag: '🇹🇿' },
+  EU: { name: 'European Union', flag: '🇪🇺' },
+}
+
+export function extractCountriesSync(text: string): { name: string; flag: string; cca2: string }[] {
   const lower = text.toLowerCase()
   const codes = new Set<string>()
-
-  for (const [keyword, code] of Object.entries(COMMON_COUNTRIES)) {
-    if (lower.includes(keyword)) codes.add(code)
+  for (const [kw, code] of Object.entries(KEYWORD_TO_CODE)) {
+    if (lower.includes(kw)) codes.add(code)
   }
-
-  if (codes.size === 0) return []
-
-  const results: CountryInfo[] = []
+  const results: { name: string; flag: string; cca2: string }[] = []
   for (const code of codes) {
-    if (code === 'EU') {
-      results.push({
-        name: 'European Union',
-        officialName: 'European Union',
-        cca2: 'EU',
-        cca3: 'EUR',
-        flag: '🇪🇺',
-        flagSvg: '',
-        region: 'Europe',
-        subregion: '',
-        capital: 'Brussels',
-        population: 447_000_000,
-        languages: [],
-      })
-      continue
-    }
-    const country = await getCountryByCode(code)
-    if (country) results.push(country)
+    const c = STATIC_COUNTRIES[code]
+    if (c) results.push({ name: c.name, flag: c.flag, cca2: code })
   }
-
   return results
+}
+
+export async function extractCountries(text: string): Promise<CountryInfo[]> {
+  return extractCountriesSync(text).map(c => ({
+    name: c.name,
+    officialName: c.name,
+    cca2: c.cca2,
+    cca3: '',
+    flag: c.flag,
+    flagSvg: '',
+    region: '',
+    subregion: '',
+    capital: '',
+    population: 0,
+    languages: [],
+  }))
 }

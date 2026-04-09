@@ -107,17 +107,17 @@ Return JSON:
 
 export const getCachedPollContext = unstable_cache(
   async (
-    pollId: string,
+    _pollId: string,
     pollTopic: string,
     category: string,
     sourcesJson: string,
-    _pollCreatedAt: string,
+    _sourceFingerprint: string,
   ): Promise<PollContext> => {
     const sources: SourceInput[] = JSON.parse(sourcesJson)
     return generatePollContext(pollTopic, category, sources)
   },
-  ['poll-context-v4'],
-  { revalidate: 7200 },
+  ['poll-context-v5'],
+  { revalidate: 14400 },
 )
 
 // Keep backward-compatible export
@@ -127,11 +127,11 @@ export const getCachedTimeline = unstable_cache(
     pollTopic: string,
     category: string,
     sourcesJson: string,
-    pollCreatedAt: string,
+    sourceFingerprint: string,
   ): Promise<AITimelineEvent[]> => {
-    const ctx = await getCachedPollContext(pollId, pollTopic, category, sourcesJson, pollCreatedAt)
+    const ctx = await getCachedPollContext(pollId, pollTopic, category, sourcesJson, sourceFingerprint)
     return ctx.events
   },
-  ['event-timeline-v4'],
-  { revalidate: 7200 },
+  ['event-timeline-v5'],
+  { revalidate: 14400 },
 )

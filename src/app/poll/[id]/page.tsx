@@ -1,40 +1,39 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
+import { cache } from 'react'
 import {
   getPollById,
   getOptionsByPollId,
   getRelatedPolls,
-  getAllOptions,
+  getOptionsByPollIds,
   getTrends,
   getPollSource,
   getPollSources,
   getPollVoices,
-  getUserVote,
   getVoteCounts,
   getTotalVotes,
   getPollComments,
 } from '@/lib/poll-store'
 import { getSeedTrends, getSeedSources, getSeedVoices, SEED_RESULTS } from '@/lib/seed'
-import { getUserId } from '@/lib/auth'
 import type { PollResult, PollTrend } from '@/types'
 import type { SeedSource, SeedVoice, SourceCredibility } from '@/lib/seed'
 import { PollDetailClient } from './client'
-import { extractCountries } from '@/lib/apis'
+import { extractCountriesSync } from '@/lib/apis'
 import { getCachedPollContext } from '@/lib/events'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 30
 
 interface PollPageProps {
   params: Promise<{ id: string }>
 }
 
+const getPoll = cache((id: string) => getPollById(id))
+const getOptions = cache((id: string) => getOptionsByPollId(id))
+const getVoices = cache((id: string) => getPollVoices(id))
+
 export async function generateMetadata({ params }: PollPageProps): Promise<Metadata> {
   const { id } = await params
-  const [poll, options, voices] = await Promise.all([
-    getPollById(id),
-    getOptionsByPollId(id),
-    getPollVoices(id),
-  ])
+  const [poll, options, voices] = await Promise.all([getPoll(id), getOptions(id), getVoices(id)])
   if (!poll) return { title: 'Poll Not Found | Saut' }
 
   const leading = options[0]
@@ -137,95 +136,85 @@ interface TimelineEvent {
   type: 'source' | 'spike' | 'recent' | 'historical'
 }
 
+const DOMAIN_MAP: Record<string, string> = {
+  'cnn': 'cnn.com', 'bbc': 'bbc.com', 'axios': 'axios.com',
+  'reuters': 'reuters.com', 'the hill': 'thehill.com',
+  'nbc news': 'nbcnews.com', 'abc news': 'abcnews.go.com',
+  'fox news': 'foxnews.com', 'cbs news': 'cbsnews.com',
+  'politico': 'politico.com', 'npr': 'npr.org',
+  'bloomberg': 'bloomberg.com', 'cnbc': 'cnbc.com',
+  'usa today': 'usatoday.com', 'sky news': 'news.sky.com',
+  'al jazeera': 'aljazeera.com', 'the guardian': 'theguardian.com',
+  'forbes': 'forbes.com', 'newsweek': 'newsweek.com',
+  'espn': 'espn.com', 'yahoo': 'news.yahoo.com',
+  'dailymail': 'dailymail.co.uk', 'daily mail': 'dailymail.co.uk',
+  'msnbc': 'msnbc.com', 'ap': 'apnews.com', 'ap news': 'apnews.com',
+}
+
+function mapDbSource(s: { source_name: string; favicon: string | null; headline: string; url: string; published_at: string | null; created_at: string | null; credibility: string; stance: string }): SeedSource {
+  let favicon = s.favicon ?? ''
+  if (favicon.includes('domain=news.google.com') || favicon.includes('domain=source')) {
+    const name = s.source_name.trim().toLowerCase()
+    const mapped = DOMAIN_MAP[name]
+    if (mapped) {
+      favicon = `https://www.google.com/s2/favicons?domain=${mapped}&sz=32`
+    } else {
+      const cleaned = name.replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
+      if (cleaned.length > 2) favicon = `https://www.google.com/s2/favicons?domain=${cleaned}.com&sz=32`
+    }
+  }
+  return {
+    name: s.source_name,
+    favicon,
+    headline: s.headline,
+    url: s.url,
+    timeAgo: timeAgoFromDate(s.published_at ?? s.created_at),
+    publishedAt: s.published_at ?? s.created_at ?? undefined,
+    credibility: (VALID_CREDIBILITIES.has(s.credibility) ? s.credibility : 'HIGH CREDIBILITY') as SourceCredibility,
+    stance: s.stance,
+  }
+}
+
 export default async function PollPage({ params }: PollPageProps): Promise<React.ReactElement> {
   const { id } = await params
-  const poll = await getPollById(id)
+
+  const [poll, options] = await Promise.all([getPoll(id), getOptions(id)])
   if (!poll) notFound()
 
-  const options = await getOptionsByPollId(id)
   const result = buildResult(id, options)
+  const countries = extractCountriesSync(poll.topic)
+
+  const hasSeedTrends = getSeedTrends(id).length > 0
+  const hasSeedSources = getSeedSources(id).length > 0
 
   const [
     dbTrendsResult,
     related,
     dbSourcesResult,
     dbVoicesResult,
-    allOptions,
-    countriesResult,
-    userIdResult,
+    voteCounts,
+    voteTotal,
+    comments,
   ] = await Promise.all([
-    getSeedTrends(id).length > 0 ? Promise.resolve(null) : getTrends(id),
+    hasSeedTrends ? null : getTrends(id),
     getRelatedPolls(id, 3),
-    getSeedSources(id).length > 0 ? Promise.resolve(null) : getPollSources(id),
-    getPollVoices(id),
-    getAllOptions(),
-    extractCountries(poll.topic).catch(() => []),
-    getUserId(),
+    hasSeedSources ? null : getPollSources(id),
+    getVoices(id),
+    getVoteCounts(id),
+    getTotalVotes(id),
+    getPollComments(id),
   ])
 
-  const seedTrends = getSeedTrends(id)
   let trends: PollTrend[]
-  if (seedTrends.length > 0) {
-    trends = seedTrends
+  if (hasSeedTrends) {
+    trends = getSeedTrends(id)
   } else {
     trends = (dbTrendsResult && dbTrendsResult.length > 2) ? dbTrendsResult : generateDeterministicTrends(options, poll.created_at)
   }
 
-  let sources: SeedSource[] = getSeedSources(id)
+  let sources: SeedSource[] = hasSeedSources ? getSeedSources(id) : []
   if (sources.length === 0 && dbSourcesResult && dbSourcesResult.length > 0) {
-    sources = dbSourcesResult.map((s) => {
-      let favicon = s.favicon ?? ''
-      if (favicon.includes('domain=news.google.com') || favicon.includes('domain=source')) {
-        const name = s.source_name.trim().toLowerCase()
-        const domainMap: Record<string, string> = {
-          'cnn': 'cnn.com', 'bbc': 'bbc.com', 'axios': 'axios.com',
-          'reuters': 'reuters.com', 'the hill': 'thehill.com',
-          'nbc news': 'nbcnews.com', 'abc news': 'abcnews.go.com',
-          'fox news': 'foxnews.com', 'cbs news': 'cbsnews.com',
-          'politico': 'politico.com', 'npr': 'npr.org',
-          'bloomberg': 'bloomberg.com', 'cnbc': 'cnbc.com',
-          'usa today': 'usatoday.com', 'sky news': 'news.sky.com',
-          'al jazeera': 'aljazeera.com', 'the guardian': 'theguardian.com',
-          'forbes': 'forbes.com', 'newsweek': 'newsweek.com',
-          'espn': 'espn.com', 'yahoo': 'news.yahoo.com',
-          'dailymail': 'dailymail.co.uk', 'daily mail': 'dailymail.co.uk',
-          'msnbc': 'msnbc.com', 'ap': 'apnews.com', 'ap news': 'apnews.com',
-        }
-        const mapped = domainMap[name]
-        if (mapped) {
-          favicon = `https://www.google.com/s2/favicons?domain=${mapped}&sz=32`
-        } else {
-          const cleaned = name.replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
-          if (cleaned.length > 2) favicon = `https://www.google.com/s2/favicons?domain=${cleaned}.com&sz=32`
-        }
-      }
-      return {
-        name: s.source_name,
-        favicon,
-        headline: s.headline,
-        url: s.url,
-        timeAgo: timeAgoFromDate(s.published_at ?? s.created_at),
-        publishedAt: s.published_at ?? s.created_at ?? undefined,
-        credibility: (VALID_CREDIBILITIES.has(s.credibility) ? s.credibility : 'HIGH CREDIBILITY') as SourceCredibility,
-        stance: s.stance,
-      }
-    })
-  }
-
-  if (sources.length === 0) {
-    const pollSource = await getPollSource(id)
-    if (pollSource.headline && pollSource.url) {
-      const domain = extractDomain(pollSource.url)
-      sources = [{
-        name: domain.charAt(0).toUpperCase() + domain.slice(1).split('.')[0]!,
-        favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=32`,
-        headline: pollSource.headline,
-        url: pollSource.url,
-        timeAgo: 'Recent',
-        credibility: 'HIGH CREDIBILITY',
-        stance: 'Neutral',
-      }]
-    }
+    sources = dbSourcesResult.map(mapDbSource)
   }
 
   let voices: SeedVoice[] = []
@@ -250,24 +239,30 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     voices = getSeedVoices(id)
   }
 
-  const relatedOptions = Object.fromEntries(related.map((p) => [p.id, allOptions[p.id] ?? []]))
-
-  const countries = countriesResult.map((c) => ({ name: c.name, flag: c.flag, cca2: c.cca2 }))
+  if (sources.length === 0 && !hasSeedSources) {
+    const ps = await getPollSource(id)
+    if (ps.headline && ps.url) {
+      const domain = extractDomain(ps.url)
+      sources = [{
+        name: domain.charAt(0).toUpperCase() + domain.slice(1).split('.')[0]!,
+        favicon: `https://www.google.com/s2/favicons?domain=${domain}&sz=32`,
+        headline: ps.headline,
+        url: ps.url,
+        timeAgo: 'Recent',
+        credibility: 'HIGH CREDIBILITY',
+        stance: 'Neutral',
+      }]
+    }
+  }
 
   const sourcesForAI = sources.map(s => ({
-    headline: s.headline,
-    publishedAt: s.publishedAt,
-    timeAgo: s.timeAgo,
-    name: s.name,
-    url: s.url,
+    headline: s.headline, publishedAt: s.publishedAt, timeAgo: s.timeAgo, name: s.name, url: s.url,
   }))
+  const sourceFingerprint = `${sources.length}:${sources.map(s => s.headline).sort().join('|').slice(0, 200)}`
 
-  const [pollContext, userVote, voteCounts, voteTotal, comments] = await Promise.all([
-    getCachedPollContext(id, poll.topic, poll.category, JSON.stringify(sourcesForAI), poll.created_at),
-    userIdResult ? getUserVote(id, userIdResult) : Promise.resolve(null),
-    getVoteCounts(id),
-    getTotalVotes(id),
-    getPollComments(id),
+  const [relatedOptions, pollContext] = await Promise.all([
+    getOptionsByPollIds(related.map(p => p.id)),
+    getCachedPollContext(id, poll.topic, poll.category, JSON.stringify(sourcesForAI), sourceFingerprint),
   ])
 
   const events: TimelineEvent[] = pollContext.events.map(e => ({
@@ -277,8 +272,6 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     impact: null,
     type: e.type,
   }))
-  const pollBio = pollContext.bio
-  const userId = userIdResult
 
   return (
     <PollDetailClient
@@ -291,11 +284,11 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
       relatedOptions={relatedOptions}
       countries={countries}
       events={events}
-      pollBio={pollBio}
-      userVote={userVote?.option_name ?? null}
+      pollBio={pollContext.bio}
+      userVote={null}
       voteCounts={voteCounts}
       voteTotal={voteTotal}
-      isSignedIn={!!userId}
+      isSignedIn={false}
       comments={comments.map((c) => ({
         id: c.id,
         userName: c.user_name,

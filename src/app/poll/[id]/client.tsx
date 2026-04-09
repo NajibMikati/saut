@@ -1,22 +1,24 @@
 'use client'
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
+import dynamic from 'next/dynamic'
 import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
 import { PollChart } from '@/components/poll/PollChart'
 import { PollVoteCard } from '@/components/poll/PollVoteCard'
-import { PollVoices } from '@/components/poll/PollVoices'
-import { PollTimeline } from '@/components/poll/PollTimeline'
-import { PollSources } from '@/components/poll/PollSources'
 import { PollRelated } from '@/components/poll/PollRelated'
-import { PollInsights } from '@/components/poll/PollInsights'
 import { Share2, Link2, ImageDown, Bookmark, ArrowLeft } from 'lucide-react'
 import { SiX } from 'react-icons/si'
 import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
 import { FaXTwitter } from 'react-icons/fa6'
 import { FaRedditAlien, FaYoutube, FaTelegram } from 'react-icons/fa'
+
+const PollVoices = dynamic(() => import('@/components/poll/PollVoices').then(m => m.PollVoices))
+const PollTimeline = dynamic(() => import('@/components/poll/PollTimeline').then(m => m.PollTimeline))
+const PollSources = dynamic(() => import('@/components/poll/PollSources').then(m => m.PollSources))
+const PollInsights = dynamic(() => import('@/components/poll/PollInsights').then(m => m.PollInsights))
 
 /* ─── Types ─── */
 
@@ -106,6 +108,16 @@ export function PollDetailClient({
   const [voteTotal, setVoteTotal] = useState(initialVoteTotal)
   const [isVoting, setIsVoting] = useState(false)
   const [voteError, setVoteError] = useState<string | null>(null)
+
+  useEffect(() => {
+    try {
+      const stored = JSON.parse(localStorage.getItem('saut_votes') || '{}')
+      if (stored[poll.id] && !hasVoted) {
+        setSelectedOption(stored[poll.id])
+        setHasVoted(true)
+      }
+    } catch { /* ignore */ }
+  }, [poll.id, hasVoted])
 
   const [showShare, setShowShare] = useState(false)
   const [copied, setCopied] = useState(false)

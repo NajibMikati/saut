@@ -23,7 +23,7 @@ export { searchPexelsImage } from './pexels'
 export { searchAllPlatforms, searchTwitter, searchRedditAD, searchLinkedIn, searchForums, isEnabled as isApiDirectEnabled } from './apidirect'
 export type { ApiDirectPost, PlatformResults } from './apidirect'
 
-export { getCountryByCode, getCountryByName, extractCountries } from './restcountries'
+export { getCountryByCode, getCountryByName, extractCountries, extractCountriesSync } from './restcountries'
 export type { CountryInfo } from './restcountries'
 
 export { findRelatedMarkets, compareWithMarket, searchKalshiMarkets, searchPolymarketMarkets } from './finfeed'
