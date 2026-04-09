@@ -3,7 +3,7 @@ import { getAllPolls, getAllOptions } from '@/lib/poll-store'
 import { createServiceClient } from '@/lib/supabase/server'
 import { HomeClient } from './client'
 
-export const dynamic = 'force-dynamic'
+export const revalidate = 60
 
 export const metadata: Metadata = {
   title: 'Saut — Real-Time Public Opinion Intelligence',
