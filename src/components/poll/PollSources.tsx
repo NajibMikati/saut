@@ -67,17 +67,13 @@ function getSourceLogo(src: Source): string {
   const nameLower = src.name.toLowerCase().trim()
   if (LOGO_BY_NAME[nameLower]) return LOGO_BY_NAME[nameLower]!
 
-  if (src.url) {
-    const domain = extractDomain(src.url)
-    if (domain && LOGO_BY_DOMAIN[domain]) return LOGO_BY_DOMAIN[domain]!
-  }
-
-  if (src.favicon && src.favicon.startsWith('http')) return src.favicon
-
   const domain = src.url ? extractDomain(src.url) : ''
-  if (domain) return `https://www.google.com/s2/favicons?domain=${domain}&sz=64`
 
-  return `https://www.google.com/s2/favicons?domain=${encodeURIComponent(src.name)}&sz=64`
+  if (domain && LOGO_BY_DOMAIN[domain]) return LOGO_BY_DOMAIN[domain]!
+
+  if (domain) return `https://icon.horse/icon/${domain}`
+
+  return `https://icon.horse/icon/${encodeURIComponent(src.name.toLowerCase().replace(/\s+/g, ''))}.com`
 }
 
 export function PollSources({ sources }: Props) {
@@ -102,9 +98,14 @@ export function PollSources({ sources }: Props) {
                 className={isLocal ? 'h-5 w-auto max-w-[24px] object-contain' : 'w-5 h-5 rounded-sm'}
                 onError={e => {
                   const el = e.target as HTMLImageElement
-                  if (!el.dataset.retried) {
+                  const attempt = parseInt(el.dataset.retried || '0', 10)
+                  const domain = src.url ? extractDomain(src.url) : ''
+                  if (attempt === 0 && domain) {
                     el.dataset.retried = '1'
-                    el.src = `https://www.google.com/s2/favicons?domain=${encodeURIComponent(src.name)}&sz=64`
+                    el.src = `https://www.google.com/s2/favicons?domain=${domain}&sz=64`
+                  } else if (attempt <= 1) {
+                    el.dataset.retried = '2'
+                    el.src = `https://t2.gstatic.com/faviconV2?client=SOCIAL&type=FAVICON&fallback_opts=TYPE,SIZE,URL&url=https://${domain || encodeURIComponent(src.name)}&size=64`
                   } else {
                     el.style.display = 'none'
                   }

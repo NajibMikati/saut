@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
-import { PollChart, CHART_COLORS } from '@/components/poll/PollChart'
+import { PollChart } from '@/components/poll/PollChart'
 import { PollVoteCard } from '@/components/poll/PollVoteCard'
 import { PollVoices } from '@/components/poll/PollVoices'
 import { PollTimeline } from '@/components/poll/PollTimeline'
@@ -229,7 +229,7 @@ export function PollDetailClient({
             <p className="text-sm font-medium text-text truncate max-w-[240px] sm:max-w-[400px] lg:max-w-[500px]">{poll.topic}</p>
           </div>
           <div className="flex items-center gap-2 shrink-0">
-            <span className="text-sm font-semibold tabular-nums" style={{ color: CHART_COLORS[0] }}>{leading?.percentage ?? 0}%</span>
+            <span className="text-sm font-semibold tabular-nums text-text">{leading?.percentage ?? 0}%</span>
             {leading && leading.delta_24h !== 0 && (
               <span className={`text-xs font-medium ${leading.delta_24h > 0 ? 'text-saut-supportive' : 'text-saut-critical'}`}>
                 {leading.delta_24h > 0 ? '\u25B2' : '\u25BC'}{Math.abs(leading.delta_24h).toFixed(1)}
@@ -256,7 +256,7 @@ export function PollDetailClient({
               <>
                 <span>&middot;</span>
                 <span className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full animate-pulse" style={{ backgroundColor: 'var(--saut-accent, #22c55e)' }} />
+                  <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-text" />
                   <span className="text-xs">Dynamic</span>
                 </span>
               </>
@@ -275,7 +275,7 @@ export function PollDetailClient({
         <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold leading-tight text-text max-w-2xl tracking-tight">{poll.topic}</h1>
 
         <div className="mt-5 mb-2">
-          <span className="text-6xl md:text-7xl font-bold tabular-nums leading-none" style={{ color: CHART_COLORS[0] }}>{animatedPct}%</span>
+          <span className="text-6xl md:text-7xl font-bold tabular-nums leading-none text-text">{animatedPct}%</span>
         </div>
         <p className="text-lg text-text-secondary mb-2">&ldquo;{leading?.name ?? ''}&rdquo;</p>
 
@@ -307,7 +307,7 @@ export function PollDetailClient({
 
       {/* ═══ MAIN LAYOUT ═══ */}
       <div className="mx-auto max-w-6xl px-4 lg:px-6 pb-16">
-        <div className="lg:flex lg:gap-8 items-start">
+        <div className="lg:flex lg:gap-8">
 
           <main className="flex-1 min-w-0">
 
@@ -327,8 +327,7 @@ export function PollDetailClient({
                     {activeTab === id && (
                       <motion.div
                         layoutId="poll-tab-underline"
-                        className="absolute bottom-0 left-0 right-0 h-0.5"
-                        style={{ backgroundColor: 'var(--saut-accent, #22c55e)' }}
+                        className="absolute bottom-0 left-0 right-0 h-0.5 bg-text"
                         transition={{ type: 'spring', stiffness: 500, damping: 30 }}
                       />
                     )}
@@ -406,7 +405,7 @@ export function PollDetailClient({
                         <span className="text-xs text-text-tertiary">{commentText.length}/500</span>
                         <button onClick={handleComment} disabled={isCommenting}
                           className="text-sm font-semibold px-4 py-2 rounded-lg text-white cursor-pointer disabled:opacity-50"
-                          style={{ backgroundColor: 'var(--saut-accent, #22c55e)' }}
+                          style={{ backgroundColor: '#242627' }}
                         >{isCommenting ? 'Posting\u2026' : 'Post'}</button>
                       </div>
                     )}
@@ -525,7 +524,7 @@ export function PollDetailClient({
                 <p className="text-xs font-medium text-text-tertiary uppercase tracking-wider">{poll.category}</p>
                 <p className="text-base font-medium text-text mt-1 leading-snug">{poll.topic}</p>
                 <div className="flex items-baseline gap-2 mt-2">
-                  <span className="text-3xl font-semibold" style={{ color: CHART_COLORS[0] }}>{leading?.percentage ?? 0}%</span>
+                  <span className="text-3xl font-semibold text-text">{leading?.percentage ?? 0}%</span>
                   <span className="text-sm text-text-tertiary">&ldquo;{leading?.name}&rdquo;</span>
                 </div>
                 {hasVoted && selectedOption && <p className="text-xs text-text-secondary mt-1">You voted: &ldquo;{selectedOption}&rdquo;</p>}
@@ -561,13 +560,13 @@ export function PollDetailClient({
             className="lg:hidden fixed bottom-0 left-0 right-0 z-50 bg-bg border-t border-border px-4 py-3 flex items-center justify-between"
           >
             <div className="flex items-center gap-2">
-              <span className="w-2.5 h-2.5 rounded-full" style={{ backgroundColor: CHART_COLORS[0] }} />
+              <span className="w-2.5 h-2.5 rounded-full bg-text" />
               <span className="text-sm text-text tabular-nums">{leading?.percentage ?? 0}% leading</span>
             </div>
             <button
               onClick={() => document.getElementById('mobile-vote')?.scrollIntoView({ behavior: 'smooth' })}
               className="px-5 py-2.5 rounded-lg text-sm font-semibold text-white cursor-pointer"
-              style={{ backgroundColor: 'var(--saut-accent, #22c55e)' }}
+              style={{ backgroundColor: '#242627' }}
             >Vote Now</button>
           </motion.div>
         )}

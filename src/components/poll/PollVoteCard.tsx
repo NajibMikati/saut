@@ -85,7 +85,7 @@ export function PollVoteCard({
             onClick={onVote}
             disabled={isVoting}
             className="mt-3 w-full h-11 rounded-lg text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
-            style={{ backgroundColor: 'var(--saut-accent, #22c55e)' }}
+            style={{ backgroundColor: '#242627' }}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0 }}

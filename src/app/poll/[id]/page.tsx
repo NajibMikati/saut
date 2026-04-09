@@ -30,12 +30,14 @@ interface PollPageProps {
 
 export async function generateMetadata({ params }: PollPageProps): Promise<Metadata> {
   const { id } = await params
-  const poll = await getPollById(id)
+  const [poll, options, voices] = await Promise.all([
+    getPollById(id),
+    getOptionsByPollId(id),
+    getPollVoices(id),
+  ])
   if (!poll) return { title: 'Poll Not Found | Saut' }
 
-  const options = await getOptionsByPollId(id)
   const leading = options[0]
-  const voices = await getPollVoices(id)
   const voiceCount = voices.length
   const platforms = [...new Set(voices.map(v => v.platform.toLowerCase()))]
   const platNames = platforms.map(p => p === 'x' ? 'X' : p === 'reddit' ? 'Reddit' : p === 'hackernews' ? 'HN' : p).join(', ')
@@ -143,59 +145,71 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
   const options = await getOptionsByPollId(id)
   const result = buildResult(id, options)
 
+  const [
+    dbTrendsResult,
+    related,
+    dbSourcesResult,
+    dbVoicesResult,
+    allOptions,
+    countriesResult,
+    userIdResult,
+  ] = await Promise.all([
+    getSeedTrends(id).length > 0 ? Promise.resolve(null) : getTrends(id),
+    getRelatedPolls(id, 3),
+    getSeedSources(id).length > 0 ? Promise.resolve(null) : getPollSources(id),
+    getPollVoices(id),
+    getAllOptions(),
+    extractCountries(poll.topic).catch(() => []),
+    getUserId(),
+  ])
+
   const seedTrends = getSeedTrends(id)
   let trends: PollTrend[]
   if (seedTrends.length > 0) {
     trends = seedTrends
   } else {
-    const dbTrends = await getTrends(id)
-    trends = dbTrends.length > 2 ? dbTrends : generateDeterministicTrends(options, poll.created_at)
+    trends = (dbTrendsResult && dbTrendsResult.length > 2) ? dbTrendsResult : generateDeterministicTrends(options, poll.created_at)
   }
 
-  const related = await getRelatedPolls(id, 3)
-
   let sources: SeedSource[] = getSeedSources(id)
-  if (sources.length === 0) {
-    const dbSources = await getPollSources(id)
-    if (dbSources.length > 0) {
-      sources = dbSources.map((s) => {
-        let favicon = s.favicon ?? ''
-        if (favicon.includes('domain=news.google.com') || favicon.includes('domain=source')) {
-          const name = s.source_name.trim().toLowerCase()
-          const domainMap: Record<string, string> = {
-            'cnn': 'cnn.com', 'bbc': 'bbc.com', 'axios': 'axios.com',
-            'reuters': 'reuters.com', 'the hill': 'thehill.com',
-            'nbc news': 'nbcnews.com', 'abc news': 'abcnews.go.com',
-            'fox news': 'foxnews.com', 'cbs news': 'cbsnews.com',
-            'politico': 'politico.com', 'npr': 'npr.org',
-            'bloomberg': 'bloomberg.com', 'cnbc': 'cnbc.com',
-            'usa today': 'usatoday.com', 'sky news': 'news.sky.com',
-            'al jazeera': 'aljazeera.com', 'the guardian': 'theguardian.com',
-            'forbes': 'forbes.com', 'newsweek': 'newsweek.com',
-            'espn': 'espn.com', 'yahoo': 'news.yahoo.com',
-            'dailymail': 'dailymail.co.uk', 'daily mail': 'dailymail.co.uk',
-            'msnbc': 'msnbc.com', 'ap': 'apnews.com', 'ap news': 'apnews.com',
-          }
-          const mapped = domainMap[name]
-          if (mapped) {
-            favicon = `https://www.google.com/s2/favicons?domain=${mapped}&sz=32`
-          } else {
-            const cleaned = name.replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
-            if (cleaned.length > 2) favicon = `https://www.google.com/s2/favicons?domain=${cleaned}.com&sz=32`
-          }
+  if (sources.length === 0 && dbSourcesResult && dbSourcesResult.length > 0) {
+    sources = dbSourcesResult.map((s) => {
+      let favicon = s.favicon ?? ''
+      if (favicon.includes('domain=news.google.com') || favicon.includes('domain=source')) {
+        const name = s.source_name.trim().toLowerCase()
+        const domainMap: Record<string, string> = {
+          'cnn': 'cnn.com', 'bbc': 'bbc.com', 'axios': 'axios.com',
+          'reuters': 'reuters.com', 'the hill': 'thehill.com',
+          'nbc news': 'nbcnews.com', 'abc news': 'abcnews.go.com',
+          'fox news': 'foxnews.com', 'cbs news': 'cbsnews.com',
+          'politico': 'politico.com', 'npr': 'npr.org',
+          'bloomberg': 'bloomberg.com', 'cnbc': 'cnbc.com',
+          'usa today': 'usatoday.com', 'sky news': 'news.sky.com',
+          'al jazeera': 'aljazeera.com', 'the guardian': 'theguardian.com',
+          'forbes': 'forbes.com', 'newsweek': 'newsweek.com',
+          'espn': 'espn.com', 'yahoo': 'news.yahoo.com',
+          'dailymail': 'dailymail.co.uk', 'daily mail': 'dailymail.co.uk',
+          'msnbc': 'msnbc.com', 'ap': 'apnews.com', 'ap news': 'apnews.com',
         }
-        return {
-          name: s.source_name,
-          favicon,
-          headline: s.headline,
-          url: s.url,
-          timeAgo: timeAgoFromDate(s.published_at ?? s.created_at),
-          publishedAt: s.published_at ?? s.created_at ?? undefined,
-          credibility: (VALID_CREDIBILITIES.has(s.credibility) ? s.credibility : 'HIGH CREDIBILITY') as SourceCredibility,
-          stance: s.stance,
+        const mapped = domainMap[name]
+        if (mapped) {
+          favicon = `https://www.google.com/s2/favicons?domain=${mapped}&sz=32`
+        } else {
+          const cleaned = name.replace(/^the\s+/, '').replace(/[^a-z0-9]/g, '')
+          if (cleaned.length > 2) favicon = `https://www.google.com/s2/favicons?domain=${cleaned}.com&sz=32`
         }
-      })
-    }
+      }
+      return {
+        name: s.source_name,
+        favicon,
+        headline: s.headline,
+        url: s.url,
+        timeAgo: timeAgoFromDate(s.published_at ?? s.created_at),
+        publishedAt: s.published_at ?? s.created_at ?? undefined,
+        credibility: (VALID_CREDIBILITIES.has(s.credibility) ? s.credibility : 'HIGH CREDIBILITY') as SourceCredibility,
+        stance: s.stance,
+      }
+    })
   }
 
   if (sources.length === 0) {
@@ -215,10 +229,9 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
   }
 
   let voices: SeedVoice[] = []
-  const dbVoices = await getPollVoices(id)
-  if (dbVoices.length > 0) {
+  if (dbVoicesResult.length > 0) {
     const firstOption = options[0]?.name.toLowerCase() ?? ''
-    voices = dbVoices
+    voices = dbVoicesResult
       .sort((a, b) => b.engagement - a.engagement)
       .slice(0, 20)
       .map((v) => ({
@@ -237,14 +250,9 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     voices = getSeedVoices(id)
   }
 
-  const allOptions = await getAllOptions()
   const relatedOptions = Object.fromEntries(related.map((p) => [p.id, allOptions[p.id] ?? []]))
 
-  let countries: { name: string; flag: string; cca2: string }[] = []
-  try {
-    const countryResult = await extractCountries(poll.topic)
-    countries = countryResult.map((c) => ({ name: c.name, flag: c.flag, cca2: c.cca2 }))
-  } catch { /* non-fatal */ }
+  const countries = countriesResult.map((c) => ({ name: c.name, flag: c.flag, cca2: c.cca2 }))
 
   const sourcesForAI = sources.map(s => ({
     headline: s.headline,
@@ -253,13 +261,15 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     name: s.name,
     url: s.url,
   }))
-  const pollContext = await getCachedPollContext(
-    id,
-    poll.topic,
-    poll.category,
-    JSON.stringify(sourcesForAI),
-    poll.created_at,
-  )
+
+  const [pollContext, userVote, voteCounts, voteTotal, comments] = await Promise.all([
+    getCachedPollContext(id, poll.topic, poll.category, JSON.stringify(sourcesForAI), poll.created_at),
+    userIdResult ? getUserVote(id, userIdResult) : Promise.resolve(null),
+    getVoteCounts(id),
+    getTotalVotes(id),
+    getPollComments(id),
+  ])
+
   const events: TimelineEvent[] = pollContext.events.map(e => ({
     date: e.date,
     label: e.summary,
@@ -268,14 +278,7 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     type: e.type,
   }))
   const pollBio = pollContext.bio
-
-  const userId = await getUserId()
-  const [userVote, voteCounts, voteTotal, comments] = await Promise.all([
-    userId ? getUserVote(id, userId) : Promise.resolve(null),
-    getVoteCounts(id),
-    getTotalVotes(id),
-    getPollComments(id),
-  ])
+  const userId = userIdResult
 
   return (
     <PollDetailClient
