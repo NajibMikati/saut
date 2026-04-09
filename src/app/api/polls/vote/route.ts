@@ -1,6 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { castVote, getVoteCounts, getTotalVotes } from '@/lib/poll-store'
+import { createServiceClient } from '@/lib/supabase/server'
 import { auth } from '@clerk/nextjs/server'
+import { createHash } from 'crypto'
 
 function getClientIP(req: NextRequest): string {
   return (
@@ -11,17 +13,8 @@ function getClientIP(req: NextRequest): string {
   )
 }
 
-async function geolocateIP(ip: string): Promise<{ country: string; countryCode: string; city: string } | null> {
-  if (ip === 'unknown' || ip === '127.0.0.1' || ip.startsWith('192.168.')) return null
-  try {
-    const res = await fetch(`http://ip-api.com/json/${ip}?fields=country,countryCode,city`, {
-      signal: AbortSignal.timeout(3000),
-    })
-    if (!res.ok) return null
-    return await res.json()
-  } catch {
-    return null
-  }
+function hashValue(val: string): string {
+  return createHash('sha256').update(val).digest('hex').slice(0, 16)
 }
 
 export async function POST(req: NextRequest) {
@@ -31,27 +24,56 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
     }
 
-    const { pollId, optionName } = await req.json()
+    const { pollId, optionName, fingerprint } = await req.json()
     if (!pollId || !optionName) {
       return NextResponse.json({ error: 'Missing pollId or optionName' }, { status: 400 })
     }
 
     const ip = getClientIP(req)
-    const geo = await geolocateIP(ip)
+    const ipHash = ip !== 'unknown' ? hashValue(ip + pollId) : null
+    const fpHash = fingerprint ? hashValue(fingerprint + pollId) : null
 
-    await castVote(pollId, userId, optionName)
-    const [counts, total] = await Promise.all([getVoteCounts(pollId), getTotalVotes(pollId)])
+    const supabase = createServiceClient()
 
-    if (geo) {
-      console.log(`[vote] ${pollId} from ${geo.city}, ${geo.country} (${geo.countryCode}) — IP: ${ip}`)
+    let isDuplicate = false
+
+    if (ipHash) {
+      const { count } = await supabase
+        .from('poll_votes')
+        .select('id', { count: 'exact', head: true })
+        .eq('poll_id', pollId)
+        .eq('ip_hash', ipHash)
+      if ((count ?? 0) > 0) isDuplicate = true
     }
+
+    if (!isDuplicate && fpHash) {
+      const { count } = await supabase
+        .from('poll_votes')
+        .select('id', { count: 'exact', head: true })
+        .eq('poll_id', pollId)
+        .eq('fingerprint', fpHash)
+      if ((count ?? 0) > 0) isDuplicate = true
+    }
+
+    if (isDuplicate) {
+      const [counts, total] = await Promise.all([getVoteCounts(pollId), getTotalVotes(pollId)])
+      return NextResponse.json({
+        success: false,
+        duplicate: true,
+        error: 'You have already voted on this poll.',
+        counts,
+        total,
+      })
+    }
+
+    await castVote(pollId, userId, optionName, ipHash, fpHash)
+    const [counts, total] = await Promise.all([getVoteCounts(pollId), getTotalVotes(pollId)])
 
     return NextResponse.json({
       success: true,
       counts,
       total,
       voted: optionName,
-      geo: geo ? { country: geo.country, countryCode: geo.countryCode, city: geo.city } : null,
     })
   } catch (err) {
     console.error('[vote] error:', err)

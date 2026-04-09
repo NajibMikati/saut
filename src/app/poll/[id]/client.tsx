@@ -84,6 +84,24 @@ function useCountUp(target: number, dur = 800): number {
   return val
 }
 
+function getVoteFingerprint(): string {
+  const signals = [
+    screen.width,
+    screen.height,
+    screen.colorDepth,
+    navigator.hardwareConcurrency,
+    navigator.language,
+    Intl.DateTimeFormat().resolvedOptions().timeZone,
+    navigator.maxTouchPoints,
+    navigator.platform,
+  ].join('|')
+  let hash = 0
+  for (let i = 0; i < signals.length; i++) {
+    hash = ((hash << 5) - hash + signals.charCodeAt(i)) | 0
+  }
+  return Math.abs(hash).toString(36)
+}
+
 /* ─── Tab definitions ─── */
 
 type TabId = 'overview' | 'insights' | 'voices' | 'discussion' | 'timeline' | 'sources'
@@ -188,16 +206,17 @@ export function PollDetailClient({
   const handleVote = useCallback(async () => {
     if (!selectedOption || isVoting) return
     setIsVoting(true); setVoteError(null)
+    const fp = getVoteFingerprint()
     if (!isSignedIn) {
       const l = JSON.parse(localStorage.getItem('saut_votes') || '{}')
       if (l[poll.id]) { setVoteError('You already voted.'); setIsVoting(false); return }
       l[poll.id] = selectedOption; localStorage.setItem('saut_votes', JSON.stringify(l))
     }
     try {
-      const r = await fetch('/api/polls/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pollId: poll.id, optionName: selectedOption }) })
+      const r = await fetch('/api/polls/vote', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pollId: poll.id, optionName: selectedOption, fingerprint: fp }) })
       const d = await r.json()
       if (d.success) { setHasVoted(true); setVoteCounts(d.counts); setVoteTotal(d.total); setShowShare(true) }
-      else setVoteError(d.error || 'Failed.')
+      else { setVoteError(d.error || 'Failed.'); if (d.duplicate) setHasVoted(true) }
     } catch {
       if (!isSignedIn) { setHasVoted(true); setShowShare(true) }
       else setVoteError('Network error.')

@@ -493,11 +493,14 @@ export async function getUserVote(pollId: string, userId: string): Promise<DbVot
   return data as DbVote
 }
 
-export async function castVote(pollId: string, userId: string, optionName: string): Promise<void> {
+export async function castVote(pollId: string, userId: string, optionName: string, ipHash?: string | null, fingerprint?: string | null): Promise<void> {
   const supabase = createServiceClient()
+  const row: Record<string, unknown> = { poll_id: pollId, user_id: userId, option_name: optionName }
+  if (ipHash) row.ip_hash = ipHash
+  if (fingerprint) row.fingerprint = fingerprint
   const { error } = await supabase
     .from('poll_votes')
-    .upsert({ poll_id: pollId, user_id: userId, option_name: optionName }, { onConflict: 'poll_id,user_id' })
+    .upsert(row, { onConflict: 'poll_id,user_id' })
 
   if (error) throw new Error(`Failed to cast vote: ${error.message}`)
 }
