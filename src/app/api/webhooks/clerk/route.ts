@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { Webhook } from 'svix'
 import { createAdminSupabaseClient } from '@/lib/supabase'
 import { resend } from '@/lib/resend'
 import { WelcomeEmail } from '@/lib/emails/welcome'
@@ -18,8 +19,30 @@ interface ClerkWebhookPayload {
 }
 
 export async function POST(req: NextRequest): Promise<NextResponse> {
+  const secret = process.env.CLERK_WEBHOOK_SECRET
+  if (!secret) {
+    console.error('CLERK_WEBHOOK_SECRET is not set')
+    return NextResponse.json({ error: 'Server misconfigured' }, { status: 500 })
+  }
+
+  const headerPayload = {
+    'svix-id': req.headers.get('svix-id') ?? '',
+    'svix-timestamp': req.headers.get('svix-timestamp') ?? '',
+    'svix-signature': req.headers.get('svix-signature') ?? '',
+  }
+
+  const body = await req.text()
+
+  let payload: ClerkWebhookPayload
   try {
-    const payload = (await req.json()) as ClerkWebhookPayload
+    const wh = new Webhook(secret)
+    payload = wh.verify(body, headerPayload) as ClerkWebhookPayload
+  } catch (err) {
+    console.error('Clerk webhook verification failed:', err)
+    return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
+  }
+
+  try {
     const supabase = createAdminSupabaseClient()
 
     switch (payload.type) {

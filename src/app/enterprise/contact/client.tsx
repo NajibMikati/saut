@@ -37,13 +37,23 @@ export function ContactSalesForm() {
           <Link href="/" className="shrink-0 flex items-center">
             <Logo variant="full" />
           </Link>
-          <Link
-            href="/enterprise"
-            className="text-[14px] text-gray-500 dark:text-gray-400 no-underline hover:text-gray-900 dark:hover:text-white transition-colors"
-            style={{ fontFamily: FONT }}
-          >
-            ← Back to Enterprise
-          </Link>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/"
+              className="text-[14px] text-gray-500 dark:text-gray-400 no-underline hover:text-gray-900 dark:hover:text-white transition-colors"
+              style={{ fontFamily: FONT }}
+            >
+              Sentiment
+            </Link>
+            <span className="text-gray-300 dark:text-gray-600">|</span>
+            <Link
+              href="/enterprise"
+              className="text-[14px] text-gray-500 dark:text-gray-400 no-underline hover:text-gray-900 dark:hover:text-white transition-colors"
+              style={{ fontFamily: FONT }}
+            >
+              ← Back to Enterprise
+            </Link>
+          </div>
         </div>
       </header>
 

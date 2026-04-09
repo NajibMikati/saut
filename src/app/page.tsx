@@ -83,15 +83,26 @@ export default async function HomePage(): Promise<React.ReactElement> {
   for (let i = 0; i < pollIds.length; i += 50) {
     const batch = pollIds.slice(i, i + 50)
     const { data } = await supabase
-      .from('poll_voices')
-      .select('poll_id, posted_at')
-      .in('poll_id', batch)
-      .order('posted_at', { ascending: false })
-    for (const row of data ?? []) {
-      if (!voiceMeta[row.poll_id]) {
-        voiceMeta[row.poll_id] = { count: 0, latestVoice: row.posted_at }
+      .rpc('get_voice_meta', { p_poll_ids: batch })
+    for (const row of (data ?? []) as { poll_id: string; cnt: number; latest: string | null }[]) {
+      voiceMeta[row.poll_id] = { count: row.cnt, latestVoice: row.latest }
+    }
+  }
+
+  if (Object.keys(voiceMeta).length === 0) {
+    for (let i = 0; i < pollIds.length; i += 50) {
+      const batch = pollIds.slice(i, i + 50)
+      const { data } = await supabase
+        .from('poll_voices')
+        .select('poll_id, posted_at')
+        .in('poll_id', batch)
+        .order('posted_at', { ascending: false })
+      for (const row of data ?? []) {
+        if (!voiceMeta[row.poll_id]) {
+          voiceMeta[row.poll_id] = { count: 0, latestVoice: row.posted_at }
+        }
+        voiceMeta[row.poll_id]!.count++
       }
-      voiceMeta[row.poll_id]!.count++
     }
   }
 

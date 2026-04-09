@@ -1,8 +1,6 @@
 'use client'
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
-import dynamic from 'next/dynamic'
-import { useRouter } from 'next/navigation'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
@@ -15,10 +13,10 @@ import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
 import { FaXTwitter } from 'react-icons/fa6'
 import { FaRedditAlien, FaYoutube, FaTelegram } from 'react-icons/fa'
 
-const PollVoices = dynamic(() => import('@/components/poll/PollVoices').then(m => m.PollVoices))
-const PollTimeline = dynamic(() => import('@/components/poll/PollTimeline').then(m => m.PollTimeline))
-const PollSources = dynamic(() => import('@/components/poll/PollSources').then(m => m.PollSources))
-const PollInsights = dynamic(() => import('@/components/poll/PollInsights').then(m => m.PollInsights))
+import { PollVoices } from '@/components/poll/PollVoices'
+import { PollTimeline } from '@/components/poll/PollTimeline'
+import { PollSources } from '@/components/poll/PollSources'
+import { PollInsights } from '@/components/poll/PollInsights'
 
 /* ─── Types ─── */
 
@@ -118,8 +116,6 @@ export function PollDetailClient({
   userVote: initialUserVote = null, voteCounts: initialVoteCounts = {}, voteTotal: initialVoteTotal = 0,
   isSignedIn = false, comments: initialComments = [],
 }: Props) {
-  const router = useRouter()
-
   const [selectedOption, setSelectedOption] = useState<string | null>(initialUserVote)
   const [hasVoted, setHasVoted] = useState(!!initialUserVote)
   const [voteCounts, setVoteCounts] = useState(initialVoteCounts)
@@ -253,9 +249,9 @@ export function PollDetailClient({
       >
         <div className="mx-auto max-w-6xl px-4 lg:px-6 h-[52px] flex items-center justify-between">
           <div className="flex items-center gap-3 min-w-0">
-            <button onClick={() => router.back()} className="text-text-tertiary hover:text-text transition-colors cursor-pointer shrink-0">
+            <a href="/" className="text-text-tertiary hover:text-text transition-colors shrink-0">
               <ArrowLeft className="w-4 h-4" />
-            </button>
+            </a>
             <div className="h-4 w-px bg-border" />
             <p className="text-sm font-medium text-text truncate max-w-[240px] sm:max-w-[400px] lg:max-w-[500px]">{poll.topic}</p>
           </div>
@@ -280,7 +276,7 @@ export function PollDetailClient({
       <div ref={heroRef} className="mx-auto max-w-6xl px-4 lg:px-6 pt-4">
         <div className="flex items-center justify-between py-3">
           <div className="flex items-center gap-1.5 text-sm text-text-tertiary">
-            <button onClick={() => router.back()} className="hover:text-text transition-colors cursor-pointer">&larr; Back</button>
+            <a href="/" className="hover:text-text transition-colors">&larr; Back to Sentiment</a>
             <span>&middot;</span>
             <span>{poll.category}</span>
             {isDynamic && (

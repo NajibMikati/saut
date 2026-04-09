@@ -1,30 +1,42 @@
 import { NextRequest, NextResponse } from 'next/server'
+import { createHmac } from 'crypto'
 import { getTranscript, summarizeSentiment } from '@/lib/apis/assemblyai'
 import { updateAudioSentiment } from '@/lib/poll-store'
 
-/**
- * AssemblyAI webhook — called when transcript processing completes.
- * Updates poll_audio_sentiment with results.
- */
-export async function POST(req: NextRequest) {
-  try {
-    const body = await req.json() as {
-      transcript_id?: string
-      status?: string
-    }
+function verifySignature(body: string, signature: string | null, secret: string): boolean {
+  if (!signature) return false
+  const expected = createHmac('sha256', secret).update(body).digest('hex')
+  return signature === expected
+}
 
-    const transcriptId = body.transcript_id
+export async function POST(req: NextRequest) {
+  const webhookSecret = process.env.ASSEMBLYAI_WEBHOOK_SECRET
+  let parsed: { transcript_id?: string; status?: string }
+  if (webhookSecret) {
+    const body = await req.text()
+    const signature = req.headers.get('x-assemblyai-signature')
+    if (!verifySignature(body, signature, webhookSecret)) {
+      console.error('[assemblyai-webhook] Invalid signature')
+      return NextResponse.json({ error: 'Invalid signature' }, { status: 401 })
+    }
+    parsed = JSON.parse(body) as { transcript_id?: string; status?: string }
+  } else {
+    parsed = await req.json() as { transcript_id?: string; status?: string }
+  }
+
+  try {
+    const transcriptId = parsed.transcript_id
     if (!transcriptId) {
       return NextResponse.json({ error: 'missing transcript_id' }, { status: 400 })
     }
 
-    if (body.status === 'error') {
+    if (parsed.status === 'error') {
       await updateAudioSentiment(transcriptId, { status: 'error' })
       return NextResponse.json({ ok: true })
     }
 
-    if (body.status !== 'completed') {
-      return NextResponse.json({ ok: true, status: body.status })
+    if (parsed.status !== 'completed') {
+      return NextResponse.json({ ok: true, status: parsed.status })
     }
 
     const result = await getTranscript(transcriptId)

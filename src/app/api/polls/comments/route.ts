@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { addComment, getPollComments } from '@/lib/poll-store'
 import { auth, currentUser } from '@clerk/nextjs/server'
+import { rateLimit, rateLimitResponse, getIPFromRequest } from '@/lib/rate-limit'
 
 export async function GET(req: NextRequest) {
   const pollId = req.nextUrl.searchParams.get('pollId')
@@ -12,6 +13,10 @@ export async function GET(req: NextRequest) {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getIPFromRequest(req)
+    const { success } = rateLimit(`comment:${ip}`, { maxRequests: 10, windowMs: 60_000 })
+    if (!success) return rateLimitResponse()
+
     const { userId } = await auth()
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })

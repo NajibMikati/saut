@@ -1,4 +1,4 @@
-import { NextResponse } from 'next/server'
+import { NextRequest, NextResponse } from 'next/server'
 import { getAllQuestions } from '@/lib/poll-store'
 
 const STOPWORDS = new Set([
@@ -27,7 +27,13 @@ function overlapScore(a: Set<string>, b: Set<string>): number {
   return shared / uniqueAll.size
 }
 
-export async function GET(): Promise<NextResponse> {
+export async function GET(req: NextRequest): Promise<NextResponse> {
+  const secret = req.headers.get('authorization')?.replace('Bearer ', '')
+  const validSecrets = [process.env.PIPELINE_SECRET, process.env.CRON_SECRET].filter(Boolean)
+  if (!secret || !validSecrets.includes(secret)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  }
+
   const testCases = [
     "Is Trump's border crackdown too extreme?",
     "Should we ban all social media for kids?",

@@ -99,9 +99,17 @@ function Nav() {
   return (
     <header className="fixed top-0 left-0 right-0 z-40 bg-white/85 dark:bg-[#09090B]/90 backdrop-blur-xl border-b border-gray-200/60 dark:border-white/[0.06]">
       <div className="max-w-[1200px] mx-auto flex items-center justify-between h-14" style={{ paddingLeft: mobile ? 16 : 24, paddingRight: mobile ? 16 : 24 }}>
-        <Link href="/" className="shrink-0 flex items-center">
-          <Logo variant="full" />
-        </Link>
+        <div className="flex items-center" style={{ gap: 16 }}>
+          <Link href="/" className="shrink-0 flex items-center">
+            <Logo variant="full" />
+          </Link>
+          {!mobile && (
+            <>
+              <span className="text-gray-300 dark:text-gray-600">|</span>
+              <Link href="/" className="text-[13px] text-gray-500 dark:text-gray-400 no-underline hover:text-gray-900 dark:hover:text-white transition-colors" style={{ fontFamily: FONT }}>Back to Sentiment</Link>
+            </>
+          )}
+        </div>
         <div className="flex items-center" style={{ gap: mobile ? 8 : 12 }}>
           <SignedOut>
             <SignInButton>

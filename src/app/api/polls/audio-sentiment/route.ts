@@ -3,6 +3,7 @@ import { flags } from '@/lib/apis/flags'
 import { searchYouTube } from '@/lib/apis/sociavault'
 import { submitTranscript } from '@/lib/apis/assemblyai'
 import { insertAudioSentiment, getAudioSentiment } from '@/lib/poll-store'
+import { rateLimit, rateLimitResponse, getIPFromRequest } from '@/lib/rate-limit'
 
 const MAX_VIDEOS = 3
 
@@ -11,6 +12,10 @@ const MAX_VIDEOS = 3
  * Finds YouTube videos via SociaVault, submits each to AssemblyAI.
  */
 export async function POST(req: NextRequest) {
+  const ip = getIPFromRequest(req)
+  const { success } = rateLimit(`audio:${ip}`, { maxRequests: 5, windowMs: 60_000 })
+  if (!success) return rateLimitResponse()
+
   try {
     const body = await req.json() as { poll_id?: string; topic?: string }
     const { poll_id, topic } = body

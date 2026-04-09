@@ -508,14 +508,24 @@ export async function castVote(pollId: string, userId: string, optionName: strin
 export async function getVoteCounts(pollId: string): Promise<Record<string, number>> {
   const supabase = createServiceClient()
   const { data, error } = await supabase
-    .from('poll_votes')
-    .select('option_name')
-    .eq('poll_id', pollId)
+    .rpc('get_vote_counts', { p_poll_id: pollId })
 
-  if (error || !data) return {}
+  if (error || !data) {
+    const { data: fallback, error: fbErr } = await supabase
+      .from('poll_votes')
+      .select('option_name')
+      .eq('poll_id', pollId)
+    if (fbErr || !fallback) return {}
+    const counts: Record<string, number> = {}
+    for (const row of fallback as { option_name: string }[]) {
+      counts[row.option_name] = (counts[row.option_name] ?? 0) + 1
+    }
+    return counts
+  }
+
   const counts: Record<string, number> = {}
-  for (const row of data as { option_name: string }[]) {
-    counts[row.option_name] = (counts[row.option_name] ?? 0) + 1
+  for (const row of data as { option_name: string; cnt: number }[]) {
+    counts[row.option_name] = row.cnt
   }
   return counts
 }
@@ -590,14 +600,47 @@ export async function likeComment(commentId: number): Promise<void> {
 }
 
 export async function getRelatedPolls(currentId: string, count = 3): Promise<Poll[]> {
+  const supabase = createServiceClient()
   const current = await getPollById(currentId)
-  const all = await getAllPolls()
 
-  if (!current) return all.slice(0, count)
+  if (!current) {
+    const { data } = await supabase
+      .from('polls')
+      .select('*')
+      .eq('status', 'active')
+      .eq('is_live', true)
+      .neq('id', currentId)
+      .order('created_at', { ascending: false })
+      .limit(count)
+    return ((data ?? []) as DbPoll[]).map(dbPollToApp)
+  }
 
-  const sameCategory = all.filter((p) => p.id !== currentId && p.category === current.category)
-  const others = all.filter((p) => p.id !== currentId && p.category !== current.category)
-  return [...sameCategory, ...others].slice(0, count)
+  const { data: sameCat } = await supabase
+    .from('polls')
+    .select('*')
+    .eq('status', 'active')
+    .eq('is_live', true)
+    .eq('category', current.category)
+    .neq('id', currentId)
+    .order('created_at', { ascending: false })
+    .limit(count)
+
+  const results = ((sameCat ?? []) as DbPoll[]).map(dbPollToApp)
+
+  if (results.length < count) {
+    const excludeIds = [currentId, ...results.map(p => p.id)]
+    const { data: others } = await supabase
+      .from('polls')
+      .select('*')
+      .eq('status', 'active')
+      .eq('is_live', true)
+      .not('id', 'in', `(${excludeIds.join(',')})`)
+      .order('created_at', { ascending: false })
+      .limit(count - results.length)
+    results.push(...((others ?? []) as DbPoll[]).map(dbPollToApp))
+  }
+
+  return results
 }
 
 // ── Watchlist ──

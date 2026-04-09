@@ -3,15 +3,7 @@ import { castVote, getVoteCounts, getTotalVotes } from '@/lib/poll-store'
 import { createServiceClient } from '@/lib/supabase/server'
 import { auth } from '@clerk/nextjs/server'
 import { createHash } from 'crypto'
-
-function getClientIP(req: NextRequest): string {
-  return (
-    req.headers.get('x-forwarded-for')?.split(',')[0]?.trim() ||
-    req.headers.get('x-real-ip') ||
-    req.headers.get('cf-connecting-ip') ||
-    'unknown'
-  )
-}
+import { rateLimit, rateLimitResponse, getIPFromRequest } from '@/lib/rate-limit'
 
 function hashValue(val: string): string {
   return createHash('sha256').update(val).digest('hex').slice(0, 16)
@@ -19,6 +11,10 @@ function hashValue(val: string): string {
 
 export async function POST(req: NextRequest) {
   try {
+    const ip = getIPFromRequest(req)
+    const { success } = rateLimit(`vote:${ip}`, { maxRequests: 30, windowMs: 60_000 })
+    if (!success) return rateLimitResponse()
+
     const { userId } = await auth()
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
@@ -29,8 +25,8 @@ export async function POST(req: NextRequest) {
       return NextResponse.json({ error: 'Missing pollId or optionName' }, { status: 400 })
     }
 
-    const ip = getClientIP(req)
-    const ipHash = ip !== 'unknown' ? hashValue(ip + pollId) : null
+    const ipRaw = getIPFromRequest(req)
+    const ipHash = ipRaw !== 'unknown' ? hashValue(ipRaw + pollId) : null
     const fpHash = fingerprint ? hashValue(fingerprint + pollId) : null
 
     const supabase = createServiceClient()
