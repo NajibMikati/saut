@@ -37,7 +37,7 @@ alter table if exists enterprise_alerts enable row level security;
 alter table if exists enterprise_exports enable row level security;
 alter table if exists poll_watchlist enable row level security;
 
--- Service-role-only policies for enterprise tables
+-- Service-role-only policies for enterprise tables (drop + recreate to be idempotent)
 do $$
 declare
   tbl text;
@@ -47,8 +47,9 @@ begin
     'enterprise_reports','enterprise_api_keys','enterprise_alerts',
     'enterprise_exports','poll_watchlist'
   ]) loop
+    execute format('drop policy if exists "service_role_all_%1$s" on %1$I', tbl);
     execute format(
-      'create policy if not exists "service_role_all_%1$s" on %1$I for all using (true) with check (true)',
+      'create policy "service_role_all_%1$s" on %1$I for all using (true) with check (true)',
       tbl
     );
   end loop;
