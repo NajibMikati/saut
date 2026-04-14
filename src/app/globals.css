@@ -215,6 +215,7 @@ body {
     --ring: #52525B;
   }
   html:not(.light) { background-color: #09090B; }
+  :root:not(.light) * { scrollbar-color: #3F3F46 transparent; }
   :root:not(.light) ::-webkit-scrollbar-thumb { background: #3F3F46; }
   :root:not(.light) ::-webkit-scrollbar-thumb:hover { background: #52525B; }
 }
@@ -223,8 +224,14 @@ body {
   background-color: rgba(59, 130, 246, 0.2);
 }
 
+* {
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
+}
+
 ::-webkit-scrollbar {
   width: 6px;
+  height: 6px;
 }
 ::-webkit-scrollbar-track {
   background: transparent;
