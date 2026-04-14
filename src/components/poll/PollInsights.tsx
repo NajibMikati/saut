@@ -277,29 +277,29 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
         <div>
           <h3 className="text-base font-semibold text-text mb-4">Momentum</h3>
           <div className="border border-border rounded-lg overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm" style={{ minWidth: 420 }}>
               <thead>
                 <tr className="border-b border-border-subtle text-text-tertiary text-xs">
-                  <th className="text-left px-4 py-2.5 font-medium">Option</th>
-                  <th className="text-right px-4 py-2.5 font-medium w-16">Current</th>
-                  <th className="text-right px-4 py-2.5 font-medium w-20">24h</th>
-                  <th className="text-right px-4 py-2.5 font-medium w-20">7d</th>
-                  <th className="text-right px-4 py-2.5 font-medium w-20">30d</th>
+                  <th className="text-left px-3 sm:px-4 py-2.5 font-medium">Option</th>
+                  <th className="text-right px-2 sm:px-4 py-2.5 font-medium w-14 sm:w-16">Current</th>
+                  <th className="text-right px-2 sm:px-4 py-2.5 font-medium w-14 sm:w-20">24h</th>
+                  <th className="text-right px-2 sm:px-4 py-2.5 font-medium w-14 sm:w-20">7d</th>
+                  <th className="text-right px-2 sm:px-4 py-2.5 font-medium w-14 sm:w-20">30d</th>
                 </tr>
               </thead>
               <tbody>
                 {momentum.map((m, i) => (
                   <tr key={m.name} className={i > 0 ? 'border-t border-border-subtle' : ''}>
-                    <td className="px-4 py-3">
+                    <td className="px-3 sm:px-4 py-3">
                       <div className="flex items-center gap-2">
                         <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
-                        <span className="text-text truncate max-w-[200px]">{m.name}</span>
+                        <span className="text-text truncate max-w-[120px] sm:max-w-[200px]">{m.name}</span>
                       </div>
                     </td>
-                    <td className="px-4 py-3 text-right font-semibold text-text tabular-nums">{m.current}%</td>
-                    <td className="px-4 py-3 text-right text-sm">{formatChange(m.d24h)}</td>
-                    <td className="px-4 py-3 text-right text-sm">{formatChange(m.d7d)}</td>
-                    <td className="px-4 py-3 text-right text-sm">{formatChange(m.d30d)}</td>
+                    <td className="px-2 sm:px-4 py-3 text-right font-semibold text-text tabular-nums">{m.current}%</td>
+                    <td className="px-2 sm:px-4 py-3 text-right text-sm">{formatChange(m.d24h)}</td>
+                    <td className="px-2 sm:px-4 py-3 text-right text-sm">{formatChange(m.d7d)}</td>
+                    <td className="px-2 sm:px-4 py-3 text-right text-sm">{formatChange(m.d30d)}</td>
                   </tr>
                 ))}
               </tbody>
@@ -333,8 +333,8 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
                     {Icon ? <span style={meta?.color ? { color: meta.color } : undefined}><Icon className="w-4 h-4" /></span> : <span className="text-sm">{p}</span>}
                     <span className="text-sm text-text">{meta?.label ?? p}</span>
                   </div>
-                  <span className="text-sm text-text-secondary shrink-0">{count} voices</span>
-                  <div className="w-24 h-2 rounded-full bg-bg-tertiary overflow-hidden shrink-0">
+                  <span className="text-sm text-text-secondary shrink-0">{count}</span>
+                  <div className="w-16 sm:w-24 h-2 rounded-full bg-bg-tertiary overflow-hidden shrink-0">
                     <div className="h-full rounded-full" style={{ width: `${pct}%`, backgroundColor: meta?.color || '#94a3b8' }} />
                   </div>
                   <span className="text-sm font-semibold text-text tabular-nums w-10 text-right shrink-0">{pct}%</span>
@@ -350,12 +350,12 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
         <div>
           <h3 className="text-base font-semibold text-text mb-4">Sentiment by Platform</h3>
           <div className="border border-border rounded-lg overflow-x-auto">
-            <table className="w-full text-sm">
+            <table className="w-full text-sm" style={{ minWidth: 400 }}>
               <thead>
                 <tr className="border-b border-border-subtle text-text-tertiary text-xs">
-                  <th className="text-left px-4 py-2.5 font-medium">Platform</th>
+                  <th className="text-left px-3 sm:px-4 py-2.5 font-medium">Platform</th>
                   {['Supportive', 'Critical', 'Neutral', 'Divided'].map(s => (
-                    <th key={s} className="text-right px-3 py-2.5 font-medium">{s}</th>
+                    <th key={s} className="text-right px-2 sm:px-3 py-2.5 font-medium">{s}</th>
                   ))}
                 </tr>
               </thead>

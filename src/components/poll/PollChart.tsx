@@ -38,7 +38,8 @@ interface TooltipData {
   values: { name: string; value: number; color: string }[]
 }
 
-const MARGIN = { top: 16, right: 56, bottom: 32, left: 12 }
+const MARGIN_DEFAULT = { top: 16, right: 56, bottom: 32, left: 12 }
+const MARGIN_SMALL = { top: 12, right: 44, bottom: 28, left: 8 }
 
 function deduplicateByDay(data: Row[], names: string[]): Row[] {
   const byDay = new Map<string, Row>()
@@ -115,6 +116,7 @@ function SentimentChart({
   const { showTooltip, hideTooltip, tooltipData, tooltipLeft, tooltipTop, tooltipOpen } =
     useTooltip<TooltipData>()
   const svgRef = useRef<SVGSVGElement>(null)
+  const MARGIN = width < 400 ? MARGIN_SMALL : MARGIN_DEFAULT
 
   const innerWidth = width - MARGIN.left - MARGIN.right
   const innerHeight = height - MARGIN.top - MARGIN.bottom

@@ -1,7 +1,5 @@
 'use client'
 
-import Image from 'next/image'
-
 interface LogoProps {
   variant?: 'full' | 'icon'
   className?: string
@@ -14,25 +12,17 @@ export function Logo({ variant = 'full', className }: LogoProps): React.ReactEle
   const blackSrc = variant === 'full' ? '/logo-black@3x.png' : '/icon-black@3x.png'
 
   return (
-    <>
-      <Image
-        src={whiteSrc}
-        alt="SAUT"
-        width={w}
-        height={h}
-        className={`hidden dark:block ${className ?? ''}`}
-        priority
-        unoptimized
-      />
-      <Image
+    <picture className={className}>
+      <source srcSet={whiteSrc} media="(prefers-color-scheme: dark)" />
+      <img
         src={blackSrc}
         alt="SAUT"
         width={w}
         height={h}
-        className={`block dark:hidden ${className ?? ''}`}
-        priority
-        unoptimized
+        fetchPriority="high"
+        decoding="async"
+        style={{ width: w, height: h }}
       />
-    </>
+    </picture>
   )
 }

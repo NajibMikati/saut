@@ -273,12 +273,12 @@ export function PollDetailClient({
       </div>
 
       {/* ═══ HERO ═══ */}
-      <div ref={heroRef} className="mx-auto max-w-6xl px-4 lg:px-6 pt-4">
-        <div className="flex items-center justify-between py-3">
-          <div className="flex items-center gap-1.5 text-sm text-text-tertiary">
-            <a href="/" className="hover:text-text transition-colors">&larr; Back to Sentiment</a>
+      <div ref={heroRef} className="mx-auto max-w-6xl px-4 lg:px-6 pt-3 sm:pt-4">
+        <div className="flex items-center justify-between py-2 sm:py-3">
+          <div className="flex items-center gap-1.5 text-xs sm:text-sm text-text-tertiary min-w-0">
+            <a href="/" className="hover:text-text transition-colors shrink-0">&larr; Back</a>
             <span>&middot;</span>
-            <span>{poll.category}</span>
+            <span className="truncate">{poll.category}</span>
             {isDynamic && (
               <>
                 <span>&middot;</span>
@@ -289,24 +289,24 @@ export function PollDetailClient({
               </>
             )}
           </div>
-          <div className="flex items-center gap-2">
-            <button className="p-2 rounded-lg hover:bg-bg-tertiary transition-colors cursor-pointer">
+          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            <button className="p-1.5 sm:p-2 rounded-lg hover:bg-bg-tertiary transition-colors cursor-pointer">
               <Bookmark className="w-4 h-4 text-text-tertiary" />
             </button>
-            <button onClick={() => setShowShare(true)} className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg border border-border text-sm text-text-tertiary hover:text-text hover:border-text-faint transition-colors cursor-pointer">
-              <Share2 className="w-4 h-4" /> Share
+            <button onClick={() => setShowShare(true)} className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-border text-xs sm:text-sm text-text-tertiary hover:text-text hover:border-text-faint transition-colors cursor-pointer">
+              <Share2 className="w-3.5 sm:w-4 h-3.5 sm:h-4" /> Share
             </button>
           </div>
         </div>
 
-        <h1 className="text-2xl md:text-3xl lg:text-4xl font-bold leading-tight text-text max-w-2xl tracking-tight">{poll.topic}</h1>
+        <h1 className="text-xl sm:text-2xl md:text-3xl lg:text-4xl font-bold leading-tight text-text max-w-2xl tracking-tight">{poll.topic}</h1>
 
-        <div className="mt-5 mb-2">
-          <span className="text-6xl md:text-7xl font-bold tabular-nums leading-none text-text">{animatedPct}%</span>
+        <div className="mt-3 sm:mt-5 mb-1 sm:mb-2">
+          <span className="text-4xl sm:text-6xl md:text-7xl font-bold tabular-nums leading-none text-text">{animatedPct}%</span>
         </div>
-        <p className="text-lg text-text-secondary mb-2">&ldquo;{leading?.name ?? ''}&rdquo;</p>
+        <p className="text-sm sm:text-lg text-text-secondary mb-2">&ldquo;{leading?.name ?? ''}&rdquo;</p>
 
-        <div className="flex flex-wrap items-center gap-2 text-sm text-text-tertiary mb-6">
+        <div className="flex flex-wrap items-center gap-1.5 sm:gap-2 text-xs sm:text-sm text-text-tertiary mb-4 sm:mb-6">
           {leading && leading.delta_24h !== 0 && (
             <span className={leading.delta_24h > 0 ? 'text-saut-supportive' : 'text-saut-critical'}>
               {leading.delta_24h > 0 ? '\u25B2' : '\u25BC'} {Math.abs(leading.delta_24h).toFixed(1)}
@@ -317,7 +317,7 @@ export function PollDetailClient({
           <span>Updated {updatedAgo}</span>
         </div>
 
-        <div className="flex items-center gap-6 mb-6 md:hidden">
+        <div className="flex items-center gap-4 sm:gap-6 mb-4 sm:mb-6 md:hidden">
           {[
             { l: 'Voices', v: voices.length > 0 ? `${voices.length}` : null },
             { l: 'Platforms', v: Object.keys(platCounts).length > 0 ? `${Object.keys(platCounts).length}` : null },
@@ -325,8 +325,8 @@ export function PollDetailClient({
             { l: 'Updated', v: updatedAgo },
           ].filter(s => s.v).map(s => (
             <div key={s.l}>
-              <div className="text-xs text-text-tertiary">{s.l}</div>
-              <div className="text-sm font-medium text-text">{s.v}</div>
+              <div className="text-[10px] sm:text-xs text-text-tertiary">{s.l}</div>
+              <div className="text-xs sm:text-sm font-medium text-text">{s.v}</div>
             </div>
           ))}
         </div>
@@ -364,7 +364,7 @@ export function PollDetailClient({
             </div>
 
             {/* ═══ TAB CONTENT ═══ */}
-            <div className="pt-8 min-h-[400px]">
+            <div className="pt-5 sm:pt-8 min-h-[400px]">
 
               {activeTab === 'overview' && (
                 <>
@@ -494,7 +494,7 @@ export function PollDetailClient({
             </div>
 
             {/* Mobile-only vote card */}
-            <div id="mobile-vote" className="lg:hidden pt-8 pb-4 border-t border-border mt-8">
+            <div id="mobile-vote" className="lg:hidden pt-6 pb-20 border-t border-border mt-6">
               <PollVoteCard {...voteCardProps} />
             </div>
           </main>
