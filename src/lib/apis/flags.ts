@@ -7,8 +7,6 @@ export const flags = {
   get ipgeolocation() { return !!process.env.IPGEOLOCATION_KEY },
   get newsdata() { return !!process.env.NEWSDATA_KEY },
   get worldnews() { return !!process.env.WORLDNEWS_KEY },
-  get assemblyai() { return !!process.env.ASSEMBLYAI_KEY },
-  get sociavault() { return !!process.env.SOCIAVAULT_KEY },
   get newsapi() { return !!process.env.NEWSAPI_KEY },
   get openai() { return !!process.env.OPENAI_API_KEY },
   get apidirect() { return !!process.env.API_DIRECT_KEY },
