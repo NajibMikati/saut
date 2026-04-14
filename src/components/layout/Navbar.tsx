@@ -164,12 +164,12 @@ export function Navbar({
 
         <div className="flex items-center gap-2 sm:gap-3 shrink-0">
           <SignedOut>
-            <SignInButton>
+            <SignInButton forceRedirectUrl="/">
               <button className="text-xs sm:text-sm text-text/70 hover:text-text transition-colors cursor-pointer whitespace-nowrap">
                 Log in
               </button>
             </SignInButton>
-            <SignUpButton>
+            <SignUpButton forceRedirectUrl="/">
               <button className="rounded-full bg-black px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-medium text-white transition-colors hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/90 cursor-pointer whitespace-nowrap">
                 Sign up
               </button>
