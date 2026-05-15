@@ -17,7 +17,7 @@ export function MinimalNav() {
         </div>
         <div className="flex items-center gap-3">
           <SignedOut>
-            <SignInButton forceRedirectUrl="/">
+            <SignInButton mode="modal" forceRedirectUrl="/">
               <button className="text-sm text-text-secondary hover:text-text transition-colors cursor-pointer bg-transparent border-none">
                 Log in
               </button>
