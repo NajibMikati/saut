@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect, createContext, useContext } from 'react'
-import { motion, AnimatePresence, useScroll, useTransform, useInView } from 'framer-motion'
+import { motion, useScroll, useTransform, useInView } from 'framer-motion'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -40,6 +40,9 @@ function useScreen() {
 }
 
 const MOCKUP_W = 1060
+// Fraction of the mockup width that is visible by default on mobile.
+// Lower = more peek (more cropped on the right). 0.6 = ~60% visible, ~40% peeks.
+const MOBILE_PEEK_VISIBLE = 0.6
 
 function ScaledMockup({ children }: { children: React.ReactNode }) {
   const { mobile } = useScreen()
@@ -68,14 +71,44 @@ function ScaledMockup({ children }: { children: React.ReactNode }) {
 
   if (!mobile) return <>{children}</>
 
-  const scale = Math.min(cw / MOCKUP_W, 1)
+  // Render the mockup ~1.7x larger than "fit-to-screen" so only ~60% of
+  // its width is visible at rest. The rest peeks out and is reachable
+  // via horizontal swipe — frame height stays locked to the visible scale.
+  const scale = cw > 0 ? cw / (MOCKUP_W * MOBILE_PEEK_VISIBLE) : 1
+  const scaledW = MOCKUP_W * scale
+  const scaledH = ih * scale
 
   return (
     <MockupDesktopCtx.Provider value={true}>
-      <div ref={containerRef} className="w-full" style={{ height: ih * scale }}>
-        <div ref={innerRef} style={{ width: MOCKUP_W, transform: `scale(${scale})`, transformOrigin: 'top left' }}>
-          {children}
+      <div ref={containerRef} className="w-full relative">
+        {/* horizontal scroll viewport — its width is the mobile container,
+            its height is the scaled mockup height (frame is locked) */}
+        <div
+          className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden rounded-[12px]"
+          style={{ height: scaledH, WebkitOverflowScrolling: 'touch' }}
+        >
+          {/* phantom sized to scaledW so the scroller has somewhere to scroll */}
+          <div style={{ width: scaledW, height: scaledH, position: 'relative' }}>
+            <div
+              ref={innerRef}
+              style={{
+                width: MOCKUP_W,
+                transform: `scale(${scale})`,
+                transformOrigin: 'top left',
+                position: 'absolute',
+                top: 0,
+                left: 0,
+              }}
+            >
+              {children}
+            </div>
+          </div>
         </div>
+        {/* peek fade hint on the right edge */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute top-0 bottom-0 right-0 w-10 bg-gradient-to-l from-white dark:from-[#09090B] to-transparent rounded-r-[12px]"
+        />
       </div>
     </MockupDesktopCtx.Provider>
   )
@@ -126,336 +159,252 @@ function Nav() {
   )
 }
 
-/* ─── Illustrations — Linear-grade SVG animations ─── */
+/* ─── Illustrations — static, abstract, premium ─── */
 
-/* SIGNAL — live sentiment gauge tracking public opinion across platforms */
+/* SIGNAL — sentiment "field" — a static spectrum of opinion positions */
 function SignalIllustration() {
-  const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-40px' })
-  const [pct, setPct] = useState(47)
-  const [delta, setDelta] = useState(2.1)
-  const [activePlat, setActivePlat] = useState(0)
-  const platforms = [
-    { l: 'X / Twitter', n: 1248 },
-    { l: 'Reddit', n: 612 },
-    { l: 'News', n: 421 },
-    { l: 'Forums', n: 187 },
+  // Each dot is a sampled topic positioned along the supportive↔critical axis.
+  // Y-jitter and radius give density/diversity. Truly static.
+  const dots = [
+    { x: 12,  y: 38, r: 2.0, o: 0.18 },
+    { x: 22,  y: 70, r: 2.6, o: 0.32 },
+    { x: 28,  y: 30, r: 1.8, o: 0.22 },
+    { x: 34,  y: 55, r: 4.2, o: 0.55, accent: 'red' as const },
+    { x: 40,  y: 78, r: 2.2, o: 0.30 },
+    { x: 44,  y: 42, r: 3.0, o: 0.40 },
+    { x: 50,  y: 60, r: 2.4, o: 0.25 },
+    { x: 56,  y: 32, r: 5.6, o: 0.85, accent: 'core' as const },
+    { x: 60,  y: 75, r: 2.0, o: 0.22 },
+    { x: 66,  y: 50, r: 3.4, o: 0.48 },
+    { x: 72,  y: 28, r: 2.6, o: 0.30 },
+    { x: 78,  y: 65, r: 2.2, o: 0.26 },
+    { x: 82,  y: 40, r: 4.0, o: 0.55, accent: 'green' as const },
+    { x: 88,  y: 72, r: 2.0, o: 0.20 },
+    { x: 92,  y: 48, r: 1.6, o: 0.16 },
   ]
-
-  useEffect(() => {
-    if (!inView) return
-    let i = 0
-    const seq = [
-      { p: 47, d: 2.1 }, { p: 48, d: 2.4 }, { p: 50, d: 3.1 },
-      { p: 52, d: 3.8 }, { p: 51, d: 3.2 }, { p: 49, d: 1.9 },
-      { p: 46, d: -0.4 }, { p: 44, d: -1.6 }, { p: 45, d: -0.9 },
-    ]
-    const id = setInterval(() => {
-      i = (i + 1) % seq.length
-      setPct(seq[i]!.p)
-      setDelta(seq[i]!.d)
-    }, 1100)
-    return () => clearInterval(id)
-  }, [inView])
-
-  useEffect(() => {
-    if (!inView) return
-    const id = setInterval(() => setActivePlat(p => (p + 1) % platforms.length), 850)
-    return () => clearInterval(id)
-  }, [inView, platforms.length])
-
-  const up = delta >= 0
   return (
-    <div ref={ref} className="w-full h-full p-4 flex flex-col justify-center gap-3">
-      <div className="rounded-xl border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 backdrop-blur-sm overflow-hidden">
-        <div className="flex items-center justify-between px-4 pt-3 pb-2">
-          <div className="flex items-center gap-2">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
-            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gray-400">Public Sentiment</span>
-          </div>
-          <span className={`text-[10px] font-mono tabular-nums ${up ? 'text-emerald-600' : 'text-red-500'}`}>
-            {up ? '▲' : '▼'} {Math.abs(delta).toFixed(1)}
-          </span>
-        </div>
-        <div className="px-4 pb-3 flex items-baseline gap-2">
-          <motion.span
-            key={pct}
-            initial={{ opacity: 0, y: 6 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.4 }}
-            className="text-[38px] font-semibold tabular-nums text-gray-900 dark:text-white tracking-tight"
-            style={{ fontFamily: FONT, lineHeight: 1 }}
-          >
-            {pct}
-          </motion.span>
-          <span className="text-[14px] text-gray-400">%</span>
-          <span className="text-[10px] text-gray-400 ml-auto">support</span>
-        </div>
-        <div className="px-4 pb-3">
-          <div className="h-1.5 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
-            <motion.div
-              initial={{ width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500/70 to-emerald-500"
-            />
-          </div>
-        </div>
-      </div>
+    <div className="w-full h-full p-4 flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full overflow-visible" fill="none">
+        <defs>
+          <linearGradient id="sig-spec" x1="0" x2="1" y1="0" y2="0">
+            <stop offset="0%" stopColor="#EF4444" stopOpacity="0.5" />
+            <stop offset="50%" stopColor="currentColor" stopOpacity="0.18" />
+            <stop offset="100%" stopColor="#10B981" stopOpacity="0.5" />
+          </linearGradient>
+          <radialGradient id="sig-haze" cx="0.5" cy="0.55" r="0.55">
+            <stop offset="0%" stopColor="currentColor" stopOpacity="0.06" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+          </radialGradient>
+        </defs>
 
-      <div className="grid grid-cols-2 gap-1.5">
-        {platforms.map((p, i) => (
-          <div
-            key={p.l}
-            className={`flex items-center justify-between px-2.5 py-1.5 rounded-md border text-[10px] transition-all duration-300 ${
-              activePlat === i
-                ? 'border-emerald-500/40 bg-emerald-500/[0.06] text-gray-900 dark:text-white'
-                : 'border-gray-200/60 dark:border-white/[0.06] text-gray-500 dark:text-gray-400'
-            }`}
-          >
-            <span className="font-medium truncate">{p.l}</span>
-            <span className="font-mono tabular-nums text-[10px]">{p.n.toLocaleString()}</span>
-          </div>
+        {/* haze backdrop */}
+        <rect x="0" y="0" width="100" height="100" fill="url(#sig-haze)" />
+
+        {/* horizontal grid lines */}
+        {[20, 50, 80].map(y => (
+          <line key={y} x1="2" x2="98" y1={y} y2={y} stroke="currentColor" strokeOpacity="0.06" strokeDasharray="0.5 1.2" strokeWidth="0.18" />
         ))}
-      </div>
+
+        {/* center spectrum line */}
+        <line x1="2" x2="98" y1="50" y2="50" stroke="url(#sig-spec)" strokeWidth="0.6" strokeLinecap="round" />
+
+        {/* axis ticks at extremes */}
+        <line x1="6"  x2="6"  y1="46" y2="54" stroke="currentColor" strokeOpacity="0.3" strokeWidth="0.4" />
+        <line x1="94" x2="94" y1="46" y2="54" stroke="currentColor" strokeOpacity="0.3" strokeWidth="0.4" />
+
+        {/* sentiment dots */}
+        {dots.map((d, i) => {
+          if (d.accent === 'red') {
+            return (
+              <g key={i}>
+                <circle cx={d.x} cy={d.y} r={d.r + 2} fill="#EF4444" fillOpacity="0.10" />
+                <circle cx={d.x} cy={d.y} r={d.r} fill="#EF4444" fillOpacity="0.85" />
+              </g>
+            )
+          }
+          if (d.accent === 'green') {
+            return (
+              <g key={i}>
+                <circle cx={d.x} cy={d.y} r={d.r + 2} fill="#10B981" fillOpacity="0.10" />
+                <circle cx={d.x} cy={d.y} r={d.r} fill="#10B981" fillOpacity="0.85" />
+              </g>
+            )
+          }
+          if (d.accent === 'core') {
+            return (
+              <g key={i}>
+                <circle cx={d.x} cy={d.y} r={d.r + 3} fill="currentColor" fillOpacity="0.06" />
+                <circle cx={d.x} cy={d.y} r={d.r} fill="currentColor" fillOpacity="0.95" />
+                <circle cx={d.x} cy={d.y} r={d.r - 2} fill="white" fillOpacity="0.18" />
+              </g>
+            )
+          }
+          return <circle key={i} cx={d.x} cy={d.y} r={d.r} fill="currentColor" fillOpacity={d.o} />
+        })}
+
+        {/* axis labels — static text */}
+        <text x="6"  y="92" fontSize="3.2" fill="currentColor" fillOpacity="0.4" fontFamily="monospace" letterSpacing="0.2">CRITICAL</text>
+        <text x="78" y="92" fontSize="3.2" fill="currentColor" fillOpacity="0.4" fontFamily="monospace" letterSpacing="0.2">SUPPORTIVE</text>
+      </svg>
     </div>
   )
 }
 
-/* AGENTS — real voices flowing into AI, producing a report line by line */
+/* AGENTS — a static "agent web": central hub with crawler tendrils to many sources */
 function AgentsIllustration() {
-  const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-40px' })
-  const voices = [
-    { handle: '@future_proof', text: 'Half my tasks are already automated…', stance: 'critical' },
-    { handle: 'u/techoptimist', text: 'Every gen panics. Tellers still have jobs.', stance: 'supportive' },
-    { handle: '@dev_sarah', text: 'I use AI daily and I\'m more productive.', stance: 'supportive' },
+  // Source nodes scattered around the perimeter, central agent core, curved
+  // tendrils. All static.
+  const cx = 50, cy = 50
+  const sources = [
+    { x: 12, y: 18, kind: 'square' },
+    { x: 28, y: 10, kind: 'dot' },
+    { x: 44, y: 14, kind: 'hex' },
+    { x: 64, y: 8,  kind: 'dot' },
+    { x: 82, y: 16, kind: 'square' },
+    { x: 92, y: 32, kind: 'dot' },
+    { x: 88, y: 54, kind: 'hex' },
+    { x: 92, y: 74, kind: 'square' },
+    { x: 76, y: 88, kind: 'dot' },
+    { x: 56, y: 92, kind: 'hex' },
+    { x: 36, y: 90, kind: 'dot' },
+    { x: 18, y: 86, kind: 'square' },
+    { x: 8,  y: 70, kind: 'dot' },
+    { x: 6,  y: 50, kind: 'hex' },
+    { x: 10, y: 36, kind: 'dot' },
   ]
-  const reportLines = [
-    'Sentiment skews critical (38%)',
-    'Concern: white-collar displacement',
-    'Counter-narrative: productivity gains',
-    'Recommendation: monitor velocity',
-  ]
-
-  const [step, setStep] = useState(0)
-  useEffect(() => {
-    if (!inView) return
-    const id = setInterval(() => setStep(s => (s + 1) % 9), 700)
-    return () => clearInterval(id)
-  }, [inView])
-
-  const visibleVoices = Math.min(step, 3)
-  const reportIdx = Math.max(0, step - 4)
-
-  const stanceColor = (s: string) => s === 'critical' ? '#EF4444' : s === 'supportive' ? '#10B981' : '#6B7280'
+  // Build smooth Bezier from hub to each source (avoid straight rays)
+  const tendrilTo = (x: number, y: number) => {
+    const dx = x - cx, dy = y - cy
+    const len = Math.hypot(dx, dy)
+    const nx = -dy / len, ny = dx / len
+    const mx = cx + dx * 0.55 + nx * 8
+    const my = cy + dy * 0.55 + ny * 8
+    return `M${cx} ${cy} Q ${mx} ${my} ${x} ${y}`
+  }
 
   return (
-    <div ref={ref} className="w-full h-full p-3 grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
-      {/* Voices column */}
-      <div className="flex flex-col gap-1.5 min-w-0">
-        {voices.map((v, i) => (
-          <motion.div
-            key={i}
-            initial={{ opacity: 0, x: -8 }}
-            animate={i < visibleVoices ? { opacity: 1, x: 0 } : { opacity: 0, x: -8 }}
-            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-md border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 px-2 py-1.5 backdrop-blur-sm"
-          >
-            <div className="flex items-center gap-1.5 mb-0.5">
-              <span className="w-1 h-1 rounded-full" style={{ background: stanceColor(v.stance) }} />
-              <span className="text-[9px] font-mono text-gray-500 dark:text-gray-400 truncate">{v.handle}</span>
-            </div>
-            <p className="text-[10px] text-gray-700 dark:text-gray-300 leading-tight line-clamp-2">{v.text}</p>
-          </motion.div>
-        ))}
-      </div>
+    <div className="w-full h-full p-4 flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
+      <svg viewBox="0 0 100 100" className="w-full h-full overflow-visible" fill="none">
+        <defs>
+          <radialGradient id="ag-halo" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0%"  stopColor="currentColor" stopOpacity="0.18" />
+            <stop offset="55%" stopColor="currentColor" stopOpacity="0.04" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+          </radialGradient>
+          <linearGradient id="ag-tendril" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"  stopColor="currentColor" stopOpacity="0.55" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0.05" />
+          </linearGradient>
+        </defs>
 
-      {/* AI brain in middle */}
-      <div className="relative w-12 h-12 flex items-center justify-center">
-        <svg viewBox="0 0 60 60" className="absolute inset-0 w-full h-full text-emerald-600 dark:text-emerald-400">
-          <style>{`
-            .ag-ring{transform-origin:30px 30px}
-            .ag-ring.on{animation:agSpin 8s linear infinite}
-            @keyframes agSpin{to{transform:rotate(360deg)}}
-            .ag-glow.on{animation:agGlow 2.5s ease-in-out infinite}
-            @keyframes agGlow{0%,100%{opacity:.4}50%{opacity:.85}}
-            @media(prefers-reduced-motion:reduce){.ag-ring,.ag-glow{animation:none!important}}
-          `}</style>
-          <circle cx="30" cy="30" r="26" fill="currentColor" fillOpacity="0.06" className={`ag-glow${inView ? ' on' : ''}`} />
-          <g className={`ag-ring${inView ? ' on' : ''}`}>
-            <circle cx="30" cy="30" r="22" fill="none" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.2" strokeDasharray="3 4" />
-          </g>
-          <circle cx="30" cy="30" r="14" fill="currentColor" fillOpacity="0.12" />
-        </svg>
-        <span className="relative text-[9px] font-bold tracking-wider text-emerald-700 dark:text-emerald-300" style={{ fontFamily: MONO }}>AI</span>
-      </div>
-
-      {/* Report column */}
-      <div className="rounded-md border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 backdrop-blur-sm overflow-hidden min-w-0">
-        <div className="flex items-center justify-between px-2 py-1 border-b border-gray-200/70 dark:border-white/[0.06]">
-          <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-gray-400">Brief</span>
-          <span className="text-[9px] font-mono text-emerald-600 dark:text-emerald-400">●</span>
-        </div>
-        <div className="p-2 flex flex-col gap-1 min-h-[88px]">
-          {reportLines.map((line, i) => (
-            <motion.div
-              key={i}
-              initial={{ opacity: 0, y: 4 }}
-              animate={i < reportIdx ? { opacity: 1, y: 0 } : { opacity: 0, y: 4 }}
-              transition={{ duration: 0.3, delay: i * 0.08 }}
-              className="flex items-start gap-1.5"
-            >
-              <span className="w-0.5 h-0.5 rounded-full bg-gray-400 mt-1.5 shrink-0" />
-              <span className="text-[10px] text-gray-700 dark:text-gray-300 leading-tight">{line}</span>
-            </motion.div>
+        {/* faint hex grid backdrop suggesting "agent topology" */}
+        <g stroke="currentColor" strokeOpacity="0.05" strokeWidth="0.18">
+          {Array.from({ length: 6 }).map((_, i) => (
+            <circle key={`r${i}`} cx={cx} cy={cy} r={8 + i * 7} />
           ))}
-          {reportIdx < 4 && reportIdx > 0 && (
-            <span className="inline-block w-1.5 h-2.5 bg-emerald-500 animate-pulse ml-2 mt-0.5" />
-          )}
-        </div>
-      </div>
+        </g>
+
+        {/* halo */}
+        <circle cx={cx} cy={cy} r="36" fill="url(#ag-halo)" />
+
+        {/* tendrils */}
+        {sources.map((s, i) => (
+          <path key={`t${i}`} d={tendrilTo(s.x, s.y)} stroke="url(#ag-tendril)" strokeWidth="0.4" strokeLinecap="round" />
+        ))}
+
+        {/* source nodes — varied shapes hint at multi-platform sources */}
+        {sources.map((s, i) => {
+          if (s.kind === 'square') {
+            return <rect key={`n${i}`} x={s.x - 1.4} y={s.y - 1.4} width="2.8" height="2.8" rx="0.6" fill="currentColor" fillOpacity="0.5" />
+          }
+          if (s.kind === 'hex') {
+            const r = 1.7
+            const pts = Array.from({ length: 6 }).map((_, k) => {
+              const a = (Math.PI / 3) * k - Math.PI / 6
+              return `${(s.x + Math.cos(a) * r).toFixed(2)},${(s.y + Math.sin(a) * r).toFixed(2)}`
+            }).join(' ')
+            return <polygon key={`n${i}`} points={pts} fill="currentColor" fillOpacity="0.5" />
+          }
+          return <circle key={`n${i}`} cx={s.x} cy={s.y} r="1.6" fill="currentColor" fillOpacity="0.5" />
+        })}
+
+        {/* central agent core */}
+        <circle cx={cx} cy={cy} r="9" stroke="currentColor" strokeOpacity="0.18" strokeWidth="0.3" />
+        <circle cx={cx} cy={cy} r="5.4" fill="currentColor" fillOpacity="0.95" />
+        <circle cx={cx} cy={cy} r="2.4" fill="white" fillOpacity="0.22" />
+      </svg>
     </div>
   )
 }
 
-/* VELOCITY — sentiment line spikes → ALERT fires → headline catches up later */
+/* VELOCITY — static motion trails: a frozen comet streak suggesting speed */
 function VelocityIllustration() {
-  const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-40px' })
-  const [phase, setPhase] = useState(0)
-
-  useEffect(() => {
-    if (!inView) return
-    const phases = [800, 700, 1400, 1500, 2200]
-    let idx = 0
-    let t: ReturnType<typeof setTimeout>
-    const tick = () => {
-      idx = (idx + 1) % 5
-      setPhase(idx)
-      t = setTimeout(tick, phases[idx]!)
-    }
-    t = setTimeout(tick, phases[0])
-    return () => clearTimeout(t)
-  }, [inView])
-
-  // chart path: flat with spike around x=170
-  const flatPath = 'M 8 36 L 40 35 L 70 37 L 100 36 L 130 35 L 160 36 L 200 36 L 230 36 L 260 35 L 290 36'
-  const spikePath = 'M 8 36 L 40 35 L 70 37 L 100 36 L 130 35 L 160 36 L 175 18 L 195 14 L 220 16 L 250 18 L 290 19'
-  const showSpike = phase >= 1
-  const showAlert = phase >= 2
-  const showHeadline = phase >= 4
-
-  const t0 = '14:02:11'
-  const tAlert = '14:02:17'
-  const tHeadline = '17:48:00'
-
+  // Stack of horizontal trails fading toward the front + a single bright lead.
+  // Subtle "speed lines" perpendicular suggest captured motion. All static.
+  const trails = [
+    { y: 22, w: 32, op: 0.10 },
+    { y: 32, w: 50, op: 0.16 },
+    { y: 42, w: 66, op: 0.22 },
+    { y: 50, w: 84, op: 0.95, lead: true }, // primary trail
+    { y: 58, w: 66, op: 0.22 },
+    { y: 68, w: 50, op: 0.16 },
+    { y: 78, w: 32, op: 0.10 },
+  ]
   return (
-    <div ref={ref} className="w-full h-full p-4 flex flex-col gap-2.5 justify-center">
-      {/* Chart card */}
-      <div className="rounded-xl border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 backdrop-blur-sm overflow-hidden">
-        <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
-          <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-gray-400">Sentiment · live</span>
-          <span className="text-[9px] font-mono text-gray-400 tabular-nums">{t0}</span>
-        </div>
-        <div className="relative px-3 pb-2">
-          <svg viewBox="0 0 300 60" className="w-full h-[60px] overflow-visible">
-            <defs>
-              <linearGradient id="vel-line-grad" x1="0" x2="1" y1="0" y2="0">
-                <stop offset="0%" stopColor="#10B981" stopOpacity="0.3" />
-                <stop offset="100%" stopColor="#EF4444" stopOpacity="1" />
-              </linearGradient>
-              <linearGradient id="vel-fill-grad" x1="0" x2="0" y1="0" y2="1">
-                <stop offset="0%" stopColor="#EF4444" stopOpacity="0.18" />
-                <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
-              </linearGradient>
-            </defs>
-            {/* gridlines */}
-            {[15, 30, 45].map(y => (
-              <line key={y} x1="0" x2="300" y1={y} y2={y} stroke="currentColor" strokeOpacity="0.06" strokeDasharray="1 3" className="text-gray-400" />
-            ))}
-            {/* fill under spike */}
-            {showSpike && (
-              <motion.path
-                key="fill"
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ duration: 0.6 }}
-                d={`${spikePath} L 290 60 L 8 60 Z`}
-                fill="url(#vel-fill-grad)"
-              />
-            )}
-            {/* the line itself: morphs from flat → spike */}
-            <motion.path
-              animate={{ d: showSpike ? spikePath : flatPath }}
-              transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
-              fill="none"
-              stroke={showSpike ? 'url(#vel-line-grad)' : '#94A3B8'}
-              strokeWidth="1.8"
+    <div className="w-full h-full p-4 flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
+      <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full overflow-visible" fill="none">
+        <defs>
+          <linearGradient id="vel-trail" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"  stopColor="currentColor" stopOpacity="0" />
+            <stop offset="80%" stopColor="currentColor" stopOpacity="1" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="1" />
+          </linearGradient>
+          <linearGradient id="vel-lead" x1="0" y1="0" x2="1" y2="0">
+            <stop offset="0%"  stopColor="currentColor" stopOpacity="0" />
+            <stop offset="60%" stopColor="currentColor" stopOpacity="0.6" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="1" />
+          </linearGradient>
+          <radialGradient id="vel-head" cx="0.5" cy="0.5" r="0.5">
+            <stop offset="0%"  stopColor="currentColor" stopOpacity="1" />
+            <stop offset="60%" stopColor="currentColor" stopOpacity="0.35" />
+            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
+          </radialGradient>
+        </defs>
+
+        {/* perpendicular "speed gauge" ticks behind everything */}
+        <g stroke="currentColor" strokeOpacity="0.05" strokeWidth="0.18">
+          {[18, 28, 38, 48, 58, 68, 78].map(x => (
+            <line key={x} x1={x} y1="14" x2={x} y2="86" />
+          ))}
+        </g>
+
+        {/* trails */}
+        {trails.map((t, i) => {
+          const x2 = 12 + t.w
+          return (
+            <line
+              key={i}
+              x1="12"
+              y1={t.y}
+              x2={x2}
+              y2={t.y}
+              stroke={t.lead ? 'url(#vel-lead)' : 'url(#vel-trail)'}
+              strokeOpacity={t.op}
+              strokeWidth={t.lead ? 1.4 : 0.7}
               strokeLinecap="round"
-              strokeLinejoin="round"
-              initial={false}
             />
-            {/* spike marker dot */}
-            {showSpike && (
-              <motion.g initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3, delay: 0.25 }}>
-                <circle cx="195" cy="14" r="6" fill="#EF4444" fillOpacity="0.18">
-                  <animate attributeName="r" values="6;10;6" dur="1.4s" repeatCount="indefinite" />
-                  <animate attributeName="fill-opacity" values="0.25;0;0.25" dur="1.4s" repeatCount="indefinite" />
-                </circle>
-                <circle cx="195" cy="14" r="3" fill="#EF4444" stroke="white" strokeWidth="1.2" />
-              </motion.g>
-            )}
-          </svg>
+          )
+        })}
 
-          {/* alert callout near the spike */}
-          <AnimatePresence>
-            {showAlert && (
-              <motion.div
-                initial={{ opacity: 0, y: 4, scale: 0.9 }}
-                animate={{ opacity: 1, y: 0, scale: 1 }}
-                exit={{ opacity: 0, scale: 0.9 }}
-                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-                className="absolute top-1 right-3 flex items-center gap-1.5 px-2 py-1 rounded-md bg-red-500 text-white shadow-lg shadow-red-500/30"
-              >
-                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
-                <span className="text-[9px] font-bold uppercase tracking-wider">Velocity Alert</span>
-              </motion.div>
-            )}
-          </AnimatePresence>
-        </div>
-      </div>
+        {/* comet head — soft halo + bright nucleus */}
+        <circle cx="96" cy="50" r="9" fill="url(#vel-head)" />
+        <circle cx="96" cy="50" r="2.4" fill="currentColor" fillOpacity="1" />
+        <circle cx="96" cy="50" r="1" fill="white" fillOpacity="0.4" />
 
-      {/* Comparison row */}
-      <div className="flex items-center gap-2 text-[9px]">
-        <div className="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-md bg-emerald-500/[0.08] border border-emerald-500/20">
-          <span className="font-semibold text-emerald-700 dark:text-emerald-400 tracking-wider uppercase">Saut</span>
-          <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">{tAlert}</span>
-        </div>
-        <span className="font-mono text-gray-400 text-[8px]">vs</span>
-        <div className="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-md bg-gray-100 dark:bg-zinc-800/60 border border-gray-200/60 dark:border-white/[0.06]">
-          <span className="font-semibold text-gray-500 tracking-wider uppercase">Reuters</span>
-          <span className="font-mono tabular-nums text-gray-500">{showHeadline ? tHeadline : '— : — : —'}</span>
-        </div>
-      </div>
-
-      {/* Headline drops in last */}
-      <AnimatePresence>
-        {showHeadline && (
-          <motion.div
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 8 }}
-            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-md border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 px-2.5 py-1.5 backdrop-blur-sm"
-          >
-            <div className="flex items-center gap-1.5">
-              <span className="text-[8px] font-bold tracking-wider text-gray-400 uppercase">Breaking</span>
-              <span className="text-[10px] text-gray-700 dark:text-gray-300 truncate">Major story breaks across global media</span>
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        {/* tail wisps — small static streaks above and below the lead */}
+        <line x1="20" y1="46" x2="56" y2="46" stroke="currentColor" strokeOpacity="0.25" strokeWidth="0.35" strokeLinecap="round" />
+        <line x1="28" y1="54" x2="64" y2="54" stroke="currentColor" strokeOpacity="0.25" strokeWidth="0.35" strokeLinecap="round" />
+      </svg>
     </div>
   )
 }
@@ -1099,7 +1048,8 @@ function InsightsSnippet() {
 function AlertsSnippet() {
   const [tab, setTab] = useState<'events' | 'rules'>('events')
   const [timeRange, setTimeRange] = useState('7d')
-  const [expanded, setExpanded] = useState(0)
+  // -1 = no zoom; otherwise the index of the focused alert
+  const [focused, setFocused] = useState<number>(-1)
   const active = [
     { type: 'velocity_spike', label: 'Velocity spike', monitor: 'Tech & Innovation', summary: '"AI job displacement" sentiment dropped 4.1pts in 6 hours', time: '2h ago', detail: 'Triggered by: "Will AI replace most entry-level jobs within 5 years?" \u2014 Sentiment shifted from 42 to 38 in 6 hours following a wave of tech layoff announcements across multiple platforms. 847 new voices detected.' },
     { type: 'polarization_shift', label: 'Polarization shift', monitor: 'Climate & Env', summary: '"Nuclear energy" voices split 50/50 between Supportive and Critical', time: '8h ago', detail: 'Voices on nuclear energy have reached near-perfect polarization with 48% Supportive and 52% Critical. Driven by conflicting policy announcements and a viral community Q&amp;A thread.' },
@@ -1115,83 +1065,165 @@ function AlertsSnippet() {
   ]
   const ALERT_DOT: Record<string, string> = { velocity_spike: 'bg-red-500', polarization_shift: 'bg-amber-500', sentiment_flip: 'bg-blue-500' }
 
+  const isZoomed = focused >= 0
+  // ~63px header + ~14px Active label + 56px per row + small gap
+  const HEADER_OFFSET = 88
+  const ROW_HEIGHT = 56
+  // When zoomed, scale 1.12 and translate so the focused row sits at the top
+  // of the visible viewport. Frame size never changes.
+  const zoomTransform = isZoomed
+    ? `scale(1.12) translateY(${-(HEADER_OFFSET + focused * ROW_HEIGHT) * (1 / 1.12)}px)`
+    : 'scale(1)'
+
   return (
     <MockupFrame>
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-6 py-3.5 bg-white/80 dark:bg-zinc-950/80 backdrop-blur-sm border-b border-gray-100 dark:border-zinc-800 min-w-0">
-        <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Alerts</h1>
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-900">
-            {(['events', 'rules'] as const).map(t => (
-              <button key={t} onClick={() => setTab(t)} className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors duration-150 capitalize ${tab === t ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}>{t}</button>
-            ))}
+      {/* Outer fixed-size frame: never changes size */}
+      <div className="relative overflow-hidden" style={{ height: 580 }}>
+        {/* Header bar — stays put, above the zoom layer */}
+        <div className="absolute top-0 left-0 right-0 z-20 flex items-center justify-between gap-4 px-6 py-3.5 bg-white/85 dark:bg-zinc-950/85 backdrop-blur-md border-b border-gray-100 dark:border-zinc-800">
+          <div className="flex items-center gap-3 min-w-0">
+            {isZoomed && (
+              <button
+                type="button"
+                onClick={(e) => { e.stopPropagation(); setFocused(-1) }}
+                className="flex items-center justify-center h-6 w-6 rounded-md hover:bg-gray-100 dark:hover:bg-zinc-800 text-gray-500 transition-colors"
+                aria-label="Zoom out"
+              >
+                <svg className="w-3.5 h-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2.2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" /></svg>
+              </button>
+            )}
+            <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Alerts</h1>
+            {isZoomed && (
+              <span className="text-[11px] font-mono uppercase tracking-wider text-gray-400 hidden sm:inline">Focus mode</span>
+            )}
           </div>
-          <TimePills value={timeRange} onChange={setTimeRange} />
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-900">
+              {(['events', 'rules'] as const).map(t => (
+                <button key={t} onClick={() => { setTab(t); setFocused(-1) }} className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors duration-150 capitalize ${tab === t ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}>{t}</button>
+              ))}
+            </div>
+            <TimePills value={timeRange} onChange={setTimeRange} />
+          </div>
         </div>
-      </div>
-      <div className="px-6 py-4 space-y-5">
-        {tab === 'events' ? (
-          <>
-            <div>
-              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Active ({active.length})</div>
-              <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                {active.map((evt, i) => {
-                  const isVelocity = evt.type === 'velocity_spike'
-                  const isPolar = evt.type === 'polarization_shift'
-                  const accentBorder = isVelocity ? 'border-l-[3px] border-l-red-400' : isPolar ? 'border-l-[3px] border-l-amber-400' : 'border-l-[3px] border-l-blue-400'
-                  const isExpanded = expanded === i
-                  return (
-                    <div key={i} onClick={() => setExpanded(isExpanded ? -1 : i)} className={`${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 cursor-pointer ${accentBorder} ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'}`}>
-                      <div className="flex items-center gap-3 px-4 py-3 text-[13px]">
-                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+
+        {/* Zoomable content layer */}
+        <div
+          className="absolute top-0 left-0 right-0 will-change-transform"
+          style={{
+            transform: zoomTransform,
+            transformOrigin: 'left top',
+            transition: 'transform 520ms cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
+        >
+          <div className="px-6 pt-[60px] pb-4 space-y-5">
+            {tab === 'events' ? (
+              <>
+                <div>
+                  <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Active ({active.length})</div>
+                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                    {active.map((evt, i) => {
+                      const isVelocity = evt.type === 'velocity_spike'
+                      const isPolar = evt.type === 'polarization_shift'
+                      const accentBorder = isVelocity ? 'border-l-[3px] border-l-red-400' : isPolar ? 'border-l-[3px] border-l-amber-400' : 'border-l-[3px] border-l-blue-400'
+                      const isFocused = focused === i
+                      const otherIsFocused = isZoomed && !isFocused
+                      return (
+                        <div
+                          key={i}
+                          onClick={() => setFocused(isFocused ? -1 : i)}
+                          className={`${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} cursor-pointer ${accentBorder} ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20' : ''}`}
+                          style={{
+                            opacity: otherIsFocused ? 0.35 : 1,
+                            transition: 'opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+                          }}
+                        >
+                          <div className="flex items-center gap-3 px-4 py-3 text-[13px]">
+                            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                            <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
+                            <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} · {evt.summary}</span>
+                            <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                            <svg className={`w-3.5 h-3.5 text-gray-300 dark:text-gray-600 shrink-0 transition-transform duration-300 ${isFocused ? 'rotate-90' : ''}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" /></svg>
+                          </div>
+                          <div
+                            className="overflow-hidden"
+                            style={{
+                              maxHeight: isFocused ? 200 : 0,
+                              transition: 'max-height 480ms cubic-bezier(0.22, 1, 0.36, 1)',
+                            }}
+                          >
+                            {evt.detail && (
+                              <div className="px-4 pb-3.5 pl-[34px]">
+                                <div className="rounded-[10px] border border-gray-200/60 dark:border-zinc-700 bg-white/60 dark:bg-zinc-900/60 p-3.5">
+                                  <p className="text-[12.5px] text-gray-600 dark:text-gray-300 leading-[1.65]">{evt.detail}</p>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )
+                    })}
+                  </div>
+                </div>
+                <div
+                  style={{
+                    opacity: isZoomed ? 0.2 : 1,
+                    transition: 'opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+                  }}
+                >
+                  <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Resolved ({resolved.length})</div>
+                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                    {resolved.map((evt, i) => (
+                      <div key={i} className="flex items-center gap-3 px-4 py-2.5 text-[13px] opacity-50 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150">
+                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
                         <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
                         <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} · {evt.summary}</span>
                         <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
-                        <svg className={`w-3.5 h-3.5 text-gray-300 dark:text-gray-600 shrink-0 transition-transform duration-200 ${isExpanded ? 'rotate-180' : ''}`} fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
                       </div>
-                      {isExpanded && evt.detail && (
-                        <div className="px-4 pb-3.5 pl-[34px]">
-                          <div className="rounded-[10px] border border-gray-200/60 dark:border-zinc-700 bg-white/60 dark:bg-zinc-900/60 p-3.5">
-                            <p className="text-[12.5px] text-gray-600 dark:text-gray-300 leading-[1.65]">{evt.detail}</p>
-                          </div>
-                        </div>
-                      )}
-                    </div>
-                  )
-                })}
-              </div>
-            </div>
-            <div>
-              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Resolved ({resolved.length})</div>
-              <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                {resolved.map((evt, i) => (
-                  <div key={i} className="flex items-center gap-3 px-4 py-2.5 text-[13px] opacity-50 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150">
-                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                    <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
-                    <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} · {evt.summary}</span>
-                    <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </>
-        ) : (
-          <div>
-            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Alert Rules ({rules.length})</div>
-            <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-              {rules.map((rule, i) => (
-                <div key={i} className={`flex items-center gap-3 px-4 py-3.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150`}>
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-gray-900 dark:text-gray-100">{rule.name}</div>
-                    <div className="text-[11px] text-gray-400 mt-0.5">{rule.monitors} · {rule.channel}</div>
-                  </div>
-                  <div className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${rule.active ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-zinc-700'}`}>
-                    <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${rule.active ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+                    ))}
                   </div>
                 </div>
-              ))}
-            </div>
+              </>
+            ) : (
+              <div>
+                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Alert Rules ({rules.length})</div>
+                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                  {rules.map((rule, i) => (
+                    <div key={i} className={`flex items-center gap-3 px-4 py-3.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150`}>
+                      <div className="flex-1 min-w-0">
+                        <div className="font-medium text-gray-900 dark:text-gray-100">{rule.name}</div>
+                        <div className="text-[11px] text-gray-400 mt-0.5">{rule.monitors} · {rule.channel}</div>
+                      </div>
+                      <div className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${rule.active ? 'bg-emerald-500' : 'bg-gray-200 dark:bg-zinc-700'}`}>
+                        <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${rule.active ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
-        )}
+        </div>
+
+        {/* Subtle vignette when zoomed — focuses attention on the focused row */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10"
+          style={{
+            opacity: isZoomed ? 1 : 0,
+            transition: 'opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+            background: 'linear-gradient(to bottom, rgba(255,255,255,0) 0%, rgba(255,255,255,0) 30%, rgba(255,255,255,0.85) 100%)',
+          }}
+        />
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-0 z-10 dark:block hidden"
+          style={{
+            opacity: isZoomed ? 1 : 0,
+            transition: 'opacity 380ms cubic-bezier(0.22, 1, 0.36, 1)',
+            background: 'linear-gradient(to bottom, rgba(9,9,11,0) 0%, rgba(9,9,11,0) 30%, rgba(9,9,11,0.85) 100%)',
+          }}
+        />
       </div>
     </MockupFrame>
   )
