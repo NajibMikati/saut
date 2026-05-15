@@ -40,8 +40,9 @@ function useScreen() {
 }
 
 const MOCKUP_W = 1060
-// Fraction of the mockup width that is visible by default on mobile.
-// Lower = more peek (more cropped on the right). 0.6 = ~60% visible, ~40% peeks.
+// On mobile we render the mockup at this fraction of its design width
+// relative to the viewport. Smaller value = more aggressive peek (right
+// side is cropped/faded sooner). 0.6 ≈ Linear-style preview.
 const MOBILE_PEEK_VISIBLE = 0.6
 
 function ScaledMockup({ children }: { children: React.ReactNode }) {
@@ -71,44 +72,44 @@ function ScaledMockup({ children }: { children: React.ReactNode }) {
 
   if (!mobile) return <>{children}</>
 
-  // Render the mockup ~1.7x larger than "fit-to-screen" so only ~60% of
-  // its width is visible at rest. The rest peeks out and is reachable
-  // via horizontal swipe — frame height stays locked to the visible scale.
+  // The mockup is rendered larger than the viewport so the right edge
+  // visibly trails off. We do NOT allow horizontal scrolling — the viewport
+  // is `overflow:hidden` and the right side fades out via a CSS mask.
+  // Height is locked to whatever the visible portion would be at this scale.
   const scale = cw > 0 ? cw / (MOCKUP_W * MOBILE_PEEK_VISIBLE) : 1
-  const scaledW = MOCKUP_W * scale
   const scaledH = ih * scale
+
+  // Linear-style fade: opaque for ~55% of the width, then a smooth ramp to
+  // fully transparent. The mask is applied to the wrapper (not the inner
+  // mockup) so the underlying transform scaling stays perfectly crisp.
+  const fadeMask = 'linear-gradient(to right, #000 0%, #000 55%, rgba(0,0,0,0.6) 78%, rgba(0,0,0,0) 100%)'
 
   return (
     <MockupDesktopCtx.Provider value={true}>
       <div ref={containerRef} className="w-full relative">
-        {/* horizontal scroll viewport — its width is the mobile container,
-            its height is the scaled mockup height (frame is locked) */}
         <div
-          className="overflow-x-auto overflow-y-hidden [scrollbar-width:none] [-ms-overflow-style:none] [&::-webkit-scrollbar]:hidden rounded-[12px]"
-          style={{ height: scaledH, WebkitOverflowScrolling: 'touch' }}
+          style={{
+            height: scaledH,
+            overflow: 'hidden',
+            WebkitMaskImage: fadeMask,
+            maskImage: fadeMask,
+            WebkitMaskRepeat: 'no-repeat',
+            maskRepeat: 'no-repeat',
+            WebkitMaskSize: '100% 100%',
+            maskSize: '100% 100%',
+          }}
         >
-          {/* phantom sized to scaledW so the scroller has somewhere to scroll */}
-          <div style={{ width: scaledW, height: scaledH, position: 'relative' }}>
-            <div
-              ref={innerRef}
-              style={{
-                width: MOCKUP_W,
-                transform: `scale(${scale})`,
-                transformOrigin: 'top left',
-                position: 'absolute',
-                top: 0,
-                left: 0,
-              }}
-            >
-              {children}
-            </div>
+          <div
+            ref={innerRef}
+            style={{
+              width: MOCKUP_W,
+              transform: `scale(${scale})`,
+              transformOrigin: 'top left',
+            }}
+          >
+            {children}
           </div>
         </div>
-        {/* peek fade hint on the right edge */}
-        <div
-          aria-hidden
-          className="pointer-events-none absolute top-0 bottom-0 right-0 w-10 bg-gradient-to-l from-white dark:from-[#09090B] to-transparent rounded-r-[12px]"
-        />
       </div>
     </MockupDesktopCtx.Provider>
   )
