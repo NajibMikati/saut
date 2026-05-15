@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect, createContext, useContext } from 'react'
-import { motion, useScroll, useTransform, useInView } from 'framer-motion'
+import { motion, AnimatePresence, useScroll, useTransform, useInView } from 'framer-motion'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -128,298 +128,334 @@ function Nav() {
 
 /* ─── Illustrations — Linear-grade SVG animations ─── */
 
-/* SIGNAL — multi-channel ingestion converging into a clean sentiment line */
+/* SIGNAL — live sentiment gauge tracking public opinion across platforms */
 function SignalIllustration() {
   const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
-  const cx = 230, cy = 140
-  const streams = [
-    { y0: 60,  c1x: 100, c1y: 60,  c2x: 170, c2y: 110 },
-    { y0: 110, c1x: 110, c1y: 110, c2x: 180, c2y: 130 },
-    { y0: 170, c1x: 110, c1y: 170, c2x: 180, c2y: 150 },
-    { y0: 220, c1x: 100, c1y: 220, c2x: 170, c2y: 170 },
+  const inView = useInView(ref, { once: true, margin: '-40px' })
+  const [pct, setPct] = useState(47)
+  const [delta, setDelta] = useState(2.1)
+  const [activePlat, setActivePlat] = useState(0)
+  const platforms = [
+    { l: 'X / Twitter', n: 1248 },
+    { l: 'Reddit', n: 612 },
+    { l: 'News', n: 421 },
+    { l: 'Forums', n: 187 },
   ]
-  const outPath = `M${cx} ${cy} C 248 ${cy}, 264 116, 280 124 S 304 156, 312 144`
 
+  useEffect(() => {
+    if (!inView) return
+    let i = 0
+    const seq = [
+      { p: 47, d: 2.1 }, { p: 48, d: 2.4 }, { p: 50, d: 3.1 },
+      { p: 52, d: 3.8 }, { p: 51, d: 3.2 }, { p: 49, d: 1.9 },
+      { p: 46, d: -0.4 }, { p: 44, d: -1.6 }, { p: 45, d: -0.9 },
+    ]
+    const id = setInterval(() => {
+      i = (i + 1) % seq.length
+      setPct(seq[i]!.p)
+      setDelta(seq[i]!.d)
+    }, 1100)
+    return () => clearInterval(id)
+  }, [inView])
+
+  useEffect(() => {
+    if (!inView) return
+    const id = setInterval(() => setActivePlat(p => (p + 1) % platforms.length), 850)
+    return () => clearInterval(id)
+  }, [inView, platforms.length])
+
+  const up = delta >= 0
   return (
-    <div ref={ref} className="w-full h-full flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
-      <svg viewBox="0 0 320 280" className="w-full h-full overflow-visible" fill="none">
-        <defs>
-          <linearGradient id="sig-stream" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
-            <stop offset="50%" stopColor="currentColor" stopOpacity="0.12" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0.35" />
-          </linearGradient>
-          <linearGradient id="sig-out" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.5" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-          </linearGradient>
-          <radialGradient id="sig-glow" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.32" />
-            <stop offset="60%" stopColor="currentColor" stopOpacity="0.06" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-          </radialGradient>
-          <filter id="sig-blur">
-            <feGaussianBlur stdDeviation="2" />
-          </filter>
-        </defs>
+    <div ref={ref} className="w-full h-full p-4 flex flex-col justify-center gap-3">
+      <div className="rounded-xl border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 backdrop-blur-sm overflow-hidden">
+        <div className="flex items-center justify-between px-4 pt-3 pb-2">
+          <div className="flex items-center gap-2">
+            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="text-[10px] font-semibold uppercase tracking-[0.08em] text-gray-400">Public Sentiment</span>
+          </div>
+          <span className={`text-[10px] font-mono tabular-nums ${up ? 'text-emerald-600' : 'text-red-500'}`}>
+            {up ? '▲' : '▼'} {Math.abs(delta).toFixed(1)}
+          </span>
+        </div>
+        <div className="px-4 pb-3 flex items-baseline gap-2">
+          <motion.span
+            key={pct}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="text-[38px] font-semibold tabular-nums text-gray-900 dark:text-white tracking-tight"
+            style={{ fontFamily: FONT, lineHeight: 1 }}
+          >
+            {pct}
+          </motion.span>
+          <span className="text-[14px] text-gray-400">%</span>
+          <span className="text-[10px] text-gray-400 ml-auto">support</span>
+        </div>
+        <div className="px-4 pb-3">
+          <div className="h-1.5 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
+            <motion.div
+              initial={{ width: 0 }}
+              animate={{ width: `${pct}%` }}
+              transition={{ duration: 0.9, ease: [0.22, 1, 0.36, 1] }}
+              className="h-full rounded-full bg-gradient-to-r from-emerald-500/70 to-emerald-500"
+            />
+          </div>
+        </div>
+      </div>
 
-        <style>{`
-          .sig-glow{transform-origin:${cx}px ${cy}px}
-          .sig-glow.on{animation:sigGlow 4.2s ease-in-out infinite}
-          @keyframes sigGlow{0%,100%{transform:scale(1);opacity:.7}50%{transform:scale(1.18);opacity:1}}
-          .sig-core.on{animation:sigCore 4.2s ease-in-out infinite}
-          @keyframes sigCore{0%,100%{r:5}50%{r:6.2}}
-          @media(prefers-reduced-motion:reduce){.sig-glow,.sig-core{animation:none!important}}
-        `}</style>
-
-        {/* labels — platform input markers */}
-        {streams.map((s, i) => (
-          <g key={`m${i}`}>
-            <circle cx={20} cy={s.y0} r="2.5" fill="currentColor" fillOpacity="0.18" />
-            <line x1={26} x2={36} y1={s.y0} y2={s.y0} stroke="currentColor" strokeOpacity="0.12" strokeWidth="1" />
-          </g>
+      <div className="grid grid-cols-2 gap-1.5">
+        {platforms.map((p, i) => (
+          <div
+            key={p.l}
+            className={`flex items-center justify-between px-2.5 py-1.5 rounded-md border text-[10px] transition-all duration-300 ${
+              activePlat === i
+                ? 'border-emerald-500/40 bg-emerald-500/[0.06] text-gray-900 dark:text-white'
+                : 'border-gray-200/60 dark:border-white/[0.06] text-gray-500 dark:text-gray-400'
+            }`}
+          >
+            <span className="font-medium truncate">{p.l}</span>
+            <span className="font-mono tabular-nums text-[10px]">{p.n.toLocaleString()}</span>
+          </div>
         ))}
-
-        {/* stream paths */}
-        {streams.map((s, i) => {
-          const d = `M30 ${s.y0} C ${s.c1x} ${s.c1y}, ${s.c2x} ${s.c2y}, ${cx} ${cy}`
-          return <path key={`s${i}`} d={d} stroke="url(#sig-stream)" strokeWidth="1" strokeLinecap="round" />
-        })}
-
-        {/* particles flowing along streams */}
-        {inView && streams.map((s, i) => {
-          const d = `M30 ${s.y0} C ${s.c1x} ${s.c1y}, ${s.c2x} ${s.c2y}, ${cx} ${cy}`
-          return (
-            <g key={`p${i}`}>
-              <circle r="2.2" fill="currentColor" fillOpacity="0">
-                <animateMotion dur="3.6s" begin={`${i * 0.4}s`} repeatCount="indefinite" path={d} calcMode="paced" />
-                <animate attributeName="fill-opacity" values="0;0.5;0.85;0" keyTimes="0;0.2;0.85;1" dur="3.6s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
-              </circle>
-              <circle r="6" fill="currentColor" fillOpacity="0" filter="url(#sig-blur)">
-                <animateMotion dur="3.6s" begin={`${i * 0.4}s`} repeatCount="indefinite" path={d} calcMode="paced" />
-                <animate attributeName="fill-opacity" values="0;0.15;0.25;0" keyTimes="0;0.2;0.85;1" dur="3.6s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
-              </circle>
-            </g>
-          )
-        })}
-
-        {/* convergence glow */}
-        <ellipse className={`sig-glow${inView ? ' on' : ''}`} cx={cx} cy={cy} rx="36" ry="36" fill="url(#sig-glow)" />
-
-        {/* convergence core */}
-        <circle cx={cx} cy={cy} r="14" stroke="currentColor" strokeOpacity="0.18" strokeWidth="1" />
-        <circle className={`sig-core${inView ? ' on' : ''}`} cx={cx} cy={cy} r="5" fill="currentColor" fillOpacity="0.85" />
-
-        {/* output sentiment line */}
-        <path d={outPath} stroke="url(#sig-out)" strokeWidth="2" strokeLinecap="round" />
-        {inView && (
-          <circle r="2.6" fill="currentColor">
-            <animateMotion dur="4s" begin="0.6s" repeatCount="indefinite" path={outPath} calcMode="paced" />
-            <animate attributeName="fill-opacity" values="0;0.85;0.85;0" keyTimes="0;0.1;0.85;1" dur="4s" begin="0.6s" repeatCount="indefinite" />
-          </circle>
-        )}
-      </svg>
+      </div>
     </div>
   )
 }
 
-/* AGENTS — central reasoning node with rotating ring + bidirectional pulses */
+/* AGENTS — real voices flowing into AI, producing a report line by line */
 function AgentsIllustration() {
   const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
-  const cx = 160, cy = 140
-  const nodes = [
-    { x: 80,  y: 78,  d: 0.0, r: 4 },
-    { x: 240, y: 78,  d: 0.6, r: 4 },
-    { x: 56,  y: 158, d: 1.2, r: 3.5 },
-    { x: 264, y: 158, d: 1.8, r: 3.5 },
-    { x: 96,  y: 222, d: 2.4, r: 4 },
-    { x: 224, y: 222, d: 3.0, r: 4 },
+  const inView = useInView(ref, { once: true, margin: '-40px' })
+  const voices = [
+    { handle: '@future_proof', text: 'Half my tasks are already automated…', stance: 'critical' },
+    { handle: 'u/techoptimist', text: 'Every gen panics. Tellers still have jobs.', stance: 'supportive' },
+    { handle: '@dev_sarah', text: 'I use AI daily and I\'m more productive.', stance: 'supportive' },
   ]
-  const curveTo = (x: number, y: number) => {
-    const mx = (cx + x) / 2 + (y - cy) * 0.12
-    const my = (cy + y) / 2 - (x - cx) * 0.12
-    return `M${cx} ${cy} Q ${mx} ${my} ${x} ${y}`
-  }
+  const reportLines = [
+    'Sentiment skews critical (38%)',
+    'Concern: white-collar displacement',
+    'Counter-narrative: productivity gains',
+    'Recommendation: monitor velocity',
+  ]
+
+  const [step, setStep] = useState(0)
+  useEffect(() => {
+    if (!inView) return
+    const id = setInterval(() => setStep(s => (s + 1) % 9), 700)
+    return () => clearInterval(id)
+  }, [inView])
+
+  const visibleVoices = Math.min(step, 3)
+  const reportIdx = Math.max(0, step - 4)
+
+  const stanceColor = (s: string) => s === 'critical' ? '#EF4444' : s === 'supportive' ? '#10B981' : '#6B7280'
 
   return (
-    <div ref={ref} className="w-full h-full flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
-      <svg viewBox="0 0 320 280" className="w-full h-full overflow-visible" fill="none">
-        <defs>
-          <linearGradient id="ag-edge" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.32" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0.06" />
-          </linearGradient>
-          <radialGradient id="ag-glow" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.35" />
-            <stop offset="55%" stopColor="currentColor" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-          </radialGradient>
-          <linearGradient id="ag-ring" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0.7" />
-            <stop offset="50%" stopColor="currentColor" stopOpacity="0" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0.7" />
-          </linearGradient>
-          <filter id="ag-blur"><feGaussianBlur stdDeviation="2.5" /></filter>
-        </defs>
-
-        <style>{`
-          .ag-ring{transform-origin:${cx}px ${cy}px}
-          .ag-ring.on{animation:agSpin 12s linear infinite}
-          @keyframes agSpin{to{transform:rotate(360deg)}}
-          .ag-pulse{transform-origin:${cx}px ${cy}px}
-          .ag-pulse.on{animation:agPulse 3.6s ease-in-out infinite}
-          @keyframes agPulse{0%,100%{transform:scale(1);opacity:.85}50%{transform:scale(1.15);opacity:1}}
-          .ag-node.on{animation:agNode 5s ease-in-out infinite}
-          @keyframes agNode{0%,100%{opacity:.45}50%{opacity:.95}}
-          @media(prefers-reduced-motion:reduce){.ag-ring,.ag-pulse,.ag-node{animation:none!important}}
-        `}</style>
-
-        {/* glow halo */}
-        <circle cx={cx} cy={cy} r="62" fill="url(#ag-glow)" />
-
-        {/* edges (curved) */}
-        {nodes.map((n, i) => (
-          <path key={`e${i}`} d={curveTo(n.x, n.y)} stroke="url(#ag-edge)" strokeWidth="1" strokeLinecap="round" />
+    <div ref={ref} className="w-full h-full p-3 grid grid-cols-[1fr_auto_1fr] gap-2 items-center">
+      {/* Voices column */}
+      <div className="flex flex-col gap-1.5 min-w-0">
+        {voices.map((v, i) => (
+          <motion.div
+            key={i}
+            initial={{ opacity: 0, x: -8 }}
+            animate={i < visibleVoices ? { opacity: 1, x: 0 } : { opacity: 0, x: -8 }}
+            transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-md border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 px-2 py-1.5 backdrop-blur-sm"
+          >
+            <div className="flex items-center gap-1.5 mb-0.5">
+              <span className="w-1 h-1 rounded-full" style={{ background: stanceColor(v.stance) }} />
+              <span className="text-[9px] font-mono text-gray-500 dark:text-gray-400 truncate">{v.handle}</span>
+            </div>
+            <p className="text-[10px] text-gray-700 dark:text-gray-300 leading-tight line-clamp-2">{v.text}</p>
+          </motion.div>
         ))}
+      </div>
 
-        {/* rotating gradient ring */}
-        <g className={`ag-ring${inView ? ' on' : ''}`}>
-          <circle cx={cx} cy={cy} r="28" stroke="url(#ag-ring)" strokeWidth="1.5" strokeDasharray="2 6" />
-        </g>
-        <circle cx={cx} cy={cy} r="22" stroke="currentColor" strokeOpacity="0.08" strokeWidth="1" />
-
-        {/* satellite nodes */}
-        {nodes.map((n, i) => (
-          <g key={`n${i}`}>
-            <circle cx={n.x} cy={n.y} r={n.r + 6} fill="currentColor" fillOpacity="0.05" filter="url(#ag-blur)" />
-            <circle className={`ag-node${inView ? ' on' : ''}`} cx={n.x} cy={n.y} r={n.r} fill="currentColor" style={{ animationDelay: `${n.d}s` }} />
-            <circle cx={n.x} cy={n.y} r={n.r + 2.5} stroke="currentColor" strokeOpacity="0.15" strokeWidth="1" />
+      {/* AI brain in middle */}
+      <div className="relative w-12 h-12 flex items-center justify-center">
+        <svg viewBox="0 0 60 60" className="absolute inset-0 w-full h-full text-emerald-600 dark:text-emerald-400">
+          <style>{`
+            .ag-ring{transform-origin:30px 30px}
+            .ag-ring.on{animation:agSpin 8s linear infinite}
+            @keyframes agSpin{to{transform:rotate(360deg)}}
+            .ag-glow.on{animation:agGlow 2.5s ease-in-out infinite}
+            @keyframes agGlow{0%,100%{opacity:.4}50%{opacity:.85}}
+            @media(prefers-reduced-motion:reduce){.ag-ring,.ag-glow{animation:none!important}}
+          `}</style>
+          <circle cx="30" cy="30" r="26" fill="currentColor" fillOpacity="0.06" className={`ag-glow${inView ? ' on' : ''}`} />
+          <g className={`ag-ring${inView ? ' on' : ''}`}>
+            <circle cx="30" cy="30" r="22" fill="none" stroke="currentColor" strokeOpacity="0.6" strokeWidth="1.2" strokeDasharray="3 4" />
           </g>
-        ))}
+          <circle cx="30" cy="30" r="14" fill="currentColor" fillOpacity="0.12" />
+        </svg>
+        <span className="relative text-[9px] font-bold tracking-wider text-emerald-700 dark:text-emerald-300" style={{ fontFamily: MONO }}>AI</span>
+      </div>
 
-        {/* outbound pulses (center → satellites) */}
-        {inView && nodes.map((n, i) => (
-          <circle key={`po${i}`} r="2" fill="currentColor">
-            <animateMotion dur="2.4s" begin={`${i * 0.4}s`} repeatCount="indefinite" path={curveTo(n.x, n.y)} calcMode="paced" />
-            <animate attributeName="fill-opacity" values="0;0.85;0.85;0" keyTimes="0;0.1;0.85;1" dur="2.4s" begin={`${i * 0.4}s`} repeatCount="indefinite" />
-          </circle>
-        ))}
-
-        {/* inbound pulses (satellites → center) */}
-        {inView && nodes.map((n, i) => (
-          <circle key={`pi${i}`} r="1.6" fill="currentColor">
-            <animateMotion dur="2.4s" begin={`${i * 0.4 + 1.2}s`} repeatCount="indefinite" path={`M${n.x} ${n.y} Q ${(cx + n.x) / 2 - (n.y - cy) * 0.12} ${(cy + n.y) / 2 + (n.x - cx) * 0.12} ${cx} ${cy}`} calcMode="paced" />
-            <animate attributeName="fill-opacity" values="0;0.5;0.5;0" keyTimes="0;0.1;0.85;1" dur="2.4s" begin={`${i * 0.4 + 1.2}s`} repeatCount="indefinite" />
-          </circle>
-        ))}
-
-        {/* core */}
-        <g className={`ag-pulse${inView ? ' on' : ''}`}>
-          <circle cx={cx} cy={cy} r="10" fill="currentColor" fillOpacity="0.16" />
-          <circle cx={cx} cy={cy} r="5" fill="currentColor" fillOpacity="0.95" />
-        </g>
-      </svg>
+      {/* Report column */}
+      <div className="rounded-md border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 backdrop-blur-sm overflow-hidden min-w-0">
+        <div className="flex items-center justify-between px-2 py-1 border-b border-gray-200/70 dark:border-white/[0.06]">
+          <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-gray-400">Brief</span>
+          <span className="text-[9px] font-mono text-emerald-600 dark:text-emerald-400">●</span>
+        </div>
+        <div className="p-2 flex flex-col gap-1 min-h-[88px]">
+          {reportLines.map((line, i) => (
+            <motion.div
+              key={i}
+              initial={{ opacity: 0, y: 4 }}
+              animate={i < reportIdx ? { opacity: 1, y: 0 } : { opacity: 0, y: 4 }}
+              transition={{ duration: 0.3, delay: i * 0.08 }}
+              className="flex items-start gap-1.5"
+            >
+              <span className="w-0.5 h-0.5 rounded-full bg-gray-400 mt-1.5 shrink-0" />
+              <span className="text-[10px] text-gray-700 dark:text-gray-300 leading-tight">{line}</span>
+            </motion.div>
+          ))}
+          {reportIdx < 4 && reportIdx > 0 && (
+            <span className="inline-block w-1.5 h-2.5 bg-emerald-500 animate-pulse ml-2 mt-0.5" />
+          )}
+        </div>
+      </div>
     </div>
   )
 }
 
-/* VELOCITY — comet streaks + pulsing bars + threshold spike */
+/* VELOCITY — sentiment line spikes → ALERT fires → headline catches up later */
 function VelocityIllustration() {
   const ref = useRef<HTMLDivElement>(null)
-  const inView = useInView(ref, { once: true, margin: '-60px' })
-  const right = 296, left = 24
-  const lines = [
-    { y: 70,  w: 70,  base: 0.05 },
-    { y: 92,  w: 110, base: 0.07 },
-    { y: 114, w: 150, base: 0.10 },
-    { y: 138, w: 200, base: 0.15 },
-    { y: 162, w: 250, base: 0.32, accent: true },
-    { y: 186, w: 200, base: 0.15 },
-    { y: 210, w: 150, base: 0.10 },
-    { y: 232, w: 110, base: 0.07 },
-  ]
+  const inView = useInView(ref, { once: true, margin: '-40px' })
+  const [phase, setPhase] = useState(0)
+
+  useEffect(() => {
+    if (!inView) return
+    const phases = [800, 700, 1400, 1500, 2200]
+    let idx = 0
+    let t: ReturnType<typeof setTimeout>
+    const tick = () => {
+      idx = (idx + 1) % 5
+      setPhase(idx)
+      t = setTimeout(tick, phases[idx]!)
+    }
+    t = setTimeout(tick, phases[0])
+    return () => clearTimeout(t)
+  }, [inView])
+
+  // chart path: flat with spike around x=170
+  const flatPath = 'M 8 36 L 40 35 L 70 37 L 100 36 L 130 35 L 160 36 L 200 36 L 230 36 L 260 35 L 290 36'
+  const spikePath = 'M 8 36 L 40 35 L 70 37 L 100 36 L 130 35 L 160 36 L 175 18 L 195 14 L 220 16 L 250 18 L 290 19'
+  const showSpike = phase >= 1
+  const showAlert = phase >= 2
+  const showHeadline = phase >= 4
+
+  const t0 = '14:02:11'
+  const tAlert = '14:02:17'
+  const tHeadline = '17:48:00'
 
   return (
-    <div ref={ref} className="w-full h-full flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
-      <svg viewBox="0 0 320 280" className="w-full h-full overflow-visible" fill="none">
-        <defs>
-          <linearGradient id="vel-bar" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="1" />
-          </linearGradient>
-          <linearGradient id="vel-comet" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%" stopColor="currentColor" stopOpacity="0" />
-            <stop offset="60%" stopColor="currentColor" stopOpacity="0.4" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="1" />
-          </linearGradient>
-          <filter id="vel-blur"><feGaussianBlur stdDeviation="1.6" /></filter>
-        </defs>
+    <div ref={ref} className="w-full h-full p-4 flex flex-col gap-2.5 justify-center">
+      {/* Chart card */}
+      <div className="rounded-xl border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 backdrop-blur-sm overflow-hidden">
+        <div className="flex items-center justify-between px-3 pt-2.5 pb-1">
+          <span className="text-[9px] font-semibold uppercase tracking-[0.08em] text-gray-400">Sentiment · live</span>
+          <span className="text-[9px] font-mono text-gray-400 tabular-nums">{t0}</span>
+        </div>
+        <div className="relative px-3 pb-2">
+          <svg viewBox="0 0 300 60" className="w-full h-[60px] overflow-visible">
+            <defs>
+              <linearGradient id="vel-line-grad" x1="0" x2="1" y1="0" y2="0">
+                <stop offset="0%" stopColor="#10B981" stopOpacity="0.3" />
+                <stop offset="100%" stopColor="#EF4444" stopOpacity="1" />
+              </linearGradient>
+              <linearGradient id="vel-fill-grad" x1="0" x2="0" y1="0" y2="1">
+                <stop offset="0%" stopColor="#EF4444" stopOpacity="0.18" />
+                <stop offset="100%" stopColor="#EF4444" stopOpacity="0" />
+              </linearGradient>
+            </defs>
+            {/* gridlines */}
+            {[15, 30, 45].map(y => (
+              <line key={y} x1="0" x2="300" y1={y} y2={y} stroke="currentColor" strokeOpacity="0.06" strokeDasharray="1 3" className="text-gray-400" />
+            ))}
+            {/* fill under spike */}
+            {showSpike && (
+              <motion.path
+                key="fill"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ duration: 0.6 }}
+                d={`${spikePath} L 290 60 L 8 60 Z`}
+                fill="url(#vel-fill-grad)"
+              />
+            )}
+            {/* the line itself: morphs from flat → spike */}
+            <motion.path
+              animate={{ d: showSpike ? spikePath : flatPath }}
+              transition={{ duration: 0.5, ease: [0.4, 0, 0.2, 1] }}
+              fill="none"
+              stroke={showSpike ? 'url(#vel-line-grad)' : '#94A3B8'}
+              strokeWidth="1.8"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={false}
+            />
+            {/* spike marker dot */}
+            {showSpike && (
+              <motion.g initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} transition={{ duration: 0.3, delay: 0.25 }}>
+                <circle cx="195" cy="14" r="6" fill="#EF4444" fillOpacity="0.18">
+                  <animate attributeName="r" values="6;10;6" dur="1.4s" repeatCount="indefinite" />
+                  <animate attributeName="fill-opacity" values="0.25;0;0.25" dur="1.4s" repeatCount="indefinite" />
+                </circle>
+                <circle cx="195" cy="14" r="3" fill="#EF4444" stroke="white" strokeWidth="1.2" />
+              </motion.g>
+            )}
+          </svg>
 
-        <style>{`
-          .vel-bar{transform-box:fill-box;transform-origin:right center}
-          .vel-bar.on{animation:velFlow 5.5s ease-in-out infinite}
-          @keyframes velFlow{0%,100%{transform:scaleX(0.92);opacity:.8}50%{transform:scaleX(1);opacity:1}}
-          .vel-comet{opacity:0}
-          .vel-comet.on{animation:velStreak 4.5s cubic-bezier(.4,0,.2,1) infinite}
-          @keyframes velStreak{
-            0%{transform:translateX(-60px) translateY(0);opacity:0}
-            5%{opacity:.9}
-            45%{transform:translateX(360px) translateY(0);opacity:.9}
-            55%{opacity:0;transform:translateX(360px) translateY(0)}
-            100%{opacity:0;transform:translateX(360px) translateY(0)}
-          }
-          .vel-spike{opacity:0}
-          .vel-spike.on{animation:velSpike 4.5s cubic-bezier(.4,0,.2,1) infinite}
-          @keyframes velSpike{
-            0%,42%{opacity:0;transform:scale(.8)}
-            46%{opacity:1;transform:scale(1.1)}
-            55%{opacity:.6;transform:scale(1)}
-            70%,100%{opacity:0;transform:scale(1)}
-          }
-          @media(prefers-reduced-motion:reduce){.vel-bar,.vel-comet,.vel-spike{animation:none!important}}
-        `}</style>
+          {/* alert callout near the spike */}
+          <AnimatePresence>
+            {showAlert && (
+              <motion.div
+                initial={{ opacity: 0, y: 4, scale: 0.9 }}
+                animate={{ opacity: 1, y: 0, scale: 1 }}
+                exit={{ opacity: 0, scale: 0.9 }}
+                transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute top-1 right-3 flex items-center gap-1.5 px-2 py-1 rounded-md bg-red-500 text-white shadow-lg shadow-red-500/30"
+              >
+                <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
+                <span className="text-[9px] font-bold uppercase tracking-wider">Velocity Alert</span>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </div>
+      </div>
 
-        {/* baseline grid */}
-        <line x1={left} y1={50} x2={left} y2={252} stroke="currentColor" strokeOpacity="0.05" strokeWidth="1" />
-        {[80, 130, 180, 230].map(x => (
-          <line key={x} x1={x} y1={50} x2={x} y2={252} stroke="currentColor" strokeOpacity="0.03" strokeWidth="1" strokeDasharray="2 6" />
-        ))}
+      {/* Comparison row */}
+      <div className="flex items-center gap-2 text-[9px]">
+        <div className="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-md bg-emerald-500/[0.08] border border-emerald-500/20">
+          <span className="font-semibold text-emerald-700 dark:text-emerald-400 tracking-wider uppercase">Saut</span>
+          <span className="font-mono tabular-nums text-emerald-700 dark:text-emerald-400">{tAlert}</span>
+        </div>
+        <span className="font-mono text-gray-400 text-[8px]">vs</span>
+        <div className="flex-1 flex items-center gap-1.5 px-2 py-1.5 rounded-md bg-gray-100 dark:bg-zinc-800/60 border border-gray-200/60 dark:border-white/[0.06]">
+          <span className="font-semibold text-gray-500 tracking-wider uppercase">Reuters</span>
+          <span className="font-mono tabular-nums text-gray-500">{showHeadline ? tHeadline : '— : — : —'}</span>
+        </div>
+      </div>
 
-        {/* bars */}
-        {lines.map((l, i) => (
-          <rect
-            key={i}
-            className={`vel-bar${inView ? ' on' : ''}`}
-            x={right - l.w}
-            y={l.y - 2}
-            width={l.w}
-            height={l.accent ? 4 : 3}
-            rx="2"
-            fill="url(#vel-bar)"
-            fillOpacity={l.base * (l.accent ? 1.3 : 1)}
-            style={{ animationDelay: `${Math.abs(i - 4) * 0.18}s` }}
-          />
-        ))}
-
-        {/* threshold marker */}
-        <g transform="translate(254, 162)">
-          <line x1="0" y1="-12" x2="0" y2="12" stroke="currentColor" strokeOpacity="0.25" strokeWidth="1" strokeDasharray="2 3" />
-          <circle className={`vel-spike${inView ? ' on' : ''}`} cx="0" cy="0" r="6" fill="none" stroke="currentColor" strokeOpacity="0.5" strokeWidth="1.5" style={{ transformOrigin: 'center', transformBox: 'fill-box' }} />
-          <circle className={`vel-spike${inView ? ' on' : ''}`} cx="0" cy="0" r="3" fill="currentColor" fillOpacity="0.9" style={{ transformOrigin: 'center', transformBox: 'fill-box' }} />
-        </g>
-
-        {/* comet streak */}
-        <g className={`vel-comet${inView ? ' on' : ''}`}>
-          <rect x="-50" y={161} width="56" height="2" rx="1" fill="url(#vel-comet)" filter="url(#vel-blur)" />
-          <rect x="-50" y={161} width="56" height="2" rx="1" fill="url(#vel-comet)" />
-          <circle cx="6" cy={162} r="3" fill="currentColor" filter="url(#vel-blur)" fillOpacity="0.6" />
-        </g>
-
-        {/* end-cap */}
-        <line x1={right} y1="50" x2={right} y2="252" stroke="currentColor" strokeOpacity="0.1" strokeWidth="1" />
-      </svg>
+      {/* Headline drops in last */}
+      <AnimatePresence>
+        {showHeadline && (
+          <motion.div
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 8 }}
+            transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
+            className="rounded-md border border-gray-200/70 dark:border-white/[0.08] bg-white/60 dark:bg-zinc-900/40 px-2.5 py-1.5 backdrop-blur-sm"
+          >
+            <div className="flex items-center gap-1.5">
+              <span className="text-[8px] font-bold tracking-wider text-gray-400 uppercase">Breaking</span>
+              <span className="text-[10px] text-gray-700 dark:text-gray-300 truncate">Major story breaks across global media</span>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
