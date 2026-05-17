@@ -1069,6 +1069,8 @@ function InsightsSnippet() {
 function AlertsSnippet() {
   const [tab, setTab] = useState<'events' | 'rules'>('events')
   const [timeRange, setTimeRange] = useState('7d')
+  // Index of the active alert that's expanded; -1 = none.
+  const [expanded, setExpanded] = useState<number>(0)
 
   // Mirror the shape of /dashboard/alerts exactly.
   const ALERT_DOT: Record<string, string> = {
@@ -1082,10 +1084,59 @@ function AlertsSnippet() {
     sentiment_flip: 'Sentiment flip',
   }
 
-  const active = [
-    { type: 'velocity_spike',     monitor: 'Tech & Innovation', summary: '"AI job displacement" sentiment dropped 4.1pts in 6 hours',          time: '2h ago' },
-    { type: 'polarization_shift', monitor: 'Climate & Env',     summary: '"Nuclear energy" voices split 50/50 between Supportive and Critical', time: '8h ago' },
-    { type: 'sentiment_flip',     monitor: 'Global Economy',    summary: '"Remote work" received 3x normal voice volume',                        time: '1d ago' },
+  type ActiveEvt = {
+    type: keyof typeof ALERT_DOT
+    monitor: string
+    summary: string
+    time: string
+    poll: string
+    detail: string
+    metrics: { label: string; value: string; tone?: 'red' | 'amber' | 'blue' | 'neutral' }[]
+  }
+
+  const active: ActiveEvt[] = [
+    {
+      type: 'velocity_spike',
+      monitor: 'Tech & Innovation',
+      summary: '"AI job displacement" sentiment dropped 4.1pts in 6 hours',
+      time: '2h ago',
+      poll: 'Will AI replace most entry-level white-collar jobs within 5 years?',
+      detail: 'Sentiment fell from 42 to 38 in 6 hours after a wave of tech-layoff announcements. 847 new voices detected — 62% Critical, skew driven by direct industry experience.',
+      metrics: [
+        { label: 'Sentiment',    value: '42 → 38',   tone: 'red'    },
+        { label: 'New voices',   value: '847',       tone: 'amber'  },
+        { label: 'Critical',     value: '62%',       tone: 'red'    },
+        { label: 'Triggered at', value: '14:22 UTC', tone: 'neutral'},
+      ],
+    },
+    {
+      type: 'polarization_shift',
+      monitor: 'Climate & Env',
+      summary: '"Nuclear energy" voices split 50/50 between Supportive and Critical',
+      time: '8h ago',
+      poll: 'Should nuclear energy be the backbone of clean energy?',
+      detail: 'Voices have reached near-perfect polarization (48% Supportive / 52% Critical). Driven by conflicting policy signals and a viral community thread.',
+      metrics: [
+        { label: 'Supportive', value: '48%',       tone: 'blue'   },
+        { label: 'Critical',   value: '52%',       tone: 'amber'  },
+        { label: 'Variance',   value: '+0.31',     tone: 'amber'  },
+        { label: 'Window',     value: 'last 24h',  tone: 'neutral'},
+      ],
+    },
+    {
+      type: 'sentiment_flip',
+      monitor: 'Global Economy',
+      summary: '"Remote work" received 3x normal voice volume',
+      time: '1d ago',
+      poll: 'Is remote work here to stay or will offices win?',
+      detail: 'Volume spiked from ~120/day to 380/day after a Fortune-500 RTO mandate. Sentiment remains net positive at 61.',
+      metrics: [
+        { label: 'Volume',    value: '3.2×',      tone: 'blue'   },
+        { label: 'Sentiment', value: '61',        tone: 'blue'   },
+        { label: 'Sources',   value: '12 active', tone: 'neutral'},
+        { label: 'Window',    value: 'last 24h',  tone: 'neutral'},
+      ],
+    },
   ]
   const resolved = [
     { type: 'sentiment_flip', monitor: 'Tech & Innovation', summary: '"Social media harm" flipped from Supportive to Critical', time: '3d ago' },
@@ -1095,6 +1146,13 @@ function AlertsSnippet() {
     { type: 'sentiment_flip',     monitor: 'Tech & Innovation',  threshold: 5,   created: '8d'  },
     { type: 'polarization_shift', monitor: 'Climate & Env',      threshold: 45,  created: '4d'  },
   ]
+
+  const TONE: Record<string, string> = {
+    red:     'text-red-600 dark:text-red-400',
+    amber:   'text-amber-600 dark:text-amber-400',
+    blue:    'text-blue-600 dark:text-blue-400',
+    neutral: 'text-gray-700 dark:text-gray-300',
+  }
 
   return (
     <MockupFrame>
@@ -1139,22 +1197,78 @@ function AlertsSnippet() {
               <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">
                 Active ({active.length})
               </div>
-              <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+              <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden bg-white dark:bg-zinc-950">
                 {active.map((evt, i) => {
                   const isVelocity = evt.type === 'velocity_spike'
+                  const isOpen = expanded === i
                   return (
-                    <div
-                      key={i}
-                      className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 ${
-                        isVelocity
-                          ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30'
-                          : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
-                      }`}
-                    >
-                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                      <span className="font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[evt.type]}</span>
-                      <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
-                      <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                    <div key={i} className={i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}>
+                      {/* Summary row — clickable */}
+                      <button
+                        type="button"
+                        onClick={() => setExpanded(isOpen ? -1 : i)}
+                        aria-expanded={isOpen}
+                        className={`w-full flex items-center gap-3 px-4 py-2.5 text-[13px] text-left transition-colors duration-150 ${
+                          isOpen
+                            ? 'bg-gray-50/70 dark:bg-zinc-900/60'
+                            : isVelocity
+                              ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30'
+                              : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
+                        }`}
+                      >
+                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                        <span className="font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[evt.type]}</span>
+                        <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
+                        <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                        <svg
+                          className={`w-3.5 h-3.5 text-gray-300 dark:text-gray-600 shrink-0 transition-transform duration-300 ${isOpen ? 'rotate-90' : ''}`}
+                          fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"
+                        >
+                          <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
+                        </svg>
+                      </button>
+
+                      {/* Expandable detail panel — frame grows naturally */}
+                      <div
+                        className="grid transition-[grid-template-rows] duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)]"
+                        style={{ gridTemplateRows: isOpen ? '1fr' : '0fr' }}
+                      >
+                        <div className="overflow-hidden">
+                          <div className="px-4 pb-4 pt-1 pl-[34px]">
+                            <div className="rounded-[10px] border border-gray-200/70 dark:border-zinc-700/70 bg-gray-50/60 dark:bg-zinc-900/50 p-4">
+                              {/* Poll context */}
+                              <div className="text-[10px] font-semibold uppercase tracking-[0.06em] text-gray-400 mb-1">Triggered by poll</div>
+                              <div className="text-[13.5px] font-medium text-gray-900 dark:text-gray-100 leading-snug">{evt.poll}</div>
+
+                              {/* Metric grid */}
+                              <div className="grid grid-cols-4 gap-3 mt-3.5">
+                                {evt.metrics.map((m, k) => (
+                                  <div key={k} className="rounded-[8px] border border-gray-200/60 dark:border-zinc-700/60 bg-white dark:bg-zinc-950 px-2.5 py-2">
+                                    <div className="text-[9.5px] font-semibold uppercase tracking-[0.06em] text-gray-400">{m.label}</div>
+                                    <div className={`text-[14px] font-semibold tabular-nums mt-0.5 ${TONE[m.tone ?? 'neutral']}`}>{m.value}</div>
+                                  </div>
+                                ))}
+                              </div>
+
+                              {/* Detail copy */}
+                              <p className="text-[12.5px] text-gray-600 dark:text-gray-300 leading-[1.65] mt-3.5">{evt.detail}</p>
+
+                              {/* Action row */}
+                              <div className="flex items-center gap-2 mt-3.5">
+                                <button type="button" className="px-2.5 py-1 rounded-[7px] text-[11.5px] font-medium bg-gray-900 dark:bg-white text-white dark:text-black hover:opacity-90 transition-opacity">
+                                  View poll
+                                </button>
+                                <button type="button" className="px-2.5 py-1 rounded-[7px] text-[11.5px] font-medium border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                                  Mark resolved
+                                </button>
+                                <button type="button" className="px-2.5 py-1 rounded-[7px] text-[11.5px] font-medium border border-gray-200 dark:border-zinc-700 text-gray-700 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">
+                                  Snooze
+                                </button>
+                              </div>
+                            </div>
+                          </div>
+                        </div>
+                      </div>
                     </div>
                   )
                 })}
