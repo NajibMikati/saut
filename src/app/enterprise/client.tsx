@@ -17,6 +17,9 @@ import {
   SentimentBar, Sparkline, DeltaBadge, VelocityBadge, CategoryPill,
   VoiceCard as DashboardVoiceCard, TimePills, SectionHeader, StatsBar,
 } from '@/components/dashboard/ui'
+import {
+  NeuroNoise, DotOrbit, Waves, Dithering,
+} from '@paper-design/shaders-react'
 
 const FONT = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 const MONO = "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, monospace"
@@ -160,273 +163,126 @@ function Nav() {
   )
 }
 
-/* ─── Illustrations — premium, subtly animated ─── */
+/* ─── Illustrations — layered Paper Shader animations (monochrome) ───
+   Each card layers a base shader + a static Dithering grain (mix-blend
+   multiply, low opacity) inside a soft radial mask, then sits inside an
+   inset-shadowed white plate for depth. */
 
-/* SIGNAL — a live spectrum of public sentiment, rendered as gradient bars
-   that breathe like an audio analyzer */
+function ShaderCardPlate({
+  children,
+  hovered,
+  setHovered,
+}: {
+  children: React.ReactNode
+  hovered: boolean
+  setHovered: (h: boolean) => void
+}) {
+  return (
+    <div
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+      style={{
+        position: 'relative',
+        width: '100%',
+        height: '100%',
+        borderRadius: '14px',
+        overflow: 'hidden',
+        background: '#ffffff',
+        boxShadow: `
+          inset 0 0 0 1px rgba(0,0,0,0.06),
+          inset 0 -30px 60px rgba(0,0,0,0.025),
+          inset 0 30px 60px rgba(0,0,0,0.015)
+        `,
+      }}
+    >
+      <div
+        style={{
+          position: 'absolute',
+          inset: 0,
+          maskImage: 'radial-gradient(ellipse at center, black 35%, transparent 92%)',
+          WebkitMaskImage: 'radial-gradient(ellipse at center, black 35%, transparent 92%)',
+        }}
+      >
+        {/* LAYER 1 — base shader */}
+        <div style={{ position: 'absolute', inset: 0 }}>{children}</div>
+
+        {/* LAYER 2 — static dithering grain (film-print texture) */}
+        <div
+          style={{
+            position: 'absolute',
+            inset: 0,
+            opacity: 0.14,
+            mixBlendMode: 'multiply',
+            pointerEvents: 'none',
+          }}
+        >
+          <Dithering
+            colorBack="#ffffff"
+            colorFront="#1a1a1a"
+            shape="simplex"
+            type="4x4"
+            pxSize={2}
+            speed={0}
+            scale={2.5}
+            style={{ width: '100%', height: '100%' }}
+          />
+        </div>
+      </div>
+    </div>
+  )
+}
+
 function SignalIllustration() {
-  const BARS = 26
-  const BAR_W = 3.2
-  const GAP = (200 - BARS * BAR_W) / (BARS - 1)
-  // Heights from a multi-frequency sin wave so the spectrum looks alive but
-  // not random — quiet at the edges, dense in the middle.
-  const heights = Array.from({ length: BARS }, (_, i) => {
-    const t = i / (BARS - 1)
-    const env = Math.sin(t * Math.PI) // 0 at edges, 1 in middle
-    const w = 0.55 + 0.45 * Math.abs(Math.sin(t * Math.PI * 3.5 + 0.9))
-    return Math.max(8, env * w * 56)
-  })
-
+  const [hovered, setHovered] = useState(false)
   return (
-    <div className="w-full h-full px-6 flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
-      <svg viewBox="0 0 200 120" className="w-full h-full overflow-visible">
-        <defs>
-          <linearGradient id="sig-bar" x1="0" x2="1" y1="0" y2="0">
-            <stop offset="0%"   stopColor="#EF4444" />
-            <stop offset="35%"  stopColor="#F59E0B" />
-            <stop offset="65%"  stopColor="#84CC16" />
-            <stop offset="100%" stopColor="#10B981" />
-          </linearGradient>
-          <radialGradient id="sig-halo" cx="0.5" cy="0.5" r="0.55">
-            <stop offset="0%"   stopColor="currentColor" stopOpacity="0.08" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0" />
-          </radialGradient>
-          <filter id="sig-soft"><feGaussianBlur stdDeviation="0.6" /></filter>
-        </defs>
-
-        <style>{`
-          @keyframes sigBreathe {
-            0%, 100% { transform: scaleY(0.55); opacity: 0.85; }
-            50%      { transform: scaleY(1);    opacity: 1; }
-          }
-          .sig-bar {
-            transform-box: fill-box;
-            transform-origin: center;
-            animation: sigBreathe 3.6s cubic-bezier(0.65, 0, 0.35, 1) infinite;
-          }
-          @media (prefers-reduced-motion: reduce) { .sig-bar { animation: none; } }
-        `}</style>
-
-        {/* backdrop halo */}
-        <ellipse cx="100" cy="60" rx="100" ry="50" fill="url(#sig-halo)" />
-
-        {/* baseline */}
-        <line x1="0" x2="200" y1="60" y2="60" stroke="currentColor" strokeOpacity="0.06" strokeWidth="0.4" />
-
-        {/* spectrum bars — soft glow underlay */}
-        <g filter="url(#sig-soft)" opacity="0.45">
-          {heights.map((h, i) => {
-            const x = i * (BAR_W + GAP)
-            return <rect key={`g${i}`} x={x} y={60 - h / 2} width={BAR_W} height={h} rx={BAR_W / 2} fill="url(#sig-bar)" />
-          })}
-        </g>
-
-        {/* spectrum bars — sharp foreground */}
-        {heights.map((h, i) => {
-          const x = i * (BAR_W + GAP)
-          // Stagger animation so the wave ripples across the spectrum.
-          const delay = (i * 0.08) % 1.6
-          return (
-            <rect
-              key={i}
-              className="sig-bar"
-              x={x}
-              y={60 - h / 2}
-              width={BAR_W}
-              height={h}
-              rx={BAR_W / 2}
-              fill="url(#sig-bar)"
-              style={{ animationDelay: `${delay}s` }}
-            />
-          )
-        })}
-      </svg>
-    </div>
+    <ShaderCardPlate hovered={hovered} setHovered={setHovered}>
+      <NeuroNoise
+        colorFront="#1a1a1a"
+        colorMid="#1a1a1a"
+        colorBack="#ffffff"
+        speed={hovered ? 0.35 : 0.18}
+        scale={1.6}
+        brightness={1.1}
+        style={{ width: '100%', height: '100%' }}
+      />
+    </ShaderCardPlate>
   )
 }
 
-/* AGENTS — three concentric orbits rotating at different rates around an
-   illuminated AI core. Inspired by the Apple Intelligence mark. */
 function AgentsIllustration() {
-  const cx = 100, cy = 100
-  // Each orbit has nodes positioned by an angle (in degrees) and a radius.
-  // The whole orbit `<g>` rotates; nodes stay still relative to the orbit.
-  const orbitOuter = [
-    { a: 0,    r: 2.5, kind: 'dot'    },
-    { a: 75,   r: 2,   kind: 'square' },
-    { a: 145,  r: 2.4, kind: 'dot'    },
-    { a: 215,  r: 1.8, kind: 'dot'    },
-    { a: 285,  r: 2.2, kind: 'square' },
-  ]
-  const orbitMid = [
-    { a: 30,   r: 2.4, kind: 'dot'    },
-    { a: 110,  r: 2.8, kind: 'accent' },
-    { a: 200,  r: 2,   kind: 'dot'    },
-    { a: 270,  r: 2.2, kind: 'square' },
-  ]
-  const orbitInner = [
-    { a: 45,   r: 2,   kind: 'accent' },
-    { a: 165,  r: 1.8, kind: 'dot'    },
-    { a: 305,  r: 2,   kind: 'dot'    },
-  ]
-  const RAD_O = 78, RAD_M = 56, RAD_I = 32
-
-  const renderNode = (n: { a: number; r: number; kind: string }, R: number, key: string) => {
-    const x = cx + R * Math.cos((n.a * Math.PI) / 180)
-    const y = cy + R * Math.sin((n.a * Math.PI) / 180)
-    if (n.kind === 'square') {
-      return <rect key={key} x={x - n.r} y={y - n.r} width={n.r * 2} height={n.r * 2} rx="0.8" fill="currentColor" fillOpacity="0.55" />
-    }
-    if (n.kind === 'accent') {
-      return (
-        <g key={key}>
-          <circle cx={x} cy={y} r={n.r + 4} fill="#3B82F6" fillOpacity="0.16" />
-          <circle cx={x} cy={y} r={n.r} fill="#3B82F6" />
-        </g>
-      )
-    }
-    return <circle key={key} cx={x} cy={y} r={n.r} fill="currentColor" fillOpacity="0.55" />
-  }
-
+  const [hovered, setHovered] = useState(false)
   return (
-    <div className="w-full h-full p-4 flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
-      <svg viewBox="0 0 200 200" className="w-full h-full overflow-visible" fill="none">
-        <defs>
-          <radialGradient id="ag-core" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0%"  stopColor="#60A5FA" />
-            <stop offset="55%" stopColor="#3B82F6" />
-            <stop offset="100%" stopColor="#1D4ED8" />
-          </radialGradient>
-          <radialGradient id="ag-halo" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0%"   stopColor="#3B82F6" stopOpacity="0.28" />
-            <stop offset="55%"  stopColor="#3B82F6" stopOpacity="0.06" />
-            <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
-          </radialGradient>
-          <filter id="ag-blur"><feGaussianBlur stdDeviation="1" /></filter>
-        </defs>
-
-        <style>{`
-          @keyframes agOuter { to { transform: rotate(360deg); } }
-          @keyframes agMid   { to { transform: rotate(-360deg); } }
-          @keyframes agInner { to { transform: rotate(360deg); } }
-          @keyframes agPulse {
-            0%, 100% { opacity: 0.85; transform: scale(1); }
-            50%      { opacity: 1;    transform: scale(1.06); }
-          }
-          .ag-orbit-o { transform-origin: 100px 100px; animation: agOuter 38s linear infinite; }
-          .ag-orbit-m { transform-origin: 100px 100px; animation: agMid   28s linear infinite; }
-          .ag-orbit-i { transform-origin: 100px 100px; animation: agInner 18s linear infinite; }
-          .ag-core    { transform-origin: 100px 100px; animation: agPulse 4.4s ease-in-out infinite; }
-          @media (prefers-reduced-motion: reduce) {
-            .ag-orbit-o, .ag-orbit-m, .ag-orbit-i, .ag-core { animation: none; }
-          }
-        `}</style>
-
-        {/* halo */}
-        <circle cx={cx} cy={cy} r="84" fill="url(#ag-halo)" />
-
-        {/* orbit rings */}
-        <circle cx={cx} cy={cy} r={RAD_O} stroke="currentColor" strokeOpacity="0.07" strokeWidth="0.5" strokeDasharray="1 5" />
-        <circle cx={cx} cy={cy} r={RAD_M} stroke="currentColor" strokeOpacity="0.10" strokeWidth="0.5" strokeDasharray="1 4" />
-        <circle cx={cx} cy={cy} r={RAD_I} stroke="currentColor" strokeOpacity="0.12" strokeWidth="0.5" strokeDasharray="1 3" />
-
-        {/* outer orbit */}
-        <g className="ag-orbit-o">{orbitOuter.map((n, i) => renderNode(n, RAD_O, `o${i}`))}</g>
-
-        {/* middle orbit */}
-        <g className="ag-orbit-m">{orbitMid.map((n, i) => renderNode(n, RAD_M, `m${i}`))}</g>
-
-        {/* inner orbit */}
-        <g className="ag-orbit-i">{orbitInner.map((n, i) => renderNode(n, RAD_I, `i${i}`))}</g>
-
-        {/* core glow underlay */}
-        <circle cx={cx} cy={cy} r="20" fill="url(#ag-halo)" filter="url(#ag-blur)" />
-
-        {/* core */}
-        <g className="ag-core">
-          <circle cx={cx} cy={cy} r="14" stroke="rgba(255,255,255,0.18)" strokeWidth="0.6" />
-          <circle cx={cx} cy={cy} r="11" fill="url(#ag-core)" />
-          <circle cx={cx - 3} cy={cy - 3} r="3.5" fill="white" fillOpacity="0.35" />
-        </g>
-      </svg>
-    </div>
+    <ShaderCardPlate hovered={hovered} setHovered={setHovered}>
+      <DotOrbit
+        colors={['#1a1a1a']}
+        colorBack="#ffffff"
+        speed={hovered ? 0.4 : 0.22}
+        scale={0.32}
+        size={0.12}
+        style={{ width: '100%', height: '100%' }}
+      />
+    </ShaderCardPlate>
   )
 }
 
-/* VELOCITY — a glowing comet head sweeping along an upward arc, with
-   layered trails and gentle pulse */
 function VelocityIllustration() {
+  // NOTE: Waves does not extend ShaderMotionParams in v0.0.43, so it has no
+  // `speed` prop. We render it as a static pattern — hover state is wired
+  // for parity with the other cards but does not crank distortion to fake
+  // motion (per the spec: "DO NOT crank speed or distortion to compensate
+  // for a missing prop").
+  const [hovered, setHovered] = useState(false)
   return (
-    <div className="w-full h-full p-4 flex items-center justify-center text-[#242627] dark:text-[#FAFAFA]">
-      <svg viewBox="0 0 200 120" className="w-full h-full overflow-visible" fill="none">
-        <defs>
-          {/* Trail gradients fading toward the leading edge */}
-          <linearGradient id="vel-arc-1" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%"  stopColor="#3B82F6" stopOpacity="0" />
-            <stop offset="55%" stopColor="#3B82F6" stopOpacity="0.45" />
-            <stop offset="100%" stopColor="#3B82F6" stopOpacity="1" />
-          </linearGradient>
-          <linearGradient id="vel-arc-2" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%"  stopColor="currentColor" stopOpacity="0" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0.35" />
-          </linearGradient>
-          <linearGradient id="vel-arc-3" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%"  stopColor="currentColor" stopOpacity="0" />
-            <stop offset="100%" stopColor="currentColor" stopOpacity="0.18" />
-          </linearGradient>
-          <radialGradient id="vel-head-glow" cx="0.5" cy="0.5" r="0.5">
-            <stop offset="0%"  stopColor="#60A5FA" stopOpacity="0.85" />
-            <stop offset="40%" stopColor="#3B82F6" stopOpacity="0.35" />
-            <stop offset="100%" stopColor="#3B82F6" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-
-        <style>{`
-          @keyframes velPulse {
-            0%, 100% { transform: scale(1);    opacity: 0.95; }
-            50%      { transform: scale(1.08); opacity: 1; }
-          }
-          @keyframes velGlow {
-            0%, 100% { stroke-opacity: 0.9; }
-            50%      { stroke-opacity: 1; }
-          }
-          .vel-head { transform-origin: 178px 32px; animation: velPulse 3.4s ease-in-out infinite; }
-          .vel-arc  { animation: velGlow 3.4s ease-in-out infinite; }
-          @media (prefers-reduced-motion: reduce) {
-            .vel-head, .vel-arc { animation: none; }
-          }
-        `}</style>
-
-        {/* horizontal speed gauge ticks (decorative, faint) */}
-        <g stroke="currentColor" strokeOpacity="0.05" strokeWidth="0.4">
-          {[40, 70, 100, 130, 160].map(x => (
-            <line key={x} x1={x} y1="105" x2={x} y2="98" />
-          ))}
-        </g>
-
-        {/* layered trails — back to front */}
-        <path d="M 14 102 Q 86 102 110 70 T 188 30" fill="none"
-              stroke="url(#vel-arc-3)" strokeWidth="1.8" strokeLinecap="round" opacity="0.9" />
-        <path d="M 14 92 Q 86 92 110 60 T 188 22" fill="none"
-              stroke="url(#vel-arc-2)" strokeWidth="1.4" strokeLinecap="round" opacity="0.9" />
-        <path d="M 14 96 Q 86 96 110 64 T 188 28" className="vel-arc" fill="none"
-              stroke="url(#vel-arc-1)" strokeWidth="2.2" strokeLinecap="round" />
-
-        {/* small particle dots along the trail (depth) */}
-        <circle cx="60" cy="92" r="1" fill="currentColor" fillOpacity="0.25" />
-        <circle cx="92" cy="78" r="1.4" fill="currentColor" fillOpacity="0.35" />
-        <circle cx="128" cy="56" r="1.6" fill="#3B82F6" fillOpacity="0.55" />
-        <circle cx="156" cy="40" r="1.8" fill="#3B82F6" fillOpacity="0.75" />
-
-        {/* comet head — large halo + bright nucleus + specular highlight */}
-        <g className="vel-head">
-          <circle cx="178" cy="32" r="22" fill="url(#vel-head-glow)" />
-          <circle cx="178" cy="32" r="6.5" fill="#3B82F6" />
-          <circle cx="178" cy="32" r="4" fill="#60A5FA" />
-          <circle cx="176" cy="30" r="1.8" fill="white" fillOpacity="0.85" />
-        </g>
-      </svg>
-    </div>
+    <ShaderCardPlate hovered={hovered} setHovered={setHovered}>
+      <Waves
+        colorFront="#1a1a1a"
+        colorBack="#ffffff"
+        frequency={3.2}
+        amplitude={0.22}
+        spacing={0.6}
+        style={{ width: '100%', height: '100%' }}
+      />
+    </ShaderCardPlate>
   )
 }
 
@@ -771,9 +627,9 @@ function FeatureCards() {
           }),
         }}
       >
-        <FeatureCard label="SIGNAL" title="Built for sentiment" description="Shaped by the needs of governments and enterprises tracking public opinion." showBorder mobile={mobile} illustration={<SignalIllustration />} />
-        <FeatureCard label="AGENTS" title="Powered by AI agents" description="Workflows shared by humans and agents. From sourcing voices to generating reports." showBorder mobile={mobile} illustration={<AgentsIllustration />} />
-        <FeatureCard label="VELOCITY" title="Designed for speed" description="Surfaces what matters. Act on sentiment shifts before they become headlines." showBorder={false} mobile={mobile} illustration={<VelocityIllustration />} />
+        <FeatureCard label="SIGNAL" title="Built for sentiment" description="Designed for the institutions tracking public opinion. Governments, media, campaigns." showBorder mobile={mobile} illustration={<SignalIllustration />} />
+        <FeatureCard label="AGENTS" title="Powered by AI agents" description="Humans and agents on the same pipeline. From sourcing voices to delivering briefings." showBorder mobile={mobile} illustration={<AgentsIllustration />} />
+        <FeatureCard label="VELOCITY" title="Designed for speed" description="Sentiment shifts visible in hours, not after they become headlines." showBorder={false} mobile={mobile} illustration={<VelocityIllustration />} />
       </div>
     </Reveal>
   )
