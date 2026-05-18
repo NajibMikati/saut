@@ -17,7 +17,10 @@ import {
   SentimentBar, Sparkline, DeltaBadge, VelocityBadge, CategoryPill,
   VoiceCard as DashboardVoiceCard, TimePills, SectionHeader, StatsBar,
 } from '@/components/dashboard/ui'
-import { LottieCard } from '@/components/enterprise/LottieCard'
+import { SignalIllustration } from '@/components/illustrations/SignalIllustration'
+import { AgentsIllustration } from '@/components/illustrations/AgentsIllustration'
+import { VelocityIllustration } from '@/components/illustrations/VelocityIllustration'
+import { cn } from '@/lib/utils'
 
 const FONT = "Inter, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif"
 const MONO = "'SF Mono', 'Fira Code', 'Fira Mono', Menlo, monospace"
@@ -161,9 +164,23 @@ function Nav() {
   )
 }
 
-/* ─── Illustrations ─── Free LottieFiles animations rendered through
-   <LottieCard /> (forces monochrome via CSS filter so the cards match the
-   rest of the page regardless of source colors). */
+/* ─── Illustrations ─── Hand-built monochrome SVGs in
+   src/components/illustrations/*. Each is wrapped in <IllustrationPlate>
+   to give it a consistent rounded white plate matching the card width;
+   the parent FeatureCard already supplies the fixed height (220 / 280). */
+
+function IllustrationPlate({ children }: { children: React.ReactNode }) {
+  return (
+    <div
+      className={cn(
+        'relative w-full h-full overflow-hidden rounded-[14px] bg-white',
+        'border border-black/[0.06]',
+      )}
+    >
+      {children}
+    </div>
+  )
+}
 
 /* ─── Hero ─── */
 
@@ -506,9 +523,42 @@ function FeatureCards() {
           }),
         }}
       >
-        <FeatureCard label="SIGNAL" title="Built for sentiment" description="Designed for the institutions tracking public opinion. Governments, media, campaigns." showBorder mobile={mobile} illustration={<LottieCard src="/lottie/signal.lottie" />} />
-        <FeatureCard label="AGENTS" title="Powered by AI agents" description="Humans and agents on the same pipeline. From sourcing voices to delivering briefings." showBorder mobile={mobile} illustration={<LottieCard src="/lottie/agents.lottie" />} />
-        <FeatureCard label="VELOCITY" title="Designed for speed" description="Sentiment shifts visible in hours, not after they become headlines." showBorder={false} mobile={mobile} illustration={<LottieCard src="/lottie/velocity.lottie" />} />
+        <FeatureCard
+          label="SIGNAL"
+          title="Built for sentiment"
+          description="Designed for the institutions tracking public opinion. Governments, media, campaigns."
+          showBorder
+          mobile={mobile}
+          illustration={
+            <IllustrationPlate>
+              <SignalIllustration className="absolute inset-0 w-full h-full p-8" />
+            </IllustrationPlate>
+          }
+        />
+        <FeatureCard
+          label="AGENTS"
+          title="Powered by AI agents"
+          description="Humans and agents on the same pipeline. From sourcing voices to delivering briefings."
+          showBorder
+          mobile={mobile}
+          illustration={
+            <IllustrationPlate>
+              <AgentsIllustration className="absolute inset-0 w-full h-full p-8" />
+            </IllustrationPlate>
+          }
+        />
+        <FeatureCard
+          label="VELOCITY"
+          title="Designed for speed"
+          description="Sentiment shifts visible in hours, not after they become headlines."
+          showBorder={false}
+          mobile={mobile}
+          illustration={
+            <IllustrationPlate>
+              <VelocityIllustration className="absolute inset-0 w-full h-full p-8" />
+            </IllustrationPlate>
+          }
+        />
       </div>
     </Reveal>
   )
