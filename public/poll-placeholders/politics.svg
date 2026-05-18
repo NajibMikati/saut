@@ -1,0 +1,19 @@
+<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Politics">
+  <rect width="400" height="250" fill="#ffffff"/>
+  <g stroke="#1a1a1a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- column base -->
+    <line x1="160" y1="170" x2="240" y2="170"/>
+    <line x1="170" y1="170" x2="170" y2="100"/>
+    <line x1="230" y1="170" x2="230" y2="100"/>
+    <line x1="155" y1="100" x2="245" y2="100"/>
+    <line x1="150" y1="92"  x2="250" y2="92"/>
+    <!-- pediment -->
+    <polyline points="150,92 200,60 250,92"/>
+    <!-- steps -->
+    <line x1="140" y1="180" x2="260" y2="180"/>
+    <line x1="130" y1="190" x2="270" y2="190"/>
+    <!-- gavel suggestion -->
+    <line x1="80"  y1="210" x2="140" y2="210" stroke-opacity="0.4"/>
+    <rect x="95"  y="200" width="40" height="12" rx="2" stroke-opacity="0.4"/>
+  </g>
+</svg>

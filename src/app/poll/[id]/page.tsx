@@ -1,12 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { cache } from 'react'
+import { cache, Suspense } from 'react'
 import {
   getPollById,
   getOptionsByPollId,
-  getRelatedPolls,
-  getOptionsByPollIds,
-  getTrends,
   getPollSource,
   getPollSources,
   getPollVoices,
@@ -14,12 +11,21 @@ import {
   getTotalVotes,
   getPollComments,
 } from '@/lib/poll-store'
-import { getSeedTrends, getSeedSources, getSeedVoices, SEED_RESULTS } from '@/lib/seed'
-import type { PollResult, PollTrend } from '@/types'
+import { getSeedSources, getSeedVoices, SEED_RESULTS } from '@/lib/seed'
+import type { PollResult } from '@/types'
 import type { SeedSource, SeedVoice, SourceCredibility } from '@/lib/seed'
 import { PollDetailClient } from './client'
 import { extractCountriesSync } from '@/lib/apis'
-import { getCachedPollContext } from '@/lib/events'
+import { PollChartSection } from './sections/PollChartSection'
+import { PollInsightsSection } from './sections/PollInsightsSection'
+import { PollBioSection } from './sections/PollBioSection'
+import { PollTimelineSection } from './sections/PollTimelineSection'
+import { PollRelatedSection } from './sections/PollRelatedSection'
+import { ChartSkeleton } from './skeletons/ChartSkeleton'
+import { InsightsSkeleton } from './skeletons/InsightsSkeleton'
+import { BioSkeleton } from './skeletons/BioSkeleton'
+import { TimelineSkeleton } from './skeletons/TimelineSkeleton'
+import { RelatedSkeleton } from './skeletons/RelatedSkeleton'
 
 export const revalidate = 30
 
@@ -82,34 +88,6 @@ function buildResult(pollId: string, options: import('@/types').PollOption[]): P
   }
 }
 
-function generateDeterministicTrends(options: import('@/types').PollOption[], createdAt: string): PollTrend[] {
-  const trends: PollTrend[] = []
-  const start = new Date(createdAt).getTime()
-  const now = Date.now()
-  const hourMs = 3600_000
-  const hours = Math.min(48, Math.ceil((now - start) / hourMs))
-  function seededJitter(optName: string, i: number): number {
-    let h = 0
-    for (let c = 0; c < optName.length; c++) h = ((h << 5) - h + optName.charCodeAt(c)) | 0
-    h = ((h << 5) - h + i) | 0
-    return (((h & 0x7fffffff) % 1000) / 1000 - 0.5) * 6
-  }
-  for (let i = 0; i <= hours; i++) {
-    const ts = new Date(start + i * hourMs).toISOString()
-    for (const opt of options) {
-      const jitter = seededJitter(opt.name, i)
-      const progress = i / Math.max(hours, 1)
-      trends.push({
-        poll_id: '',
-        option_name: opt.name,
-        percentage: Math.max(1, Math.min(99, opt.percentage + jitter * (1 - progress))),
-        snapshot_at: ts,
-      })
-    }
-  }
-  return trends
-}
-
 function extractDomain(url: string): string {
   try { return new URL(url).hostname.replace('www.', '') } catch { return 'source' }
 }
@@ -127,14 +105,6 @@ function timeAgoFromDate(dateStr: string | null): string {
 }
 
 const VALID_CREDIBILITIES = new Set(['HIGH CREDIBILITY', 'MODERATE CREDIBILITY', 'OPINION', 'BREAKING'])
-
-interface TimelineEvent {
-  date: string
-  label: string
-  url?: string
-  impact: string | null
-  type: 'source' | 'spike' | 'recent' | 'historical'
-}
 
 const DOMAIN_MAP: Record<string, string> = {
   'cnn': 'cnn.com', 'bbc': 'bbc.com', 'axios': 'axios.com',
@@ -178,26 +148,23 @@ function mapDbSource(s: { source_name: string; favicon: string | null; headline:
 export default async function PollPage({ params }: PollPageProps): Promise<React.ReactElement> {
   const { id } = await params
 
+  // ── FAST WAVE ──
+  // Everything below is bounded by an index and small in payload. The
+  // bulky-by-default queries (trends, Claude poll-context, related polls)
+  // are deferred into <Suspense> boundaries so the page can ship its HTML
+  // shell before they resolve.
   const [poll, options] = await Promise.all([getPoll(id), getOptions(id)])
   if (!poll) notFound()
 
-  const result = buildResult(id, options)
-  const countries = extractCountriesSync(poll.topic)
-
-  const hasSeedTrends = getSeedTrends(id).length > 0
   const hasSeedSources = getSeedSources(id).length > 0
 
   const [
-    dbTrendsResult,
-    related,
     dbSourcesResult,
     dbVoicesResult,
     voteCounts,
     voteTotal,
     comments,
   ] = await Promise.all([
-    hasSeedTrends ? null : getTrends(id),
-    getRelatedPolls(id, 3),
     hasSeedSources ? null : getPollSources(id),
     getVoices(id),
     getVoteCounts(id),
@@ -205,12 +172,8 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     getPollComments(id),
   ])
 
-  let trends: PollTrend[]
-  if (hasSeedTrends) {
-    trends = getSeedTrends(id)
-  } else {
-    trends = (dbTrendsResult && dbTrendsResult.length > 2) ? dbTrendsResult : generateDeterministicTrends(options, poll.created_at)
-  }
+  const result = buildResult(id, options)
+  const countries = extractCountriesSync(poll.topic)
 
   let sources: SeedSource[] = hasSeedSources ? getSeedSources(id) : []
   if (sources.length === 0 && dbSourcesResult && dbSourcesResult.length > 0) {
@@ -239,6 +202,8 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     voices = getSeedVoices(id)
   }
 
+  // Single-row PK fallback for polls scraped without a poll_sources entry —
+  // still bounded, still fast, only fires when nothing else surfaced sources.
   if (sources.length === 0 && !hasSeedSources) {
     const ps = await getPollSource(id)
     if (ps.headline && ps.url) {
@@ -255,36 +220,24 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
     }
   }
 
+  const platCounts = voices.reduce<Record<string, number>>((acc, v) => {
+    acc[v.platform] = (acc[v.platform] ?? 0) + 1
+    return acc
+  }, {})
+
   const sourcesForAI = sources.map(s => ({
     headline: s.headline, publishedAt: s.publishedAt, timeAgo: s.timeAgo, name: s.name, url: s.url,
   }))
+  const sourcesJson = JSON.stringify(sourcesForAI)
   const sourceFingerprint = `${sources.length}:${sources.map(s => s.headline).sort().join('|').slice(0, 200)}`
-
-  const [relatedOptions, pollContext] = await Promise.all([
-    getOptionsByPollIds(related.map(p => p.id)),
-    getCachedPollContext(id, poll.topic, poll.category, JSON.stringify(sourcesForAI), sourceFingerprint),
-  ])
-
-  const events: TimelineEvent[] = pollContext.events.map(e => ({
-    date: e.date,
-    label: e.summary,
-    url: e.url,
-    impact: null,
-    type: e.type,
-  }))
 
   return (
     <PollDetailClient
       poll={poll}
       result={result}
-      trends={trends}
       sources={sources}
       voices={voices}
-      relatedPolls={related}
-      relatedOptions={relatedOptions}
       countries={countries}
-      events={events}
-      pollBio={pollContext.bio}
       userVote={null}
       voteCounts={voteCounts}
       voteTotal={voteTotal}
@@ -298,6 +251,51 @@ export default async function PollPage({ params }: PollPageProps): Promise<React
         likes: c.likes,
         createdAt: c.created_at,
       }))}
+      chartSlot={
+        <Suspense fallback={<ChartSkeleton />}>
+          <PollChartSection pollId={id} options={options} createdAt={poll.created_at} />
+        </Suspense>
+      }
+      insightsSlot={
+        <Suspense fallback={<InsightsSkeleton />}>
+          <PollInsightsSection
+            pollId={id}
+            options={options}
+            voices={voices}
+            sources={sources}
+            platCounts={platCounts}
+            createdAt={poll.created_at}
+          />
+        </Suspense>
+      }
+      bioSlot={
+        <Suspense fallback={<BioSkeleton />}>
+          <PollBioSection
+            pollId={id}
+            topic={poll.topic}
+            category={poll.category}
+            sourcesJson={sourcesJson}
+            fingerprint={sourceFingerprint}
+            communityFallback={poll.community_summary || null}
+          />
+        </Suspense>
+      }
+      timelineSlot={
+        <Suspense fallback={<TimelineSkeleton />}>
+          <PollTimelineSection
+            pollId={id}
+            topic={poll.topic}
+            category={poll.category}
+            sourcesJson={sourcesJson}
+            fingerprint={sourceFingerprint}
+          />
+        </Suspense>
+      }
+      relatedSlot={
+        <Suspense fallback={<RelatedSkeleton />}>
+          <PollRelatedSection pollId={id} category={poll.category} />
+        </Suspense>
+      }
     />
   )
 }

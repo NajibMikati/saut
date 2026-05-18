@@ -19,18 +19,23 @@ export async function GET(req: Request) {
     const b2c = await runB2CPipeline()
     results.b2c = b2c
 
-    // 2. Workspace pipelines (MITAI, etc.)
-    const supabase = createServiceClient()
-    const { data: mitai } = await supabase
-      .from('workspaces')
-      .select('id,org_name')
-      .ilike('org_name', '%MITAI%')
-      .single()
+    // 2. Workspace pipelines (MITAI, etc.) — gated. MITAI is on-demand only
+    //    (warmed manually before demos via /api/pipeline/run-mitai).
+    if (process.env.RUN_WORKSPACE_PIPELINES === 'true') {
+      const supabase = createServiceClient()
+      const { data: mitai } = await supabase
+        .from('workspaces')
+        .select('id,org_name')
+        .ilike('org_name', '%MITAI%')
+        .single()
 
-    if (mitai) {
-      console.log(`[Cron] Running pipeline for ${mitai.org_name} (${mitai.id})`)
-      const wsResult = await runPipelineForWorkspace(mitai.id)
-      results.mitai = wsResult
+      if (mitai) {
+        console.log(`[Cron] Running pipeline for ${mitai.org_name} (${mitai.id})`)
+        const wsResult = await runPipelineForWorkspace(mitai.id)
+        results.mitai = wsResult
+      }
+    } else {
+      console.log('[Cron] Workspace pipelines disabled (RUN_WORKSPACE_PIPELINES != true)')
     }
 
     return Response.json(results)

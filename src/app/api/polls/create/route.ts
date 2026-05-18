@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
-import OpenAI from 'openai'
+import { claudeText, parseClaudeJson } from '@/lib/anthropic'
 import type { Poll, PollOption, PollCategory, PollTrend } from '@/types'
 import { addPoll, addPollSources, addTrendPoints, addPollVoices, getAllQuestions, updatePollFields, deletePoll } from '@/lib/poll-store'
 
@@ -8,7 +8,8 @@ import type { NewPollSource, NewVoice } from '@/lib/poll-store'
 import { searchAllPlatforms, searchNews as searchApiDirectNews } from '@/lib/apis/apidirect'
 import { searchReddit } from '@/lib/reddit-api'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
-import { searchNewsData, searchWorldNews, searchUnsplashImage, searchPexelsImage, extractCountries, findRelatedMarkets } from '@/lib/apis'
+import { searchNewsData, searchWorldNews, extractCountries, findRelatedMarkets } from '@/lib/apis'
+import { resolvePollImage } from '@/lib/pipeline/image-resolver'
 import { checkDuplicate } from '@/lib/dedup'
 import { isMediaOrBot, isOpinionContent } from '@/lib/pipeline/filters/account-filter'
 
@@ -173,12 +174,6 @@ function deriveRegionFromCountries(countries: { name: string; cca2: string }[]):
   return 'Global'
 }
 
-let _openai: OpenAI | null = null
-function getOpenAI() {
-  if (!_openai) _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-  return _openai
-}
-
 interface AiPollData {
   question: string
   options: string[]
@@ -256,16 +251,12 @@ ${articleList}
 Respond ONLY with valid JSON, no markdown:
 {"question": "...", "options": ["...", "...", "..."], "category": "...", "summary": "..."}`
 
-  const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o-mini',
-    messages: [{ role: 'user', content: prompt }],
-    temperature: 0.9,
-    max_tokens: 400,
+  const text = await claudeText(prompt, {
+    model: 'claude-haiku-4-5-20251001',
+    max_tokens: 512,
+    temperature: 0.7,
   })
-
-  const text = response.choices[0]?.message?.content?.trim() ?? ''
-  const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-  return JSON.parse(cleaned) as AiPollData
+  return parseClaudeJson<AiPollData>(text)
 }
 
 interface AiStanceResultFull {
@@ -305,16 +296,12 @@ IMPORTANT: Use EXACT option text from above — not paraphrases or generic label
 Respond ONLY with a valid JSON array (one object per article, same order), no markdown:
 [{"relevant": true, "stance": "exact option text or Neutral", "credibility": "..."}, ...]`
 
-  const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o-mini',
-    messages: [{ role: 'user', content: prompt }],
+  const text = await claudeText(prompt, {
+    model: 'claude-haiku-4-5-20251001',
+    max_tokens: 1024,
     temperature: 0.3,
-    max_tokens: 800,
   })
-
-  const text = response.choices[0]?.message?.content?.trim() ?? ''
-  const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-  return JSON.parse(cleaned) as AiStanceResultFull[]
+  return parseClaudeJson<AiStanceResultFull[]>(text)
 }
 
 interface VoiceClassification {
@@ -364,16 +351,12 @@ Be GENEROUS with relevance. A post discussing the topic counts even if the opini
 Respond ONLY with valid JSON array:
 [{"option": "exact option text", "relevant": true/false}, ...]`
 
-  const response = await getOpenAI().chat.completions.create({
-    model: 'gpt-4o-mini',
-    messages: [{ role: 'user', content: prompt }],
+  const text = await claudeText(prompt, {
+    model: 'claude-haiku-4-5-20251001',
+    max_tokens: 2048,
     temperature: 0.2,
-    max_tokens: 1200,
   })
-
-  const text = response.choices[0]?.message?.content?.trim() ?? ''
-  const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
-  return JSON.parse(cleaned) as VoiceClassification[]
+  return parseClaudeJson<VoiceClassification[]>(text)
 }
 
 interface SentimentEvent {
@@ -572,7 +555,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     const existingTopics = await getAllQuestions()
     const needsAi = parsedOptions.length < 2 || !summary
 
-    if (needsAi && process.env.OPENAI_API_KEY) {
+    if (needsAi && process.env.ANTHROPIC_API_KEY) {
       const aiInput = articles.length > 0
         ? articles
         : [{ headline: finalQuestion, url: '', description: fields.description }]
@@ -705,28 +688,17 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
 
     console.log(`[keywords] question="${finalQuestion.slice(0, 60)}" search="${searchKeywords}" broad="${broadKeywords}"`)
 
-    // Now search for a better image using focused keywords
-    let bestImageUrl: string | undefined
+    // Legal image cascade: Wikipedia → Unsplash → category placeholder.
+    // Never scrape competitor platforms (Kalshi/Polymarket/Manifold).
     try {
-      const imageQuery = searchKeywords || category
-      const [unsplashResult, pexelsResult] = await Promise.allSettled([
-        searchUnsplashImage(imageQuery),
-        searchPexelsImage(imageQuery),
-      ])
-      if (unsplashResult.status === 'fulfilled' && unsplashResult.value) {
-        bestImageUrl = unsplashResult.value
-      } else if (pexelsResult.status === 'fulfilled' && pexelsResult.value) {
-        bestImageUrl = pexelsResult.value
-      }
-      if (bestImageUrl) {
-        await updatePollFields(pollId, { image_url: bestImageUrl })
-      }
+      const imageUrl = await resolvePollImage({ id: pollId, topic: finalQuestion, category })
+      if (imageUrl) await updatePollFields(pollId, { image_url: imageUrl })
     } catch { /* keep fallback image */ }
 
     // Save multiple sources with AI-classified stances
     const sourcesToSave: NewPollSource[] = []
 
-    if (articles.length > 0 && process.env.OPENAI_API_KEY) {
+    if (articles.length > 0 && process.env.ANTHROPIC_API_KEY) {
       try {
         const stances = await classifyStances(articles, finalQuestion, parsedOptions)
         for (let i = 0; i < articles.length; i++) {
@@ -859,7 +831,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
     console.log(`[sources] enrichment found ${extraSources.length} extra sources from news APIs`)
 
     // Classify all extra sources through AI and filter out irrelevant ones
-    if (extraSources.length > 0 && process.env.OPENAI_API_KEY) {
+    if (extraSources.length > 0 && process.env.ANTHROPIC_API_KEY) {
       try {
         const stances = await classifyStances(extraSources, finalQuestion, parsedOptions)
         for (let i = 0; i < extraSources.length; i++) {
@@ -1051,7 +1023,7 @@ export async function POST(req: NextRequest): Promise<NextResponse> {
       const voicesForAI = preFiltered.length >= 5 ? preFiltered : allRawVoices
       console.log(`[voices] pre-filter: ${allRawVoices.length} raw -> ${preFiltered.length} keyword-matched, sending ${voicesForAI.length} to AI`)
 
-      if (voicesForAI.length > 0 && process.env.OPENAI_API_KEY) {
+      if (voicesForAI.length > 0 && process.env.ANTHROPIC_API_KEY) {
         let classifications: VoiceClassification[] = []
         try {
           classifications = await classifyVoiceStances(

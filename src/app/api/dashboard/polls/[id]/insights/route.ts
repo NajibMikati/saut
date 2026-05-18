@@ -1,8 +1,6 @@
 import { auth } from '@clerk/nextjs/server'
 import { getPollDetail } from '@/lib/dashboard/queries'
-import OpenAI from 'openai'
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY! })
+import { claudeText, parseClaudeJson } from '@/lib/anthropic'
 
 interface AIInsightsResult {
   brief: string
@@ -12,7 +10,7 @@ interface AIInsightsResult {
   arabic_vs_english: string
 }
 
-export async function GET(req: Request, { params }: { params: Promise<{ id: string }> }) {
+export async function GET(_req: Request, { params }: { params: Promise<{ id: string }> }) {
   const { userId } = await auth()
   if (!userId) return Response.json({ error: 'Unauthorized' }, { status: 401 })
 
@@ -32,13 +30,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
     `${o.name} (${o.percentage}%)`
   ).join(', ')
 
-  const [insightsResp, summariesResp] = await Promise.all([
-    openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      temperature: 0.3,
-      messages: [{
-        role: 'system',
-        content: `You are a senior intelligence analyst at a Lebanese government ministry. You write precise, insightful briefs about public opinion.
+  const insightsSystem = `You are a senior intelligence analyst at a Lebanese government ministry. You write precise, insightful briefs about public opinion.
 
 Analyze these ${voices.length} social media voices about: "${topic}"
 Current poll options: ${optionNames}
@@ -56,45 +48,40 @@ Return JSON with this exact structure:
   "arabic_vs_english": "Compare Arabic and English voices — are they aligned or divergent? Note any unique themes that appear only in one language."
 }
 
-Return 3-5 themes, 3 quotes. Be brutally honest and specific.`
-      }, {
-        role: 'user',
-        content: voiceTexts
-      }],
-      response_format: { type: 'json_object' },
-    }),
+Return 3-5 themes, 3 quotes. Be brutally honest and specific. Output only the JSON. No prose. No markdown fences.`
 
-    openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      temperature: 0.1,
-      messages: [{
-        role: 'system',
-        content: `For each social media voice about "${topic}", write a ONE-LINE summary (max 15 words) that captures their core argument, and assign a classification tag.
+  const summariesSystem = `For each social media voice about "${topic}", write a ONE-LINE summary (max 15 words) that captures their core argument, and assign a classification tag.
 
 Tags should be specific and descriptive, like: "Anti-establishment", "Pro-reform", "Diaspora perspective", "Economic anxiety", "Sectarian concern", "Youth frustration", "Pragmatist", "Institutional trust", "Foreign policy hawk", "Social justice advocate".
 
 Return JSON: { "summaries": [ { "idx": number, "summary": "...", "tag": "..." } ] }
 
-Voices may be in Arabic or English — handle both. Be precise, not generic.`
-      }, {
-        role: 'user',
-        content: voiceTexts
-      }],
-      response_format: { type: 'json_object' },
+Voices may be in Arabic or English — handle both. Be precise, not generic. Output only the JSON. No prose. No markdown fences.`
+
+  const [insightsRaw, summariesRaw] = await Promise.all([
+    claudeText(voiceTexts, {
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 2048,
+      temperature: 0.3,
+      system: insightsSystem,
+    }),
+    claudeText(voiceTexts, {
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 2048,
+      temperature: 0.1,
+      system: summariesSystem,
     }),
   ])
 
   let insights: AIInsightsResult = { brief: '', themes: [], quotes: [], risk_assessment: '', arabic_vs_english: '' }
   try {
-    const raw = insightsResp.choices[0]?.message?.content
-    if (raw) insights = JSON.parse(raw)
+    if (insightsRaw) insights = parseClaudeJson<AIInsightsResult>(insightsRaw)
   } catch { /* fallback */ }
 
   let summaries: { idx: number; summary: string; tag: string }[] = []
   try {
-    const raw = summariesResp.choices[0]?.message?.content
-    if (raw) {
-      const parsed = JSON.parse(raw)
+    if (summariesRaw) {
+      const parsed = parseClaudeJson<{ summaries?: { idx: number; summary: string; tag: string }[] }>(summariesRaw)
       summaries = parsed.summaries || []
     }
   } catch { /* fallback */ }

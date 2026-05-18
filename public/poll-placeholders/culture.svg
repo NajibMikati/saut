@@ -1,0 +1,19 @@
+<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Culture">
+  <rect width="400" height="250" fill="#ffffff"/>
+  <g stroke="#1a1a1a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- speech bubbles -->
+    <path d="M90,80 Q90,60 110,60 L200,60 Q220,60 220,80 L220,120 Q220,140 200,140 L130,140 L110,160 L115,140 Q90,140 90,120 Z"/>
+    <path d="M180,150 Q180,130 200,130 L290,130 Q310,130 310,150 L310,190 Q310,210 290,210 L230,210 L210,225 L215,210 Q180,210 180,190 Z" stroke-opacity="0.55"/>
+    <!-- dots inside -->
+    <g fill="#1a1a1a">
+      <circle cx="135" cy="100" r="2.5"/>
+      <circle cx="155" cy="100" r="2.5"/>
+      <circle cx="175" cy="100" r="2.5"/>
+    </g>
+    <g fill="#1a1a1a" fill-opacity="0.55">
+      <circle cx="225" cy="170" r="2.5"/>
+      <circle cx="245" cy="170" r="2.5"/>
+      <circle cx="265" cy="170" r="2.5"/>
+    </g>
+  </g>
+</svg>

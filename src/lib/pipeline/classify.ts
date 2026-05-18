@@ -1,11 +1,10 @@
-import OpenAI from 'openai'
+import Anthropic from '@anthropic-ai/sdk'
 import type { ScrapedPost, Classification } from './types'
-import { buildClassificationContext } from './context-builder'
 
-let _openai: OpenAI | null = null
-function getOpenAI() {
-  if (!_openai) _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 45_000 })
-  return _openai
+let _anthropic: Anthropic | null = null
+function getAnthropic() {
+  if (!_anthropic) _anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
+  return _anthropic
 }
 
 interface PollInfo {
@@ -15,113 +14,170 @@ interface PollInfo {
   category?: string | null
 }
 
+const SYSTEM_PROMPT = `You are a classifier that maps social media posts to debate polls. You will receive a list of POLLS and a list of POSTS. For each post, decide which (if any) poll it most clearly expresses an opinion on, and return a JSON array with:
+
+[
+  {
+    "post_index": <integer index of the post in the input array>,
+    "poll_id": <string id of the matched poll, or "none">,
+    "matched_option": <string id of the option the post aligns with, or null>,
+    "stance": "S" | "C" | "N" | "D",
+              // S=supports option, C=challenges option,
+              // N=neutral/observational, D=does not match clearly
+    "sentiment": <integer 0-100, 0=very negative, 100=very positive>,
+    "confidence": <float 0.0-1.0>
+  }
+]
+
+MATCHING RULES (strict, in order):
+1. The post must express an OPINION, not merely report news. News headlines and pure factual reports → poll_id: "none".
+2. The post must address the SAME debate the poll asks about. Topical adjacency is not enough; the post must take or imply a position relevant to the poll's question.
+3. The post may match ANY geographic origin. Do not down-weight posts that are not from a specific region. A post about US politics is as valid as a post about MENA, EU, Asia, or anywhere else.
+4. Language: posts may be in any language. Match on meaning.
+
+STANCE RULES:
+- S (Supports): post explicitly or strongly implicitly agrees with the matched_option.
+- C (Challenges): post explicitly or strongly implicitly disagrees with the matched_option.
+- N (Neutral): post discusses the topic without taking a side.
+- D (Does not match): use only when poll_id is "none".
+
+SENTIMENT: rate emotional valence of the post itself, 0-100.
+
+CONFIDENCE: your certainty in the (poll_id, matched_option, stance) triple. Be honest. Use values below 0.3 when uncertain.
+
+Return only the JSON array. No prose. No markdown fences. Use COMPACT JSON: no indentation, no spaces between fields. The full response must fit within 4096 tokens.`
+
+const STANCE_MAP: Record<string, Classification['stance']> = {
+  S: 'Supportive',
+  C: 'Critical',
+  N: 'Neutral',
+  D: 'Divided',
+}
+
+function buildPollsBlock(polls: PollInfo[]): string {
+  return (
+    'POLLS:\n' +
+    polls
+      .map(
+        (p) =>
+          `Poll "${p.id}": "${p.topic}" [${p.category ?? 'General'}] Options: [${p.options
+            .map((o) => `"${o.name}"`)
+            .join(', ')}]`,
+      )
+      .join('\n')
+  )
+}
+
+function buildPostsBlock(posts: ScrapedPost[]): string {
+  return (
+    'POSTS:\n' +
+    posts
+      .map((p, idx) => `[${idx}] ${p.platform} @${p.authorHandle} e:${p.engagement} "${p.content.slice(0, 300)}"`)
+      .join('\n')
+  )
+}
+
+function stripJsonFences(s: string): string {
+  return s
+    .replace(/^\s*```(?:json)?\s*/i, '')
+    .replace(/\s*```\s*$/i, '')
+    .trim()
+}
+
 export async function classifyBatch(
   posts: ScrapedPost[],
   polls: PollInfo[],
-  country: string,
-  category?: string | null,
+  _country: string,
+  _category?: string | null,
 ): Promise<Map<string, Classification>> {
   const results = new Map<string, Classification>()
   if (!posts.length || !polls.length) return results
 
-  const ctx = buildClassificationContext(country, category)
-
-  const pollCtx = polls
-    .map(p => `Poll "${p.id}": "${p.topic}" [${p.category ?? 'General'}] Options: [${p.options.map(o => `"${o.name}"`).join(', ')}]`)
-    .join('\n')
-
-  const prompt = `You are classifying social media posts from ${country} into polls. ${ctx}
-
-POLLS:
-${pollCtx}
-
-CRITICAL MATCHING RULES:
-1. Read the poll question CAREFULLY — match posts to the SPECIFIC topic, not a vaguely similar one.
-2. A post about an "ex-governor" is NOT relevant to a poll about a "new governor".
-3. A post about "electricity bills" IS relevant to a poll about "electricity reform".
-4. News headlines, article summaries, and bot-generated content should be skipped ("none").
-5. Only match to personal opinions, frustrations, hopes, or commentary from real people.
-6. If a post is borderline between two polls, pick the more specific match.
-7. If a post is truly about a completely different subject, return "none".
-
-STANCE RULES — Read carefully:
-- "S" (Supportive): The author clearly SUPPORTS the policy/position/action in the poll question. They think it's good, necessary, or a step in the right direction.
-- "C" (Critical): The author clearly OPPOSES or CRITICIZES the policy/position/action. They think it's bad, harmful, or wrong.
-- "N" (Neutral): The author is presenting INFORMATION without taking a side, OR is genuinely undecided, OR is asking a question without revealing their stance. THIS SHOULD BE 15-25% OF ALL CLASSIFICATIONS. If you're classifying < 10% as Neutral, you're being too aggressive about assigning stances to ambiguous content.
-- "D" (Divided): The author sees MERIT ON BOTH SIDES, expresses internal conflict, or explicitly says "on one hand... on the other hand." Expect 5-10%.
-
-CALIBRATION CHECK: In any batch of 25 posts, you should typically have:
-  - 8-12 Supportive
-  - 8-12 Critical
-  - 4-6 Neutral
-  - 1-3 Divided
-If your batch has 12 Supportive, 12 Critical, 1 Neutral, 0 Divided — you are being too binary. Re-examine the Neutral candidates.
-
-matchedOption: pick the closest poll option name, or "" if unclear.
-confidence: 0.0-1.0 (how specifically relevant the post is — 0.9+ means exact topic match)
-
-SENTIMENT SCORING (0-100):
-  0-15:  Rage, calls for action, profanity, "this is unacceptable"
-  15-30: Strong criticism, frustration, "this is a disaster"
-  30-45: Skepticism, doubt, disappointment, "I don't believe this will work"
-  45-55: Neutral, factual, mixed feelings, "let's wait and see"
-  55-70: Cautious optimism, conditional support, "could work if done right"
-  70-85: Clear support, enthusiasm, "this is a good move"
-  85-100: Strong endorsement, celebration, "exactly what we needed"
-The average sentiment for ANY batch should be between 35-55. If your batch average is outside this range, recalibrate.
-For MENA discourse, average is ~35-45. Score of 50+ is genuinely positive.
-
-Return JSON: {"r":[[index,poll_id,"stance",sentiment,"matched_option",confidence],...]}`
-
-  const text = posts
-    .map((p, idx) => `[${idx}] ${p.platform} @${p.authorHandle} e:${p.engagement} "${p.content.slice(0, 300)}"`)
-    .join('\n')
+  const pollsBlock = buildPollsBlock(polls)
+  const postsBlock = buildPostsBlock(posts)
 
   try {
-    const r = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o-mini',
+    const msg = await getAnthropic().messages.create({
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 4096,
       temperature: 0.15,
-      response_format: { type: 'json_object' },
+      system: [{ type: 'text', text: SYSTEM_PROMPT }],
       messages: [
-        { role: 'system', content: prompt },
-        { role: 'user', content: text },
+        {
+          role: 'user',
+          content: [
+            {
+              type: 'text',
+              text: pollsBlock,
+              cache_control: { type: 'ephemeral' },
+            },
+            {
+              type: 'text',
+              text: postsBlock,
+            },
+          ],
+        },
       ],
     })
 
-    const content = r.choices[0]?.message?.content ?? '{}'
-    const parsed = JSON.parse(content)
-    const STANCE_MAP: Record<string, string> = { S: 'Supportive', C: 'Critical', N: 'Neutral', D: 'Divided' }
-    const keys = Object.keys(parsed)
-    const firstKey = keys[0] as string | undefined
-    const items = parsed.r ?? parsed.classifications ?? parsed.results ?? (firstKey ? parsed[firstKey] : []) ?? []
+    const text = msg.content
+      .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+      .map((b) => b.text)
+      .join('')
 
-    for (const item of items) {
-      let idx: number, pollId: string, stance: string, sentiment: number, matchedOption: string, confidence: number
+    let parsed: unknown
+    try {
+      parsed = JSON.parse(stripJsonFences(text))
+    } catch {
+      // Fallback: try to extract the first JSON array from the response.
+      const m = text.match(/\[[\s\S]*\]/)
+      parsed = m ? JSON.parse(m[0]) : []
+    }
 
-      if (Array.isArray(item)) {
-        [idx, pollId, stance, sentiment, matchedOption, confidence] = item
-      } else {
-        idx = item.index; pollId = item.poll_id; stance = item.stance
-        sentiment = item.sentiment; matchedOption = item.matched_option; confidence = item.confidence
-      }
+    const items = Array.isArray(parsed)
+      ? parsed
+      : (parsed as { r?: unknown[]; results?: unknown[] })?.r ??
+        (parsed as { results?: unknown[] })?.results ??
+        []
 
-      if (pollId === 'none' || !polls.some(p => p.id === pollId)) continue
+    const pollIdSet = new Set(polls.map((p) => p.id))
+
+    for (const raw of items as Array<Record<string, unknown>>) {
+      const idx = Number(raw.post_index ?? raw.index ?? -1)
+      const pollId = String(raw.poll_id ?? 'none')
+      const stanceCode = String(raw.stance ?? 'D').toUpperCase()
+      const sentiment = Math.max(0, Math.min(100, Number(raw.sentiment ?? 50)))
+      const matchedOption = raw.matched_option == null ? '' : String(raw.matched_option)
+      const confidence = Math.max(0, Math.min(1, Number(raw.confidence ?? 0.5)))
+
+      if (pollId === 'none' || !pollIdSet.has(pollId)) continue
       const post = posts[idx]
       if (!post) continue
+
+      const stance = STANCE_MAP[stanceCode] ?? 'Neutral'
       results.set(post.externalId, {
         pollId,
-        stance: (STANCE_MAP[stance] ?? stance) as Classification['stance'],
-        sentiment: Math.max(0, Math.min(100, sentiment)),
-        matchedOption: matchedOption ?? '',
-        confidence: confidence ?? 0.5,
+        stance,
+        sentiment,
+        matchedOption,
+        confidence,
         keywords: [],
       })
     }
 
-    console.log(`[Classify] ${results.size}/${posts.length} posts matched to polls`)
+    const usage = msg.usage as unknown as {
+      input_tokens?: number
+      output_tokens?: number
+      cache_read_input_tokens?: number
+      cache_creation_input_tokens?: number
+    }
+    console.log(
+      `[Classify] ${results.size}/${posts.length} matched · ` +
+        `in=${usage?.input_tokens ?? '?'} out=${usage?.output_tokens ?? '?'} ` +
+        `cache_read=${usage?.cache_read_input_tokens ?? 0} cache_write=${usage?.cache_creation_input_tokens ?? 0}`,
+    )
   } catch (e) {
-    console.error(`[Classify] Failed:`, (e as Error).message?.slice(0, 200))
-    console.error(`[Classify] Stack:`, (e as Error).stack?.slice(0, 200))
+    console.error('[Classify] Failed:', (e as Error).message?.slice(0, 200))
   }
 
   return results

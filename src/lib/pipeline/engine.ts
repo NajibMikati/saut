@@ -5,8 +5,6 @@ import { preFilterRelevance, postFilterConfidence } from './relevance'
 import { scrapeReddit } from './scrapers/reddit'
 import { scrapeTwitter } from './scrapers/twitter'
 import { scrapeNews } from './scrapers/news'
-import { scrapeHackerNews } from './scrapers/hackernews'
-import { scrapeTelegram } from './scrapers/telegram'
 import { scrapeYouTube } from './scrapers/youtube'
 import { setCountryFilter } from './filters/account-filter'
 import { classifyBatch } from './classify'
@@ -15,6 +13,77 @@ import { updatePollStats, snapshotAllPollTrends } from './stats'
 import type { ScrapedPost, Classification, PipelineResult } from './types'
 import { withTimeout } from './utils'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
+
+// Per-run caps. API Direct billing is dominated by Twitter; Reddit is the
+// cheapest endpoint at ~$0.003/request so it stays uncapped.
+const MAX_TWITTER_QUERIES_PER_RUN = 10
+const MAX_NEWS_QUERIES_PER_RUN = 10
+const MAX_FORUMS_QUERIES_PER_RUN = 8
+const MAX_YOUTUBE_QUERIES_PER_RUN = 5
+
+function capQueries(label: string, queries: string[], max: number): string[] {
+  if (queries.length > max) {
+    console.log(`[Engine] ${label} queries capped: ${queries.length} → ${max}`)
+    return queries.slice(0, max)
+  }
+  return queries
+}
+
+async function sendZeroVoiceAlert(args: {
+  runId: string | undefined
+  workspace: string
+  scraped: number
+  preFiltered: number
+  classified: number
+  filtered: number
+  inserted: number
+  startedAt: string
+}) {
+  try {
+    const { Resend } = await import('resend')
+    const resend = new Resend(process.env.RESEND_API_KEY!)
+    const subject = args.scraped === 0
+      ? '[Saut Alert] Pipeline ingested 0 voices — ALL SCRAPERS RETURNED EMPTY'
+      : '[Saut Alert] Pipeline ingested 0 voices — classifier or filter rejected everything'
+
+    const body = `Pipeline run completed but ingested 0 voices.
+
+Workspace: ${args.workspace}
+Run ID: ${args.runId ?? 'n/a'}
+Started: ${args.startedAt}
+Posts scraped:      ${args.scraped}
+Posts pre-filtered: ${args.preFiltered}
+Posts classified:   ${args.classified}
+Posts post-filter:  ${args.filtered}
+Voices inserted:    ${args.inserted}
+
+Diagnosis hints:
+- posts_scraped === 0
+    → check API Direct billing at apidirect.io/dashboard
+      (daily cap may be hit) or scan Vercel logs for 4xx/5xx
+      from API Direct.
+
+- posts_scraped > 0 but classified === 0
+    → check Anthropic billing at console.anthropic.com
+      (credits exhausted) or scan Vercel logs for Anthropic
+      API errors.
+
+- classified > 0 but inserted === 0
+    → check the post-filter confidence threshold and the
+      ingest dedup logic. Possible regression.
+
+Supabase pipeline_runs filter: id = ${args.runId ?? 'n/a'}
+`
+
+    const from = process.env.ALERT_FROM_EMAIL || 'alerts@saut.app'
+    const to = process.env.ALERT_TO_EMAIL || 'najib@saut.app'
+    await resend.emails.send({ from, to, subject, text: body })
+    console.log('[Alert] Zero-voice email sent')
+  } catch (e) {
+    console.error('[Alert] Failed to send Resend email:', (e as Error).message)
+    // do not throw — alerting failure must not break the pipeline
+  }
+}
 
 /* ─── Save news articles as poll_sources ─── */
 
@@ -213,22 +282,26 @@ export async function runB2CPipeline(): Promise<PipelineResult> {
 
   log.push(`[B2C] ${uniqueQueries.length} queries, ${allSubs.length} subreddits (offset ${runOffset})`)
 
+  // Cap expensive endpoints. Reddit stays uncapped (cheapest endpoint).
+  const twitterQueries = capQueries('Twitter', uniqueQueries, MAX_TWITTER_QUERIES_PER_RUN)
+  const newsQueries    = capQueries('News',    uniqueQueries, MAX_NEWS_QUERIES_PER_RUN)
+  const youtubeQueries = capQueries('YouTube', uniqueQueries, MAX_YOUTUBE_QUERIES_PER_RUN)
+
   const SCRAPER_TIMEOUT = 25_000
-  const [r, t, n, h, yt] = await Promise.allSettled([
+  const [r, t, n, yt] = await Promise.allSettled([
     withTimeout(scrapeReddit(allSubs, uniqueQueries), SCRAPER_TIMEOUT, 'Reddit'),
-    withTimeout(scrapeTwitter(uniqueQueries, '', globalCfg), SCRAPER_TIMEOUT, 'Twitter'),
-    withTimeout(scrapeNews(uniqueQueries, '', 20, globalCfg), SCRAPER_TIMEOUT, 'News'),
-    withTimeout(scrapeHackerNews(uniqueQueries.slice(0, 8)), SCRAPER_TIMEOUT, 'HN'),
-    withTimeout(scrapeYouTube(uniqueQueries.slice(0, 5), ''), SCRAPER_TIMEOUT, 'YouTube'),
+    withTimeout(scrapeTwitter(twitterQueries, '', globalCfg), SCRAPER_TIMEOUT, 'Twitter'),
+    withTimeout(scrapeNews(newsQueries, '', 20, globalCfg), SCRAPER_TIMEOUT, 'News'),
+    withTimeout(scrapeYouTube(youtubeQueries, ''), SCRAPER_TIMEOUT, 'YouTube'),
   ])
 
   const ok = (x: PromiseSettledResult<ScrapedPost[]>) => x.status === 'fulfilled' ? x.value : []
-  const all = [...ok(r), ...ok(t), ...ok(n), ...ok(h), ...ok(yt)]
-  const scrapeMsg = `[B2C] Scraped: R${ok(r).length} X${ok(t).length} N${ok(n).length} HN${ok(h).length} YT${ok(yt).length} = ${all.length}`
+  const all = [...ok(r), ...ok(t), ...ok(n), ...ok(yt)]
+  const scrapeMsg = `[B2C] Scraped: R${ok(r).length} X${ok(t).length} N${ok(n).length} YT${ok(yt).length} = ${all.length}`
   console.log(scrapeMsg)
   log.push(scrapeMsg)
 
-  for (const [label, res] of [['Reddit', r], ['Twitter', t], ['News', n], ['HN', h], ['YouTube', yt]] as const) {
+  for (const [label, res] of [['Reddit', r], ['Twitter', t], ['News', n], ['YouTube', yt]] as const) {
     if (res.status === 'rejected') log.push(`[B2C] ${label} failed: ${(res.reason as Error)?.message?.slice(0, 80)}`)
   }
 
@@ -240,10 +313,13 @@ export async function runB2CPipeline(): Promise<PipelineResult> {
   const relevant = preFilterRelevance(all, withOpts, topicQueries, undefined)
   log.push(`[B2C] Pre-filter: ${all.length} -> ${relevant.length}`)
 
+  // 50 posts × ~60 tokens output each ≈ 3000 tokens, well under the
+  // 4096-token cap Claude has been pinned to. Above ~60 the classifier
+  // truncates and the JSON parse drops to zero matches.
   let toClassify = relevant
-  if (relevant.length > 80) {
+  if (relevant.length > 50) {
     relevant.sort((a, b) => b.engagement - a.engagement)
-    toClassify = relevant.slice(0, 80)
+    toClassify = relevant.slice(0, 50)
   }
 
   let allCls: Map<string, Classification>
@@ -287,6 +363,19 @@ export async function runB2CPipeline(): Promise<PipelineResult> {
 
   const dur = +((Date.now() - start) / 1000).toFixed(1)
   log.push(`[B2C] Done in ${dur}s — ${affected.length} polls updated`)
+
+  if (inserted === 0) {
+    await sendZeroVoiceAlert({
+      runId: undefined,
+      workspace: 'B2C',
+      scraped: all.length,
+      preFiltered: relevant.length,
+      classified: allCls.size,
+      filtered: filtered.size,
+      inserted,
+      startedAt: new Date(start).toISOString(),
+    })
+  }
 
   return {
     workspace: 'B2C',
@@ -346,8 +435,7 @@ async function updatePipelineRun(
           reddit: result.log?.find(l => l.includes('Scraped'))?.match(/R(\d+)/)?.[1] ?? '0',
           twitter: result.log?.find(l => l.includes('Scraped'))?.match(/X(\d+)/)?.[1] ?? '0',
           news: result.log?.find(l => l.includes('Scraped'))?.match(/N(\d+)/)?.[1] ?? '0',
-          hackernews: result.log?.find(l => l.includes('Scraped'))?.match(/HN(\d+)/)?.[1] ?? '0',
-          telegram: result.log?.find(l => l.includes('Scraped'))?.match(/TG(\d+)/)?.[1] ?? '0',
+          youtube: result.log?.find(l => l.includes('Scraped'))?.match(/YT(\d+)/)?.[1] ?? '0',
         },
         log: result.log ?? [],
         error: result.error ?? null,
@@ -426,25 +514,30 @@ export async function runPipelineForWorkspace(workspaceId: string): Promise<Pipe
   )
   log.push(`[Engine] ${queries.twitter.length} queries, ${queries.reddit.subreddits.length} subreddits`)
 
+  // Cap expensive endpoints per run.
+  const twitterQueries = capQueries('Twitter', queries.twitter, MAX_TWITTER_QUERIES_PER_RUN)
+  const newsQueries    = capQueries('News',    queries.news,    MAX_NEWS_QUERIES_PER_RUN)
+  const forumsQueries  = capQueries('Forums',  queries.allKeywords ?? [], MAX_FORUMS_QUERIES_PER_RUN)
+  const youtubeQueries = capQueries('YouTube', queries.news.slice(0, MAX_YOUTUBE_QUERIES_PER_RUN), MAX_YOUTUBE_QUERIES_PER_RUN)
+  void forumsQueries // Reserved for future per-platform calls; currently routed via news + reddit.
+
   const SCRAPER_TIMEOUT = 25_000
-  const [r, t, n, h, yt, tg] = await Promise.allSettled([
+  const [r, t, n, yt] = await Promise.allSettled([
     withTimeout(scrapeReddit(queries.reddit.subreddits, queries.reddit.queries), SCRAPER_TIMEOUT, 'Reddit'),
-    withTimeout(scrapeTwitter(queries.twitter, ws.country ?? '', cfg), SCRAPER_TIMEOUT, 'Twitter'),
-    withTimeout(scrapeNews(queries.news, ws.country ?? '', 15, cfg), SCRAPER_TIMEOUT, 'News'),
-    withTimeout(scrapeHackerNews(queries.news.slice(0, 3)), SCRAPER_TIMEOUT, 'HN'),
-    withTimeout(scrapeYouTube(queries.news.slice(0, 3), ws.country ?? ''), SCRAPER_TIMEOUT, 'YouTube'),
-    withTimeout(scrapeTelegram(ws.country ?? '', queries.allKeywords, 15, cfg), SCRAPER_TIMEOUT, 'Telegram'),
+    withTimeout(scrapeTwitter(twitterQueries, ws.country ?? '', cfg), SCRAPER_TIMEOUT, 'Twitter'),
+    withTimeout(scrapeNews(newsQueries, ws.country ?? '', 15, cfg), SCRAPER_TIMEOUT, 'News'),
+    withTimeout(scrapeYouTube(youtubeQueries, ws.country ?? ''), SCRAPER_TIMEOUT, 'YouTube'),
   ])
 
   const ok = (x: PromiseSettledResult<ScrapedPost[]>) =>
     x.status === 'fulfilled' ? x.value : []
 
-  const all = [...ok(r), ...ok(t), ...ok(n), ...ok(h), ...ok(yt), ...ok(tg)]
-  const scrapeMsg = `[Engine] Scraped: R${ok(r).length} X${ok(t).length} N${ok(n).length} HN${ok(h).length} YT${ok(yt).length} TG${ok(tg).length} = ${all.length}`
+  const all = [...ok(r), ...ok(t), ...ok(n), ...ok(yt)]
+  const scrapeMsg = `[Engine] Scraped: R${ok(r).length} X${ok(t).length} N${ok(n).length} YT${ok(yt).length} = ${all.length}`
   console.log(scrapeMsg)
   log.push(scrapeMsg)
 
-  for (const [label, res] of [['Reddit', r], ['Twitter', t], ['News', n], ['HN', h], ['YouTube', yt], ['TG', tg]] as const) {
+  for (const [label, res] of [['Reddit', r], ['Twitter', t], ['News', n], ['YouTube', yt]] as const) {
     if (res.status === 'rejected') console.warn(`[Engine] ${label} failed:`, (res.reason as Error)?.message?.slice(0, 80))
   }
 
@@ -467,9 +560,9 @@ export async function runPipelineForWorkspace(workspaceId: string): Promise<Pipe
   log.push(`[Engine] Pre-filter: ${all.length} -> ${relevant.length}`)
 
   let toClassify = relevant
-  if (relevant.length > 60) {
+  if (relevant.length > 40) {
     relevant.sort((a, b) => b.engagement - a.engagement)
-    toClassify = relevant.slice(0, 60)
+    toClassify = relevant.slice(0, 40)
   }
   console.log(`[Engine] Classifying ${toClassify.length} posts against ${withOpts.length} polls`)
   let allCls: Map<string, Classification>
@@ -516,5 +609,19 @@ export async function runPipelineForWorkspace(workspaceId: string): Promise<Pipe
     log,
   }
   await updatePipelineRun(supabase, runId, 'completed', result)
+
+  if (inserted === 0) {
+    await sendZeroVoiceAlert({
+      runId,
+      workspace: ws.org_name,
+      scraped: all.length,
+      preFiltered: relevant.length,
+      classified: allCls.size,
+      filtered: filtered.size,
+      inserted,
+      startedAt: new Date(start).toISOString(),
+    })
+  }
+
   return result
 }

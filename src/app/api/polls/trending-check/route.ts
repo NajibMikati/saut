@@ -3,13 +3,27 @@ import { searchAllPlatforms } from '@/lib/apis/apidirect'
 import { GNEWS_REGIONS, type GNewsRegion } from '@/lib/rss-news'
 import { searchNewsData } from '@/lib/apis/newsdata'
 import { getAllQuestions } from '@/lib/poll-store'
-import OpenAI from 'openai'
+import Anthropic from '@anthropic-ai/sdk'
 
 const MIN_SOCIAL_POSTS = 3
-let _openai: OpenAI | null = null
-function getOpenAI() {
-  if (!_openai) _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
-  return _openai
+let _anthropic: Anthropic | null = null
+function getAnthropic() {
+  if (!_anthropic) _anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
+  return _anthropic
+}
+
+async function claudeCompleteJson(prompt: string, opts: { max_tokens?: number; temperature?: number } = {}): Promise<string> {
+  const msg = await getAnthropic().messages.create({
+    model: 'claude-opus-4-7',
+    max_tokens: opts.max_tokens ?? 4096,
+    temperature: opts.temperature ?? 0.3,
+    messages: [{ role: 'user', content: prompt }],
+  })
+  return msg.content
+    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+    .map((b) => b.text)
+    .join('')
+    .trim()
 }
 
 interface RegionConfig {
@@ -229,21 +243,14 @@ Respond with ONLY a JSON array of strings, no markdown:
 ["topic 1", "topic 2", "topic 3"]`
 
   try {
-    const response = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.6,
-      max_tokens: 200,
-    })
-
-    const text = response.choices[0]?.message?.content?.trim() ?? '[]'
+    const text = await claudeCompleteJson(prompt, { max_tokens: 4096, temperature: 0.3 })
     const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
     const topics = JSON.parse(cleaned) as string[]
 
-    console.log(`[trending-check] region=${config.label} GPT extracted: ${topics.join(', ')}`)
+    console.log(`[trending-check] region=${config.label} Claude extracted: ${topics.join(', ')}`)
     return topics.filter((t) => typeof t === 'string' && t.length > 2)
   } catch (err) {
-    console.error(`[trending-check] GPT extraction failed for ${config.label}:`, err)
+    console.error(`[trending-check] Claude extraction failed for ${config.label}:`, err)
     return fallbackExtraction(headlines).slice(0, 2)
   }
 }
@@ -377,14 +384,7 @@ Respond ONLY with a JSON array, no markdown:
 [{"topic": "...", "search_keywords": "...", "region": "North America", "category": "Economics"}, ...]`
 
   try {
-    const response = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o-mini',
-      messages: [{ role: 'user', content: prompt }],
-      temperature: 0.7,
-      max_tokens: 1000,
-    })
-
-    const text = response.choices[0]?.message?.content?.trim() ?? '[]'
+    const text = await claudeCompleteJson(prompt, { max_tokens: 4096, temperature: 0.3 })
     const cleaned = text.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
     const parsed = JSON.parse(cleaned) as (TopicWithRegion | string)[]
 
@@ -409,11 +409,11 @@ Respond ONLY with a JSON array, no markdown:
     for (const t of structured) {
       regionCounts[t.region] = (regionCounts[t.region] || 0) + 1
     }
-    console.log(`[trending-check] global GPT extracted ${structured.length}: ${JSON.stringify(regionCounts)}`)
+    console.log(`[trending-check] global Claude extracted ${structured.length}: ${JSON.stringify(regionCounts)}`)
     console.log(`[trending-check] topics: ${structured.map((t) => `[${t.region}/${t.category || '?'}] "${t.search_keywords}" → ${t.topic}`).join(' | ')}`)
     return structured
   } catch (err) {
-    console.error('[trending-check] GPT extraction failed:', err)
+    console.error('[trending-check] Claude extraction failed:', err)
     return fallbackExtraction(regionHeadlines.map((h) => h.title)).map((t) => ({ topic: t, search_keywords: t.slice(0, 40), region: 'Global' }))
   }
 }

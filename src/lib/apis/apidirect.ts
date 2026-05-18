@@ -178,6 +178,44 @@ export async function searchAllPlatforms(
   return result
 }
 
+export interface ApiDirectYouTubeVideo {
+  title: string
+  url: string
+  description?: string
+  channel?: string
+  channel_url?: string
+  thumbnail?: string
+  published_at?: string
+  views?: number
+  likes?: number
+}
+
+export async function searchYouTube(
+  query: string,
+  opts: { limit?: number; country?: string } = {},
+): Promise<ApiDirectYouTubeVideo[]> {
+  if (!API_KEY) return []
+  const params = new URLSearchParams({ query, sort_by: 'most_recent' })
+  if (opts.limit) params.set('limit', String(opts.limit))
+  if (opts.country) params.set('country', opts.country)
+
+  try {
+    const res = await fetch(`${BASE}/youtube/videos?${params}`, {
+      headers: { 'X-API-Key': API_KEY },
+      signal: AbortSignal.timeout(12000),
+    })
+    if (!res.ok) {
+      console.warn(`[YouTube/AD] "${query}" status ${res.status}`)
+      return []
+    }
+    const data = (await res.json()) as { results?: ApiDirectYouTubeVideo[]; videos?: ApiDirectYouTubeVideo[] }
+    return data.results ?? data.videos ?? []
+  } catch (err) {
+    console.log(`[YouTube/AD] "${query}" error:`, (err as Error).message?.slice(0, 80))
+    return []
+  }
+}
+
 export interface ApiDirectArticle {
   title: string
   url: string

@@ -1,11 +1,5 @@
-import OpenAI from 'openai'
 import { unstable_cache } from 'next/cache'
-
-let _openai: OpenAI | null = null
-function getOpenAI() {
-  if (!_openai) _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 30_000 })
-  return _openai
-}
+import { claudeText, parseClaudeJson } from '@/lib/anthropic'
 
 export interface AITimelineEvent {
   date: string
@@ -67,24 +61,25 @@ Return JSON:
 }`
 
   try {
-    const r = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o-mini',
+    const text = await claudeText(prompt, {
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 1024,
       temperature: 0.2,
-      response_format: { type: 'json_object' },
-      messages: [
-        { role: 'system', content: 'You provide factual, balanced context for public opinion polls. Output JSON only.' },
-        { role: 'user', content: prompt },
-      ],
+      system: 'You provide factual, balanced context for public opinion polls. Output JSON only — no prose, no markdown fences.',
     })
-
-    const text = r.choices?.[0]?.message?.content
     if (!text) return { bio: '', events: [] }
 
-    const parsed = JSON.parse(text)
+    interface RawEvent {
+      date?: string
+      summary?: string
+      sourceIndex?: number | null
+      type?: string
+    }
+    const parsed = parseClaudeJson<{ bio?: string; events?: RawEvent[] }>(text)
     const bio: string = parsed.bio || ''
-    const events: AITimelineEvent[] = (parsed.events || [])
-      .filter((e: { date?: string; summary?: string }) => e.date && e.summary)
-      .map((e: { date: string; summary: string; sourceIndex?: number | null; type?: string }) => {
+    const events: AITimelineEvent[] = (parsed.events ?? [])
+      .filter((e): e is RawEvent & { date: string; summary: string } => Boolean(e.date && e.summary))
+      .map((e) => {
         let url: string | undefined
         if (e.sourceIndex != null && sources[e.sourceIndex]?.url) {
           url = sources[e.sourceIndex]!.url
@@ -100,7 +95,7 @@ Return JSON:
     events.sort((a, b) => b.date.localeCompare(a.date))
     return { bio, events: events.slice(0, 6) }
   } catch (e) {
-    console.error('[events] GPT context generation failed:', e)
+    console.error('[events] Claude context generation failed:', e)
     return { bio: '', events: [] }
   }
 }

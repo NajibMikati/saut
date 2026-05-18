@@ -1,8 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { auth } from '@clerk/nextjs/server'
-import OpenAI from 'openai'
-
-const openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY })
+import { claudeText, parseClaudeJson } from '@/lib/anthropic'
 
 export async function POST(req: NextRequest) {
   try {
@@ -12,15 +10,7 @@ export async function POST(req: NextRequest) {
     const { text, topic, stance, platform } = await req.json()
     if (!text) return NextResponse.json({ error: 'text required' }, { status: 400 })
 
-    const res = await openai.chat.completions.create({
-      model: 'gpt-4o-mini',
-      temperature: 0.3,
-      max_tokens: 200,
-      response_format: { type: 'json_object' },
-      messages: [
-        {
-          role: 'system',
-          content: `You dissect public voices from social media. Given a post, explain what the person is really saying in 1-2 clear sentences. Then give a short classification tag (2-4 words).
+    const system = `You dissect public voices from social media. Given a post, explain what the person is really saying in 1-2 clear sentences. Then give a short classification tag (2-4 words).
 
 Rules:
 - Write in third person ("This person believes...", "The author argues...")
@@ -28,19 +18,21 @@ Rules:
 - If the text is in Arabic, still write the summary in English
 - The tag should capture the emotional/ideological position (e.g., "Anti-establishment anger", "Cautious optimism", "Diaspora frustration", "Economic anxiety", "Reform advocate")
 
-Return JSON: { "summary": "...", "tag": "..." }`,
-        },
-        {
-          role: 'user',
-          content: `Platform: ${platform || 'unknown'}
+Return JSON: { "summary": "...", "tag": "..." }
+Output only the JSON. No prose. No markdown fences.`
+
+    const user = `Platform: ${platform || 'unknown'}
 Poll topic: ${topic || 'general'}
 Detected stance: ${stance || 'unknown'}
-Post text: "${text}"`,
-        },
-      ],
-    })
+Post text: "${text}"`
 
-    const parsed = JSON.parse(res.choices[0]?.message?.content ?? '{}')
+    const raw = await claudeText(user, {
+      model: 'claude-haiku-4-5-20251001',
+      max_tokens: 256,
+      temperature: 0.3,
+      system,
+    })
+    const parsed = parseClaudeJson<{ summary?: string; tag?: string }>(raw)
     return NextResponse.json(parsed)
   } catch (e) {
     console.error('[voice-summary]', e)

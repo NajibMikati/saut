@@ -1,0 +1,13 @@
+<svg viewBox="0 0 400 250" xmlns="http://www.w3.org/2000/svg" preserveAspectRatio="xMidYMid meet" role="img" aria-label="Sports">
+  <rect width="400" height="250" fill="#ffffff"/>
+  <g stroke="#1a1a1a" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <!-- stadium outline -->
+    <ellipse cx="200" cy="170" rx="140" ry="50" stroke-opacity="0.25"/>
+    <ellipse cx="200" cy="170" rx="100" ry="35" stroke-opacity="0.4"/>
+    <line x1="200" y1="135" x2="200" y2="205" stroke-opacity="0.4"/>
+    <!-- ball / trophy -->
+    <circle cx="200" cy="100" r="28"/>
+    <path d="M200,72 L200,128 M172,100 L228,100" stroke-opacity="0.55"/>
+    <path d="M180,82 L220,82 M180,118 L220,118 M186,90 L186,110 M214,90 L214,110" stroke-opacity="0.35"/>
+  </g>
+</svg>

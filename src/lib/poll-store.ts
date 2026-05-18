@@ -1,5 +1,12 @@
 import type { Poll, PollOption, PollTrend, PollCategory } from '@/types'
 import { createServiceClient } from './supabase/server'
+import { processData as lttbProcess } from 'downsample-lttb'
+
+// Cap the number of distinct snapshots we ship to the client. The chart
+// can't render more than a few hundred points meaningfully and LTTB
+// preserves the visual shape of the series. Per the latency audit this
+// alone shrinks the trends payload from ~1.5 MB to <80 kB.
+const TRENDS_SNAPSHOT_CAP = 500
 
 interface DbPoll {
   id: string
@@ -202,17 +209,54 @@ export async function getTrends(pollId: string): Promise<PollTrend[]> {
   const supabase = createServiceClient()
   const { data, error } = await supabase
     .from('poll_trends')
-    .select('*')
+    .select('poll_id, option_name, percentage, snapshot_at')
     .eq('poll_id', pollId)
     .order('snapshot_at', { ascending: true })
 
   if (error || !data) return []
-  return (data as { poll_id: string; option_name: string; percentage: number; snapshot_at: string }[]).map((r) => ({
-    poll_id: r.poll_id,
-    option_name: r.option_name,
-    percentage: r.percentage,
-    snapshot_at: r.snapshot_at,
-  }))
+
+  const rows = data as PollTrend[]
+  if (rows.length === 0) return []
+
+  // Trends are one row per (snapshot, option). Group by snapshot first so
+  // we downsample on whole snapshots — losing an entire snapshot keeps the
+  // per-option shape intact; losing individual option rows would break it.
+  const snapshotMap = new Map<string, PollTrend[]>()
+  const order: string[] = []
+  for (const row of rows) {
+    const key = row.snapshot_at
+    const bucket = snapshotMap.get(key)
+    if (bucket) {
+      bucket.push(row)
+    } else {
+      snapshotMap.set(key, [row])
+      order.push(key)
+    }
+  }
+
+  if (order.length <= TRENDS_SNAPSHOT_CAP) return rows
+
+  // Composite y-value per snapshot: sum of squared percentages.
+  // Acts as a "movement intensity" proxy — snapshots where one option is
+  // dominating (or two are flipping) score higher than a flat split, so
+  // LTTB preserves the visually-interesting inflection points.
+  const points = order.map<[number, number]>((snapshotAt, i) => {
+    const bucket = snapshotMap.get(snapshotAt)!
+    let intensity = 0
+    for (const r of bucket) intensity += r.percentage * r.percentage
+    return [i, intensity]
+  })
+
+  const sampled = lttbProcess(points, TRENDS_SNAPSHOT_CAP) as [number, number][]
+  const keep = new Set<number>(sampled.map((p) => p[0]))
+
+  const result: PollTrend[] = []
+  for (let i = 0; i < order.length; i++) {
+    if (!keep.has(i)) continue
+    const bucket = snapshotMap.get(order[i]!)!
+    for (const r of bucket) result.push(r)
+  }
+  return result
 }
 
 export async function getPollSource(pollId: string): Promise<{ headline: string | null; url: string | null }> {
@@ -527,6 +571,63 @@ export async function addComment(comment: {
 export async function likeComment(commentId: number): Promise<void> {
   const supabase = createServiceClient()
   await supabase.rpc('increment_comment_likes', { comment_id: commentId })
+}
+
+/**
+ * Returns related polls + their options in ONE Supabase round-trip.
+ *
+ * Replaces the previous waterfall of getRelatedPolls() → getOptionsByPollIds()
+ * (and a getPollById() lookup that's redundant when the caller already has the
+ * current poll's category). Uses PostgREST's FK-embedded select so options
+ * come back nested under each poll row.
+ */
+export async function getRelatedPollsWithOptions(
+  currentId: string,
+  currentCategory: string | null,
+  count = 3,
+): Promise<{ poll: Poll; options: PollOption[] }[]> {
+  const supabase = createServiceClient()
+
+  type Row = DbPoll & { poll_options: DbOption[] | null }
+
+  async function fetchBatch(opts: {
+    excludeIds: string[]
+    category?: string | null
+    limit: number
+  }): Promise<Row[]> {
+    let q = supabase
+      .from('polls')
+      .select('*, poll_options(*)')
+      .eq('status', 'active')
+      .eq('is_live', true)
+      .order('created_at', { ascending: false })
+      .limit(opts.limit)
+
+    if (opts.category) q = q.eq('category', opts.category)
+    if (opts.excludeIds.length === 1) {
+      q = q.neq('id', opts.excludeIds[0]!)
+    } else if (opts.excludeIds.length > 1) {
+      q = q.not('id', 'in', `(${opts.excludeIds.join(',')})`)
+    }
+    const { data } = await q
+    return (data ?? []) as Row[]
+  }
+
+  const primary = currentCategory
+    ? await fetchBatch({ excludeIds: [currentId], category: currentCategory, limit: count })
+    : []
+
+  let rows: Row[] = primary
+  if (rows.length < count) {
+    const excludeIds = [currentId, ...rows.map((r) => r.id)]
+    const more = await fetchBatch({ excludeIds, limit: count - rows.length })
+    rows = rows.concat(more)
+  }
+
+  return rows.map((r) => ({
+    poll: dbPollToApp(r),
+    options: (r.poll_options ?? []).map(dbOptionToApp),
+  }))
 }
 
 export async function getRelatedPolls(currentId: string, count = 3): Promise<Poll[]> {

@@ -2,11 +2,9 @@
 
 import { useState, useMemo, useCallback, useEffect, useRef } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
-import type { Poll, PollResult, PollTrend, PollOption } from '@/types'
+import type { Poll, PollResult } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
-import { PollChart } from '@/components/poll/PollChart'
 import { PollVoteCard } from '@/components/poll/PollVoteCard'
-import { PollRelated } from '@/components/poll/PollRelated'
 import { Share2, Link2, ImageDown, Bookmark, ArrowLeft } from 'lucide-react'
 import { SiX } from 'react-icons/si'
 import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
@@ -14,22 +12,27 @@ import { FaXTwitter } from 'react-icons/fa6'
 import { FaRedditAlien, FaYoutube, FaTelegram } from 'react-icons/fa'
 
 import { PollVoices } from '@/components/poll/PollVoices'
-import { PollTimeline } from '@/components/poll/PollTimeline'
 import { PollSources } from '@/components/poll/PollSources'
-import { PollInsights } from '@/components/poll/PollInsights'
 
 /* ─── Types ─── */
 
-interface TimelineEvent { date: string; label: string; url?: string; impact: string | null; type: 'source' | 'spike' | 'recent' | 'historical' }
 interface CommentData { id: number; userName: string; userAvatar: string | null; content: string; optionName: string | null; likes: number; createdAt: string }
 
 interface Props {
-  poll: Poll; result: PollResult; trends: PollTrend[]; sources: SeedSource[]; voices: SeedVoice[]
-  relatedPolls: Poll[]; relatedOptions: Record<string, PollOption[]>
-  countries?: { name: string; flag: string; cca2: string }[]; events?: TimelineEvent[]
-  pollBio?: string
+  poll: Poll; result: PollResult; sources: SeedSource[]; voices: SeedVoice[]
+  countries?: { name: string; flag: string; cca2: string }[]
   userVote?: string | null; voteCounts?: Record<string, number>; voteTotal?: number
   isSignedIn?: boolean; comments?: CommentData[]
+  /** Streamed via <Suspense>: chart for the Overview tab. */
+  chartSlot: React.ReactNode
+  /** Streamed via <Suspense>: full Insights tab content. */
+  insightsSlot: React.ReactNode
+  /** Streamed via <Suspense>: Claude-generated bio paragraph in Overview. */
+  bioSlot: React.ReactNode
+  /** Streamed via <Suspense>: Timeline tab content. */
+  timelineSlot: React.ReactNode
+  /** Streamed via <Suspense>: Related Polls section in Overview. */
+  relatedSlot: React.ReactNode
 }
 
 /* ─── Helpers ─── */
@@ -111,10 +114,11 @@ const TAB_LABELS: Record<TabId, string> = {
 /* ─── Main Component ─── */
 
 export function PollDetailClient({
-  poll, result, trends, sources, voices, relatedPolls, relatedOptions,
-  countries = [], events = [], pollBio = '',
+  poll, result, sources, voices,
+  countries = [],
   userVote: initialUserVote = null, voteCounts: initialVoteCounts = {}, voteTotal: initialVoteTotal = 0,
   isSignedIn = false, comments: initialComments = [],
+  chartSlot, insightsSlot, bioSlot, timelineSlot, relatedSlot,
 }: Props) {
   const [selectedOption, setSelectedOption] = useState<string | null>(initialUserVote)
   const [hasVoted, setHasVoted] = useState(!!initialUserVote)
@@ -146,7 +150,6 @@ export function PollDetailClient({
   const heroRef = useRef<HTMLDivElement>(null)
 
   const { options } = result
-  const optionNames = options.map(o => o.name)
   const leading = options[0]
   const animatedPct = useCountUp(leading?.percentage ?? 0)
 
@@ -163,12 +166,6 @@ export function PollDetailClient({
     return c
   }, [voices])
 
-  const qualifiedRelated = useMemo(() =>
-    relatedPolls.filter(rp => (relatedOptions[rp.id] ?? []).reduce((s, o) => s + o.post_count, 0) >= 10).slice(0, 3),
-  [relatedPolls, relatedOptions])
-
-  const realEvents = useMemo(() => events.filter(e => e.label !== 'Poll created'), [events])
-
   const sortedComments = useMemo(() => {
     const arr = [...comments]
     if (commentSort === 'top') arr.sort((a, b) => b.likes - a.likes)
@@ -176,15 +173,17 @@ export function PollDetailClient({
     return arr
   }, [comments, commentSort])
 
+  // Slot availability — these are passed as <Suspense> nodes, never null, so
+  // we always show every tab whose data path could plausibly resolve. The
+  // suspended sections render their own empty states when the resolved data
+  // turns out to be missing (e.g. no Claude events).
   const availableTabs = useMemo<TabId[]>(() => {
-    const tabs: TabId[] = ['overview']
-    if (trends.length > 0) tabs.push('insights')
+    const tabs: TabId[] = ['overview', 'insights']
     if (voices.length > 0) tabs.push('voices')
-    tabs.push('discussion')
-    if (realEvents.length > 0) tabs.push('timeline')
+    tabs.push('discussion', 'timeline')
     if (sources.length > 0) tabs.push('sources')
     return tabs
-  }, [trends.length, voices.length, realEvents.length, sources.length])
+  }, [voices.length, sources.length])
 
   const pollUrl = typeof window !== 'undefined' ? window.location.href : `https://www.saut.app/poll/${poll.id}`
   const shareText = hasVoted && selectedOption
@@ -369,40 +368,14 @@ export function PollDetailClient({
               {activeTab === 'overview' && (
                 <>
                   {options.length > 0 && (
-                    <div className="mb-10">
-                      <PollChart trends={trends} optionNames={optionNames} height={320} />
-                    </div>
+                    <div className="mb-10">{chartSlot}</div>
                   )}
-                  {pollBio && (
-                    <div className="mb-10">
-                      <h3 className="text-base font-semibold text-text mb-3">Context</h3>
-                      <p className="text-sm md:text-base text-text-secondary leading-relaxed max-w-prose">{pollBio}</p>
-                    </div>
-                  )}
-                  {poll.community_summary && !pollBio && (
-                    <div className="mb-10 bg-bg-secondary rounded-lg p-4">
-                      <p className="text-sm text-text-secondary leading-relaxed">{poll.community_summary}</p>
-                    </div>
-                  )}
-                  {qualifiedRelated.length > 0 && (
-                    <div className="mb-10">
-                      <h3 className="text-base font-semibold text-text mb-4">Related Polls</h3>
-                      <PollRelated polls={qualifiedRelated} relatedOptions={relatedOptions} />
-                    </div>
-                  )}
+                  {bioSlot}
+                  <div className="mb-10">{relatedSlot}</div>
                 </>
               )}
 
-              {activeTab === 'insights' && (
-                <PollInsights
-                  trends={trends}
-                  options={options}
-                  optionNames={optionNames}
-                  voices={voices}
-                  sources={sources}
-                  platCounts={platCounts}
-                />
-              )}
+              {activeTab === 'insights' && insightsSlot}
 
               {activeTab === 'voices' && (
                 <>
@@ -480,7 +453,7 @@ export function PollDetailClient({
               {activeTab === 'timeline' && (
                 <>
                   <h3 className="text-base font-semibold text-text mb-4">Timeline</h3>
-                  <PollTimeline events={realEvents} />
+                  {timelineSlot}
                 </>
               )}
 

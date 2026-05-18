@@ -1,29 +1,41 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServiceClient } from '@/lib/supabase/server'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
-import OpenAI from 'openai'
+import Anthropic from '@anthropic-ai/sdk'
 
-let _openai: OpenAI | null = null
-function getOpenAI() {
-  if (!_openai) _openai = new OpenAI({ apiKey: process.env.OPENAI_API_KEY, timeout: 20_000 })
-  return _openai
+let _anthropic: Anthropic | null = null
+function getAnthropic() {
+  if (!_anthropic) _anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
+  return _anthropic
+}
+
+async function callClaude(system: string, user: string, maxTokens = 512): Promise<string> {
+  const msg = await getAnthropic().messages.create({
+    model: 'claude-haiku-4-5-20251001',
+    max_tokens: maxTokens,
+    temperature: 0.3,
+    system,
+    messages: [{ role: 'user', content: user }],
+  })
+  return msg.content
+    .filter((b): b is Anthropic.TextBlock => b.type === 'text')
+    .map((b) => b.text)
+    .join('')
+    .trim()
+}
+
+function stripFences(s: string): string {
+  return s.replace(/```json\n?/g, '').replace(/```\n?/g, '').trim()
 }
 
 async function getSearchQuery(topic: string): Promise<string> {
   try {
-    const r = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o-mini',
-      temperature: 0,
-      max_tokens: 60,
-      messages: [{
-        role: 'system',
-        content: 'Generate a Google News search query (3-6 words) that will find relevant news articles about this topic. Use the most specific, distinctive terms. Output ONLY the query, nothing else.',
-      }, {
-        role: 'user',
-        content: topic,
-      }],
-    })
-    return r.choices?.[0]?.message?.content?.trim() || topic
+    const text = await callClaude(
+      'Generate a Google News search query (3-6 words) that will find relevant news articles about this topic. Use the most specific, distinctive terms. Output ONLY the query, nothing else.',
+      topic,
+      60,
+    )
+    return text || topic
   } catch {
     return topic
   }
@@ -33,21 +45,13 @@ async function filterRelevant(topic: string, articles: { title: string; source: 
   if (!articles.length) return new Set()
   try {
     const list = articles.map((a, i) => `${i}. [${a.source}] ${a.title}`).join('\n')
-    const r = await getOpenAI().chat.completions.create({
-      model: 'gpt-4o-mini',
-      temperature: 0,
-      response_format: { type: 'json_object' },
-      messages: [{
-        role: 'system',
-        content: 'You filter news articles for relevance to a given topic. Return JSON: { "relevant": [0, 2, 5] } with the indices of articles that are DIRECTLY about the topic. Be strict — only include articles that genuinely discuss or report on the specific subject.',
-      }, {
-        role: 'user',
-        content: `Topic: "${topic}"\n\nArticles:\n${list}`,
-      }],
-    })
-    const text = r.choices?.[0]?.message?.content
+    const text = await callClaude(
+      'You filter news articles for relevance to a given topic. Return JSON: { "relevant": [0, 2, 5] } with the indices of articles that are DIRECTLY about the topic. Be strict — only include articles that genuinely discuss or report on the specific subject. Output only the JSON, no prose.',
+      `Topic: "${topic}"\n\nArticles:\n${list}`,
+      512,
+    )
     if (!text) return new Set()
-    const parsed = JSON.parse(text)
+    const parsed = JSON.parse(stripFences(text))
     return new Set((parsed.relevant || []) as number[])
   } catch {
     return new Set()
