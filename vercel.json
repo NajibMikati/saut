@@ -2,7 +2,7 @@
   "crons": [
     {
       "path": "/api/pipeline/cron",
-      "schedule": "5,35 * * * *"
+      "schedule": "0 */2 * * *"
     },
     {
       "path": "/api/cron/trending",
@@ -11,6 +11,10 @@
     {
       "path": "/api/cron/backfill",
       "schedule": "15 */3 * * *"
+    },
+    {
+      "path": "/api/cron/freshness",
+      "schedule": "0 0 * * *"
     }
   ],
   "headers": [

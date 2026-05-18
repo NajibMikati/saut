@@ -54,7 +54,7 @@ export function ExportClient({ polls }: Props) {
               <div key={s.id} className="flex items-center justify-between rounded-[10px] border border-gray-200 p-3">
                 <div><p className="text-[13px] font-medium text-gray-900">{s.label}</p><p className="text-[11px] text-gray-400">{s.detail}</p></div>
                 <button role="switch" aria-checked={s.enabled} onClick={() => setSchedules((p) => p.map((x) => x.id === s.id ? { ...x, enabled: !x.enabled } : x))}
-                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${s.enabled ? 'bg-emerald-500' : 'bg-gray-200'}`}>
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${s.enabled ? 'bg-blue-600' : 'bg-gray-200'}`}>
                   <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${s.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
                 </button>
               </div>
@@ -69,7 +69,7 @@ export function ExportClient({ polls }: Props) {
               <div className="flex items-start justify-between border-b border-gray-100 pb-3">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
-                    <div className="w-6 h-6 rounded-[8px] bg-emerald-700 flex items-center justify-center"><span className="text-[9px] font-bold text-white">S</span></div>
+                    <div className="w-6 h-6 rounded-[8px] bg-blue-700 flex items-center justify-center"><span className="text-[9px] font-bold text-white">S</span></div>
                     <span className="text-[13px] font-semibold text-gray-900">SAUT</span>
                     <span className="text-[10px] text-gray-400 border border-gray-200 rounded-full px-2 py-0.5">Enterprise</span>
                   </div>
@@ -79,7 +79,7 @@ export function ExportClient({ polls }: Props) {
                 <div className="text-right text-[11px] text-gray-400"><p>Feb 28, 2026</p></div>
               </div>
               <div className="grid grid-cols-4 gap-3">{[{ l: 'Monitors', v: '6' }, { l: 'Posts', v: '4,040' }, { l: 'Sentiment', v: '54' }, { l: 'Alerts', v: '3' }].map((s) => <div key={s.l} className="rounded-[8px] border border-gray-200 p-2 text-center"><p className="text-[14px] font-semibold text-gray-900 tabular-nums">{s.v}</p><p className="text-[10px] text-gray-400">{s.l}</p></div>)}</div>
-              <div className="h-16 rounded-[8px] border border-gray-200 bg-gray-50 flex items-end gap-1 p-2">{[38, 42, 45, 40, 52, 56, 54].map((v, i) => <div key={i} className="flex-1"><div className="w-full rounded-sm bg-emerald-500/80" style={{ height: `${v}%` }} /></div>)}</div>
+              <div className="h-16 rounded-[8px] border border-gray-200 bg-gray-50 flex items-end gap-1 p-2">{[38, 42, 45, 40, 52, 56, 54].map((v, i) => <div key={i} className="flex-1"><div className="w-full rounded-sm bg-blue-500/80" style={{ height: `${v}%` }} /></div>)}</div>
               <div className="flex items-center justify-between border-t border-gray-100 pt-3 text-[10px] text-gray-400"><span>© 2026 SAUT</span><span>Page 1 of 3</span></div>
             </div>
           </div>

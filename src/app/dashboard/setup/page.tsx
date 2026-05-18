@@ -243,7 +243,7 @@ export default function SetupPage() {
                   <Label>Workspace icon <span className="text-muted-foreground font-normal">(optional)</span></Label>
                   <div className="flex items-center gap-4">
                     <div className="relative group cursor-pointer" onClick={() => logoInputRef.current?.click()}>
-                      <div className="w-16 h-16 rounded-[14px] bg-emerald-700 flex items-center justify-center overflow-hidden shadow-sm">
+                      <div className="w-16 h-16 rounded-[14px] bg-blue-700 flex items-center justify-center overflow-hidden shadow-sm">
                         {logoSrc ? (
                           <img src={logoSrc} alt="" className="w-full h-full object-cover" />
                         ) : (

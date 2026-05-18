@@ -38,14 +38,14 @@ export function PollTimeline({ events }: Props) {
           const inner = (
             <>
               <p className="text-xs font-medium text-text-tertiary">{fmtDate(ev.date)}</p>
-              <p className={`text-sm mt-0.5 leading-relaxed ${ev.url ? 'text-text group-hover:text-[#22c55e] transition-colors' : 'text-text'}`}>{ev.label}</p>
+              <p className={`text-sm mt-0.5 leading-relaxed ${ev.url ? 'text-text group-hover:text-[#2563eb] transition-colors' : 'text-text'}`}>{ev.label}</p>
               {ev.url && <span className="text-xs text-text-tertiary mt-0.5 block">Read more &rarr;</span>}
             </>
           )
           return (
             <div key={`${ev.date}-${i}`} className="flex gap-3">
               <div className="flex flex-col items-center">
-                <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${recent ? 'bg-[#22c55e]' : 'border-2 border-text-tertiary/40 bg-transparent'}`} />
+                <div className={`w-2 h-2 rounded-full mt-1.5 shrink-0 ${recent ? 'bg-[#2563eb]' : 'border-2 border-text-tertiary/40 bg-transparent'}`} />
                 {i < visible.length - 1 && <div className="w-px flex-1 bg-border mt-1" />}
               </div>
               <div className="pb-5 min-w-0">

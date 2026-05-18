@@ -1,5 +1,6 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { runPipelineForWorkspace, runB2CPipeline } from '@/lib/pipeline/engine'
+import { reconcilePollFreshness } from '@/lib/pipeline/freshness'
 
 export const maxDuration = 300
 
@@ -18,6 +19,21 @@ export async function GET(req: Request) {
     console.log('[Cron] Running B2C pipeline')
     const b2c = await runB2CPipeline()
     results.b2c = b2c
+
+    // 1b. Reconcile freshness so fresh voices we just inserted
+    //     immediately un-hide their polls and any poll that drifted
+    //     past the staleness window is hidden.
+    try {
+      const freshness = await reconcilePollFreshness()
+      results.freshness = freshness
+      console.log(
+        `[Cron] Freshness: hid ${freshness.hidden}, un-hid ${freshness.unhidden}`
+      )
+    } catch (e: unknown) {
+      const msg = e instanceof Error ? e.message : String(e)
+      console.error('[Cron] Freshness reconcile failed:', msg)
+      results.freshness = { error: msg }
+    }
 
     // 2. Workspace pipelines (MITAI, etc.) — gated. MITAI is on-demand only
     //    (warmed manually before demos via /api/pipeline/run-mitai).

@@ -114,7 +114,7 @@ export function PollSources({ sources }: Props) {
             </div>
             <div className="min-w-0 flex-1">
               <span className="text-xs font-medium text-text-tertiary">{src.name}</span>
-              <p className="text-sm text-text group-hover:text-[#22c55e] transition-colors line-clamp-1">{src.headline}</p>
+              <p className="text-sm text-text group-hover:text-[#2563eb] transition-colors line-clamp-1">{src.headline}</p>
             </div>
             <span className="text-xs text-text-tertiary shrink-0 ml-3 whitespace-nowrap">{src.timeAgo}</span>
           </a>

@@ -14,12 +14,117 @@ import type { ScrapedPost, Classification, PipelineResult } from './types'
 import { withTimeout } from './utils'
 import { searchGoogleNewsRss } from '@/lib/rss-news'
 
-// Per-run caps. API Direct billing is dominated by Twitter; Reddit is the
-// cheapest endpoint at ~$0.003/request so it stays uncapped.
-const MAX_TWITTER_QUERIES_PER_RUN = 10
-const MAX_NEWS_QUERIES_PER_RUN = 10
-const MAX_FORUMS_QUERIES_PER_RUN = 8
-const MAX_YOUTUBE_QUERIES_PER_RUN = 5
+// Per-run caps. Sized for the actual API Direct budget of $100/MONTH.
+//
+// Cron cadence: 12 runs/day (every 2 hours, see vercel.json).
+// Per-run budget math:
+//   Twitter:  8  × $0.006 = $0.048
+//   News:     6  × $0.008 = $0.048
+//   Reddit:   25 × $0.003 = $0.075
+//   Forums / YouTube: disabled this phase (caps = 0)
+//   API Direct subtotal: ~$0.17 / run
+//   Anthropic (Claude Haiku 4.5, 1-2 chunks of 50 posts): ~$0.05 / run
+//   Total ~$0.22 / run × 12 runs/day × 30 days ≈ $79/month
+//   → inside the $100/month cap with ~$21 buffer.
+//
+// Setting a cap to 0 fully gates the scraper (the call is skipped
+// and a "[Engine] X scraper disabled by quota." log line is emitted).
+// The scraper files themselves are left intact for the moment caps
+// are raised again.
+const MAX_TWITTER_QUERIES_PER_RUN = 8
+const MAX_NEWS_QUERIES_PER_RUN = 6
+const MAX_FORUMS_QUERIES_PER_RUN = 0
+const MAX_YOUTUBE_QUERIES_PER_RUN = 0
+const MAX_REDDIT_QUERIES_PER_RUN = 25
+
+// Reddit runs queries sequentially per call, which at 25 queries
+// would blow the 30s wall-clock budget. We fan out 5 concurrent
+// queries at a time via Promise.allSettled (see scrapeRedditConcurrent
+// below) — 5 batches × ~3-5s/batch lands well under 30s.
+const REDDIT_CONCURRENCY = 5
+
+// Voice density target per live poll. Drives the urgency sort below.
+const VOICE_TARGET = 200
+
+// Classifier chunk size. Larger than this and Claude's 4096-token
+// output cap truncates JSON; smaller is fine, just slower.
+const CLASSIFY_CHUNK = 50
+
+// Question-stem words to ignore when extracting proper-noun entities
+// from poll topics (otherwise "Will" or "Should" always wins).
+const QUESTION_STEMS = new Set([
+  'Will', 'Should', 'Is', 'Are', 'Can', 'Do', 'Does', 'Has', 'Have',
+  'Could', 'Would', 'May', 'Might', 'Was', 'Were',
+])
+
+const QUERY_STOPWORDS = new Set([
+  'will', 'should', 'have', 'been', 'that', 'this', 'with', 'from',
+  'what', 'when', 'where', 'which', 'their', 'there', 'about',
+  'being', 'these', 'those', 'they', 'them', 'then', 'than', 'some',
+  'such', 'more', 'most', 'many', 'much', 'very', 'also', 'only',
+  'even', 'into', 'over', 'your', 'long', 'term',
+])
+
+interface PollForQueries {
+  id: string
+  topic: string
+  category: string | null
+  region: string | null
+  options: { name: string; percentage?: number | null }[]
+  currentVoiceCount: number
+  urgency: number
+}
+
+function trimToQueryWords(text: string, limit = 5): string {
+  return text
+    .replace(/[?!.,'"—–\-:;]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => w.length > 3 && !QUERY_STOPWORDS.has(w.toLowerCase()))
+    .slice(0, limit)
+    .join(' ')
+}
+
+function generateQueriesForPoll(poll: PollForQueries): string[] {
+  const queries: string[] = []
+
+  // (a) Topic-based — drop question stem, take 4-6 content words.
+  const topicQ = trimToQueryWords(poll.topic, 5)
+  if (topicQ) queries.push(topicQ)
+
+  // (b) Leading-option text. If percentages are populated, pick the
+  // top option; otherwise fall back to the first option.
+  if (poll.options.length) {
+    const sorted = [...poll.options].sort(
+      (a, b) => (b.percentage ?? 0) - (a.percentage ?? 0),
+    )
+    const leading = sorted[0]!
+    const optQ = trimToQueryWords(leading.name, 5)
+    if (optQ) queries.push(optQ)
+  }
+
+  // (c) Category + proper-noun entities from the topic.
+  const entities = poll.topic
+    .replace(/[?!.,'"]/g, ' ')
+    .split(/\s+/)
+    .filter((w) => /^[A-Z]/.test(w) && w.length > 2 && !QUESTION_STEMS.has(w))
+    .slice(0, 2)
+    .join(' ')
+  if (entities) {
+    const cat = poll.category ? `${poll.category} ` : ''
+    queries.push(`${cat}${entities}`.trim())
+  }
+
+  // Dedupe (case-insensitive) and drop blanks.
+  const seen = new Set<string>()
+  const out: string[] = []
+  for (const q of queries) {
+    const k = q.toLowerCase()
+    if (!k || seen.has(k)) continue
+    seen.add(k)
+    out.push(q)
+  }
+  return out
+}
 
 function capQueries(label: string, queries: string[], max: number): string[] {
   if (queries.length > max) {
@@ -205,67 +310,116 @@ export async function runB2CPipeline(): Promise<PipelineResult> {
   const log: string[] = []
   log.push('[B2C] Starting B2C pipeline for all live polls')
 
-  const { data: polls } = await supabase
+  const { data: livePolls } = await supabase
     .from('polls')
-    .select('id,topic,category,region')
+    .select('id,topic,category,region,created_at')
     .eq('is_live', true)
+    .eq('status', 'active')
 
-  if (!polls?.length) {
+  if (!livePolls?.length) {
     log.push('[B2C] No live polls found')
     return { workspace: 'B2C', scraped: 0, preFiltered: 0, classified: 0, postFiltered: 0, inserted: 0, skipped: 0, updatedPolls: 0, duration: 0, log }
   }
 
-  // Prioritize polls with fewer voices
-  const voiceCounts: Record<string, number> = {}
-  for (const p of polls) {
-    const { count } = await supabase.from('poll_voices').select('*', { count: 'exact', head: true }).eq('poll_id', p.id)
-    voiceCounts[p.id] = count ?? 0
+  // ─── Compute per-poll voice counts in ONE batched query ───
+  // Old code ran N+1 SELECT count(*) per poll; with 100+ live polls
+  // that's the slowest single thing in the run. PostgREST returns
+  // rows, not aggregates, so we count client-side.
+  const livePollIds = livePolls.map((p) => p.id)
+  const { data: voiceRows } = await supabase
+    .from('poll_voices')
+    .select('poll_id')
+    .in('poll_id', livePollIds)
+    .limit(100_000)
+
+  const countByPoll = new Map<string, number>()
+  for (const v of voiceRows ?? []) {
+    countByPoll.set(v.poll_id as string, (countByPoll.get(v.poll_id as string) ?? 0) + 1)
   }
-  polls.sort((a, b) => (voiceCounts[a.id] ?? 0) - (voiceCounts[b.id] ?? 0))
 
-  const targetPolls = polls.slice(0, 40)
-  log.push(`[B2C] ${targetPolls.length} polls targeted (${polls.length} total live)`)
+  // Fetch all options for live polls in one query (includes percentage
+  // so we can pick the leading option per poll for query generation).
+  const { data: allOptions } = await supabase
+    .from('poll_options')
+    .select('poll_id,name,percentage')
+    .in('poll_id', livePollIds)
 
-  const withOpts: { id: string; topic: string; category: string | null; region: string | null; options: { name: string }[] }[] = []
+  const optionsByPoll = new Map<string, { name: string; percentage: number | null }[]>()
+  for (const o of allOptions ?? []) {
+    const arr = optionsByPoll.get(o.poll_id as string) ?? []
+    arr.push({ name: o.name as string, percentage: (o.percentage as number | null) ?? null })
+    optionsByPoll.set(o.poll_id as string, arr)
+  }
+
+  // Urgency-sort: most-under-served polls first. Polls at or past the
+  // target get urgency 0 and sink to the bottom but still receive
+  // some attention via the trailing queries.
+  const targetPolls: PollForQueries[] = livePolls
+    .map((p) => {
+      const current = countByPoll.get(p.id) ?? 0
+      return {
+        id: p.id,
+        topic: p.topic,
+        category: (p.category as string | null) ?? null,
+        region: (p.region as string | null) ?? null,
+        options: optionsByPoll.get(p.id) ?? [],
+        currentVoiceCount: current,
+        urgency: Math.max(0, VOICE_TARGET - current),
+      }
+    })
+    .sort((a, b) => b.urgency - a.urgency)
+
+  // Density histogram — published so we can compare run-to-run.
+  const ranges = { '0-49': 0, '50-99': 0, '100-149': 0, '150-199': 0, '200+': 0 }
   for (const p of targetPolls) {
-    const { data: o } = await supabase.from('poll_options').select('name').eq('poll_id', p.id)
-    withOpts.push({ ...p, options: o ?? [] })
+    const c = p.currentVoiceCount
+    if (c < 50) ranges['0-49']++
+    else if (c < 100) ranges['50-99']++
+    else if (c < 150) ranges['100-149']++
+    else if (c < 200) ranges['150-199']++
+    else ranges['200+']++
   }
+  const densityMsg = `[B2C] ${targetPolls.length} live polls. Urgency breakdown:`
+  console.log(densityMsg)
+  log.push(densityMsg)
+  const histMsg = `[B2C] Voice density: ${JSON.stringify(ranges)}`
+  console.log(histMsg)
+  log.push(histMsg)
+
+  // withOpts is the polls-with-options shape the rest of the pipeline
+  // (preFilterRelevance, classifyBatch, saveNewsSources) consumes.
+  const withOpts = targetPolls.map((p) => ({
+    id: p.id,
+    topic: p.topic,
+    category: p.category,
+    region: p.region,
+    options: p.options.map((o) => ({ name: o.name })),
+  }))
 
   const globalCfg = getCountryConfig('')
   setCountryFilter(globalCfg)
 
-  // Rotate which polls generate search queries each run so we cover all polls
-  // over multiple runs instead of always querying the same 15
-  const runOffset = Math.floor(Date.now() / 60_000) % Math.max(withOpts.length, 1)
-  const rotated = [...withOpts.slice(runOffset), ...withOpts.slice(0, runOffset)]
+  // ─── Per-poll diverse query generation ───
+  // Each poll yields up to 3 queries (topic / leading-option / category+entity).
+  // We flatten across polls, tag each with the source poll's urgency,
+  // and slice the top-K per platform. Most-urgent polls get covered first.
+  const queriesByUrgency = targetPolls.flatMap((p) =>
+    generateQueriesForPoll(p).map((q) => ({ pollId: p.id, query: q, urgency: p.urgency })),
+  )
+  queriesByUrgency.sort((a, b) => b.urgency - a.urgency)
 
-  // Build two styles of queries for diversity:
-  // 1. Short keyword queries (broad reach)
-  // 2. Phrase-style queries (precise match)
-  const IMPORTANT_SHORT = new Set(['us', 'uk', 'eu', 'ai', 'un', 'uae', 'imf'])
-  const topicQueries: string[] = []
-  for (const p of rotated.slice(0, 20)) {
-    const words = p.topic
-      .replace(/[?!.,'"—–\-]/g, ' ')
-      .split(/\s+/)
-      .filter(w => w.length > 3 || IMPORTANT_SHORT.has(w.toLowerCase()))
-      .slice(0, 5)
-    if (words.length >= 2) topicQueries.push(words.join(' '))
-
-    // Also add a tighter 2-3 word phrase from the core subject
-    const core = words.filter(w => w.length > 4).slice(0, 3)
-    if (core.length >= 2) topicQueries.push(core.join(' '))
+  // Dedupe queries across polls (case-insensitive) before slicing so
+  // we don't burn a Twitter slot on the same string twice.
+  const seenQ = new Set<string>()
+  const uniqueQueries: string[] = []
+  for (const q of queriesByUrgency) {
+    const k = q.query.toLowerCase()
+    if (seenQ.has(k)) continue
+    seenQ.add(k)
+    uniqueQueries.push(q.query)
   }
-  // Deduplicate
-  const seen = new Set<string>()
-  const uniqueQueries = topicQueries.filter(q => {
-    const k = q.toLowerCase()
-    if (seen.has(k)) return false
-    seen.add(k)
-    return true
-  })
 
+  // Subreddit set — driven by active categories, same logic as before.
   const CATEGORY_SUBS: Record<string, string[]> = {
     'US Politics': ['politics', 'PoliticalDiscussion', 'NeutralPolitics', 'Conservative', 'Liberal'],
     'Global Power': ['geopolitics', 'worldnews', 'internationalpolitics'],
@@ -275,25 +429,87 @@ export async function runB2CPipeline(): Promise<PipelineResult> {
     'Middle East': ['MiddleEast', 'lebanon', 'arabs', 'saudiarabia'],
     'Geopolitics': ['geopolitics', 'worldnews', 'GlobalTalk'],
   }
-  const activeCats = new Set(withOpts.map(p => p.category).filter(Boolean))
+  const activeCats = new Set(targetPolls.map((p) => p.category).filter(Boolean))
   const defaultSubs = ['worldnews', 'politics', 'technology', 'economics', 'news', 'geopolitics']
-  const categorySubs = [...activeCats].flatMap(c => CATEGORY_SUBS[c!] ?? [])
+  const categorySubs = [...activeCats].flatMap((c) => CATEGORY_SUBS[c!] ?? [])
   const allSubs = [...new Set([...defaultSubs, ...categorySubs])]
 
-  log.push(`[B2C] ${uniqueQueries.length} queries, ${allSubs.length} subreddits (offset ${runOffset})`)
+  log.push(`[B2C] ${uniqueQueries.length} unique queries, ${allSubs.length} subreddits`)
 
-  // Cap expensive endpoints. Reddit stays uncapped (cheapest endpoint).
+  // Slice urgency-sorted queries per platform.
   const twitterQueries = capQueries('Twitter', uniqueQueries, MAX_TWITTER_QUERIES_PER_RUN)
   const newsQueries    = capQueries('News',    uniqueQueries, MAX_NEWS_QUERIES_PER_RUN)
+  const redditQueries  = capQueries('Reddit',  uniqueQueries, MAX_REDDIT_QUERIES_PER_RUN)
   const youtubeQueries = capQueries('YouTube', uniqueQueries, MAX_YOUTUBE_QUERIES_PER_RUN)
+  // Forums has no scraper wired (was routed via news+reddit). Cap
+  // stays at 0 — no API spend regardless of voiding this reference.
+  void MAX_FORUMS_QUERIES_PER_RUN
 
-  const SCRAPER_TIMEOUT = 25_000
+  // Quota-gated platforms. Cap=0 means "skip the call entirely and
+  // log it so monitoring sees the gating, not a silent omission."
+  // We keep youtubeQueries computed (cheap) and just skip the call.
+  if (MAX_FORUMS_QUERIES_PER_RUN === 0) {
+    const msg = '[Engine] Forums scraper disabled by quota.'
+    console.log(msg)
+    log.push(msg)
+  }
+  if (MAX_YOUTUBE_QUERIES_PER_RUN === 0) {
+    const msg = '[Engine] YouTube scraper disabled by quota.'
+    console.log(msg)
+    log.push(msg)
+  }
+
+  // Per-scraper timeout budget. With capped, parallelized callers
+  // each scraper finishes in well under 30s. 60s leaves headroom
+  // for network jitter without blocking the whole pipeline.
+  const SCRAPER_TIMEOUT = 60_000
+
+  // Reddit fan-out — 5 concurrent calls at a time, batched. This
+  // brings Reddit's wall-clock from 25×~2s = 50s sequential down
+  // to ~5 batches × ~2-3s ≈ 12-15s.
+  const redditPromise: Promise<ScrapedPost[]> =
+    redditQueries.length === 0
+      ? Promise.resolve([])
+      : (async () => {
+          const buckets: string[][] = []
+          for (let i = 0; i < redditQueries.length; i += REDDIT_CONCURRENCY) {
+            buckets.push(redditQueries.slice(i, i + REDDIT_CONCURRENCY))
+          }
+          const all: ScrapedPost[] = []
+          for (const bucket of buckets) {
+            const results = await Promise.allSettled(
+              bucket.map((q) => scrapeReddit(allSubs, [q])),
+            )
+            for (const r of results) {
+              if (r.status === 'fulfilled') all.push(...r.value)
+            }
+          }
+          return all
+        })()
+
+  const twitterPromise: Promise<ScrapedPost[]> =
+    twitterQueries.length === 0
+      ? Promise.resolve([])
+      : scrapeTwitter(twitterQueries, '', globalCfg)
+  const newsPromise: Promise<ScrapedPost[]> =
+    newsQueries.length === 0
+      ? Promise.resolve([])
+      : scrapeNews(newsQueries, '', 20, globalCfg)
+  const youtubePromise: Promise<ScrapedPost[]> =
+    MAX_YOUTUBE_QUERIES_PER_RUN === 0
+      ? Promise.resolve([])
+      : scrapeYouTube(youtubeQueries, '')
+
   const [r, t, n, yt] = await Promise.allSettled([
-    withTimeout(scrapeReddit(allSubs, uniqueQueries), SCRAPER_TIMEOUT, 'Reddit'),
-    withTimeout(scrapeTwitter(twitterQueries, '', globalCfg), SCRAPER_TIMEOUT, 'Twitter'),
-    withTimeout(scrapeNews(newsQueries, '', 20, globalCfg), SCRAPER_TIMEOUT, 'News'),
-    withTimeout(scrapeYouTube(youtubeQueries, ''), SCRAPER_TIMEOUT, 'YouTube'),
+    withTimeout(redditPromise,  SCRAPER_TIMEOUT, 'Reddit'),
+    withTimeout(twitterPromise, SCRAPER_TIMEOUT, 'Twitter'),
+    withTimeout(newsPromise,    SCRAPER_TIMEOUT, 'News'),
+    withTimeout(youtubePromise, SCRAPER_TIMEOUT, 'YouTube'),
   ])
+
+  const apiCallsMsg = `[B2C] API calls: T=${twitterQueries.length} N=${newsQueries.length} F=${MAX_FORUMS_QUERIES_PER_RUN === 0 ? 0 : 0} YT=${MAX_YOUTUBE_QUERIES_PER_RUN === 0 ? 0 : youtubeQueries.length} R=${redditQueries.length}`
+  console.log(apiCallsMsg)
+  log.push(apiCallsMsg)
 
   const ok = (x: PromiseSettledResult<ScrapedPost[]>) => x.status === 'fulfilled' ? x.value : []
   const all = [...ok(r), ...ok(t), ...ok(n), ...ok(yt)]
@@ -310,27 +526,33 @@ export async function runB2CPipeline(): Promise<PipelineResult> {
     return { workspace: 'B2C', scraped: 0, preFiltered: 0, classified: 0, postFiltered: 0, inserted: 0, skipped: 0, updatedPolls: 0, duration: +((Date.now() - start) / 1000).toFixed(1), log }
   }
 
-  const relevant = preFilterRelevance(all, withOpts, topicQueries, undefined)
+  const relevant = preFilterRelevance(all, withOpts, uniqueQueries, undefined)
   log.push(`[B2C] Pre-filter: ${all.length} -> ${relevant.length}`)
 
-  // 50 posts × ~60 tokens output each ≈ 3000 tokens, well under the
-  // 4096-token cap Claude has been pinned to. Above ~60 the classifier
-  // truncates and the JSON parse drops to zero matches.
-  let toClassify = relevant
-  if (relevant.length > 50) {
-    relevant.sort((a, b) => b.engagement - a.engagement)
-    toClassify = relevant.slice(0, 50)
-  }
+  // Highest-engagement first so the chunked classifier sees the most
+  // signal-rich posts in the first chunks (in case of a downstream
+  // cap or partial failure).
+  relevant.sort((a, b) => b.engagement - a.engagement)
 
-  let allCls: Map<string, Classification>
-  try {
-    allCls = await classifyBatch(toClassify, withOpts, '')
-    log.push(`[B2C] Classified: ${allCls.size}`)
-  } catch (e) {
-    const msg = e instanceof Error ? e.message : String(e)
-    log.push(`[B2C] Classification error: ${msg}`)
-    allCls = new Map()
+  // Chunked classification. Each chunk is bounded by CLASSIFY_CHUNK
+  // (50) to stay under Claude's 4096-token output cap. Anthropic's
+  // prompt cache makes the polls block cheap on every chunk after the
+  // first.
+  const allCls = new Map<string, Classification>()
+  for (let i = 0; i < relevant.length; i += CLASSIFY_CHUNK) {
+    const chunk = relevant.slice(i, i + CLASSIFY_CHUNK)
+    try {
+      const result = await classifyBatch(chunk, withOpts, '')
+      for (const [k, v] of result) allCls.set(k, v)
+      const chunkMsg = `[Classify] Chunk ${Math.floor(i / CLASSIFY_CHUNK) + 1}: ${result.size}/${chunk.length} matched`
+      console.log(chunkMsg)
+      log.push(chunkMsg)
+    } catch (e) {
+      const msg = e instanceof Error ? e.message : String(e)
+      log.push(`[B2C] Classification error: ${msg}`)
+    }
   }
+  log.push(`[B2C] Classified total: ${allCls.size}`)
 
   const filtered = postFilterConfidence(allCls, relevant)
   log.push(`[B2C] Post-filter: ${allCls.size} -> ${filtered.size}`)
@@ -347,7 +569,7 @@ export async function runB2CPipeline(): Promise<PipelineResult> {
 
   // Refresh Google News sources for ALL active polls (not just classified ones)
   try {
-    const refreshed = await refreshSourcesForActivePolls(supabase, polls)
+    const refreshed = await refreshSourcesForActivePolls(supabase, livePolls)
     if (refreshed > 0) log.push(`[B2C] Source refresh: ${refreshed} new articles`)
   } catch (e) {
     log.push(`[B2C] Source refresh error: ${e instanceof Error ? e.message : String(e)}`)
@@ -355,14 +577,16 @@ export async function runB2CPipeline(): Promise<PipelineResult> {
 
   // Snapshot current percentages for ALL active polls into poll_trends
   try {
-    const snapped = await snapshotAllPollTrends(polls.map(p => p.id))
+    const snapped = await snapshotAllPollTrends(livePollIds)
     if (snapped > 0) log.push(`[B2C] Trend snapshot: ${snapped} polls`)
   } catch (e) {
     log.push(`[B2C] Trend snapshot error: ${e instanceof Error ? e.message : String(e)}`)
   }
 
   const dur = +((Date.now() - start) / 1000).toFixed(1)
-  log.push(`[B2C] Done in ${dur}s — ${affected.length} polls updated`)
+  const doneMsg = `[Engine] Done in ${dur}s — ${affected.length} polls updated`
+  console.log(doneMsg)
+  log.push(doneMsg)
 
   if (inserted === 0) {
     await sendZeroVoiceAlert({

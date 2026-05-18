@@ -113,9 +113,20 @@ export default function RootLayout({
     >
       <html lang="en" suppressHydrationWarning>
         <head>
+          {/* Theme sync. Toggles the `.dark` class on <html> based on the
+              OS color scheme. We re-sync on every signal that can change
+              the desired state without a fresh document load:
+                - initial load (synchronous, before paint)
+                - matchMedia 'change' (OS-level toggle while tab is open)
+                - 'pageshow' with e.persisted=true (bfcache back/forward)
+                - 'visibilitychange' (tab re-focused — OS may have flipped
+                  while we were hidden, and matchMedia 'change' doesn't
+                  always fire on background tabs)
+              Older Safari only exposes addListener/removeListener on
+              MediaQueryList — fallback included. */}
           <script
             dangerouslySetInnerHTML={{
-              __html: `(function(){try{if(window.matchMedia('(prefers-color-scheme:dark)').matches)document.documentElement.classList.add('dark');window.matchMedia('(prefers-color-scheme:dark)').addEventListener('change',function(e){document.documentElement.classList.toggle('dark',e.matches)})}catch(e){}})()`,
+              __html: `(function(){function s(){try{document.documentElement.classList.toggle('dark',window.matchMedia('(prefers-color-scheme:dark)').matches)}catch(e){}}s();try{var m=window.matchMedia('(prefers-color-scheme:dark)');if(m.addEventListener)m.addEventListener('change',s);else if(m.addListener)m.addListener(s)}catch(e){}window.addEventListener('pageshow',function(e){if(e.persisted)s()});document.addEventListener('visibilitychange',function(){if(!document.hidden)s()})})()`,
             }}
           />
         </head>

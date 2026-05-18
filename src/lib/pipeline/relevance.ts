@@ -81,6 +81,11 @@ export function preFilterRelevance(
   })
 }
 
+// Relaxed for voice-density push. Phase 1 goal is 200 voices/poll;
+// Claude's globally-neutral classifier returns lower confidence on
+// ambiguous matches by design, so we accept slightly fuzzier matches
+// in exchange for density. Once dense, tighten back to 0.25/0.15 in
+// Phase 3 for precision.
 export function postFilterConfidence(
   classifications: Map<string, Classification>,
   posts: ScrapedPost[],
@@ -89,11 +94,11 @@ export function postFilterConfidence(
   const filtered = new Map<string, Classification>()
 
   for (const [id, cls] of classifications) {
-    if (cls.confidence >= 0.25) {
+    if (cls.confidence >= 0.20) {
       filtered.set(id, cls)
-    } else if (cls.confidence >= 0.15) {
+    } else if (cls.confidence >= 0.12) {
       const post = postMap.get(id)
-      if (post && post.engagement > 3) filtered.set(id, cls)
+      if (post && post.engagement > 2) filtered.set(id, cls)
     }
   }
   return filtered

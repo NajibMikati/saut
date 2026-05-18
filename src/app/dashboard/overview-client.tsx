@@ -89,7 +89,7 @@ export function OverviewClient({ stats, polls, sparkMap, voices, alerts }: Props
         <div className="flex items-center gap-3">
           <TimePills value={timeRange} onChange={setTimeRange} />
           <div className="flex items-center gap-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
             <span className="text-[11px] font-medium text-gray-400">Live</span>
           </div>
         </div>

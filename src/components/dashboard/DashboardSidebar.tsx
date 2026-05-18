@@ -84,7 +84,7 @@ export function DashboardSidebar({ orgName, orgInitial, monitors = [] }: Props) 
               {logoSrc ? (
                 <img src={logoSrc} alt="" className="w-7 h-7 rounded-[10px] object-cover flex-shrink-0 shadow-sm" />
               ) : (
-                <div className="w-7 h-7 rounded-[10px] bg-emerald-700 flex items-center justify-center shadow-sm flex-shrink-0">
+                <div className="w-7 h-7 rounded-[10px] bg-blue-700 flex items-center justify-center shadow-sm flex-shrink-0">
                   <span className="text-[10px] font-bold text-white tracking-tight">{orgInitial}</span>
                 </div>
               )}

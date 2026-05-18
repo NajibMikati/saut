@@ -71,7 +71,7 @@ export default function SettingsPage() {
             {/* Workspace icon */}
             <div className="flex items-center gap-3 pb-2 border-b border-gray-100">
               <div className="relative group cursor-pointer" onClick={() => logoInputRef.current?.click()}>
-                <div className="w-12 h-12 rounded-[12px] bg-emerald-700 flex items-center justify-center overflow-hidden shadow-sm">
+                <div className="w-12 h-12 rounded-[12px] bg-blue-700 flex items-center justify-center overflow-hidden shadow-sm">
                   {logoSrc ? (
                     <img src={logoSrc} alt="" className="w-full h-full object-cover" />
                   ) : (
@@ -146,7 +146,7 @@ export default function SettingsPage() {
                 <div className="flex items-center justify-between py-2.5">
                   <div className="pr-3"><p className="text-[13px] font-medium text-gray-900">{n.label}</p><p className="text-[11px] text-gray-400">{n.desc}</p></div>
                   <button role="switch" aria-checked={n.enabled} onClick={() => setNotifs((p) => p.map((x) => x.id === n.id ? { ...x, enabled: !x.enabled } : x))}
-                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${n.enabled ? 'bg-emerald-500' : 'bg-gray-200'}`}>
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors ${n.enabled ? 'bg-blue-600' : 'bg-gray-200'}`}>
                     <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${n.enabled ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
                   </button>
                 </div>

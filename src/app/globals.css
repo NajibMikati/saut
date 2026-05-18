@@ -17,7 +17,12 @@
   --color-text-secondary: var(--saut-text-secondary);
   --color-text-tertiary: var(--saut-text-muted);
   --color-text-faint: var(--saut-text-faint);
-  --color-support: var(--saut-supportive);
+  /* Brand accent (blue) — used wherever the UI needs the primary
+     Saut brand color: leading-option chips, the Dynamic pill, sidebar
+     arrows, hover states, brand marks. Kept separate from
+     --color-saut-supportive (green) which conveys semantic positive
+     movement (delta ↑, stance="Supportive"). */
+  --color-support: var(--saut-accent);
   --color-oppose: var(--saut-critical);
   --color-neutral: var(--saut-neutral);
   --color-accent: var(--saut-accent);
@@ -52,8 +57,8 @@
   --saut-text-secondary: #4B5563;
   --saut-text-muted: #9CA3AF;
   --saut-text-faint: #D1D5DB;
-  --saut-accent: #16A34A;
-  --saut-accent-soft: #DCFCE7;
+  --saut-accent: #2563EB;
+  --saut-accent-soft: #EFF6FF;
   --saut-critical: #DC2626;
   --saut-supportive: #16A34A;
   --saut-neutral: #6B7280;
@@ -74,8 +79,8 @@
   --saut-text-secondary: #A1A1AA;
   --saut-text-muted: #71717A;
   --saut-text-faint: #3F3F46;
-  --saut-accent: #22C55E;
-  --saut-accent-soft: rgba(34, 197, 94, 0.1);
+  --saut-accent: #3B82F6;
+  --saut-accent-soft: rgba(59, 130, 246, 0.12);
   --saut-critical: #EF4444;
   --saut-supportive: #22C55E;
   --saut-neutral: #A1A1AA;
@@ -185,8 +190,8 @@ body {
     --saut-text-secondary: #A1A1AA;
     --saut-text-muted: #71717A;
     --saut-text-faint: #3F3F46;
-    --saut-accent: #22C55E;
-    --saut-accent-soft: rgba(34, 197, 94, 0.1);
+    --saut-accent: #3B82F6;
+    --saut-accent-soft: rgba(59, 130, 246, 0.12);
     --saut-critical: #EF4444;
     --saut-supportive: #22C55E;
     --saut-neutral: #A1A1AA;

@@ -222,7 +222,7 @@ export function PollsClient({ polls: initialPolls, monitors }: Props) {
             <tbody>{filtered.map((p) => (
               <tr key={p.id} className={`border-b border-gray-50 cursor-pointer transition-colors ${selected?.id === p.id ? 'bg-blue-50/40' : 'hover:bg-gray-50/50'}`} onClick={() => onSelectPoll(p)} onDoubleClick={() => router.push(`/dashboard/polls/${p.id}`)}>
                 <td className="py-2 pl-5"><button onClick={(e) => { e.stopPropagation(); toggleStar(p.id) }} className="focus:outline-none"><Star className={`h-3.5 w-3.5 ${p.starred ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200 hover:text-gray-400'}`} /></button></td>
-                <td className="py-2 px-2"><div className="flex items-center gap-2 min-w-0"><div className="text-[13px] font-medium text-gray-900 truncate">{p.status === 'collecting' && <span className="inline-block w-2 h-2 rounded-full bg-emerald-500 animate-pulse mr-1.5 align-middle" />}{p.question}</div></div></td>
+                <td className="py-2 px-2"><div className="flex items-center gap-2 min-w-0"><div className="text-[13px] font-medium text-gray-900 truncate">{p.status === 'collecting' && <span className="inline-block w-2 h-2 rounded-full bg-blue-500 animate-pulse mr-1.5 align-middle" />}{p.question}</div></div></td>
                 <td className="py-2 px-2"><CategoryPill cat={p.category} /></td>
                 <td className="py-2 px-2">{p.status === 'collecting' ? <span className="text-[11px] text-gray-400">Collecting…</span> : <SentimentBar value={p.sentiment} />}</td>
                 <td className="py-2 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>

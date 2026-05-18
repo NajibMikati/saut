@@ -4,7 +4,7 @@ import { useState, useEffect } from 'react'
 import { AnimatePresence, motion } from 'framer-motion'
 import type { PollOption } from '@/types'
 
-const COLORS = ['#22c55e', '#64748b', '#f97316', '#8b5cf6', '#06b6d4']
+const COLORS = ['#2563eb', '#64748b', '#f97316', '#8b5cf6', '#06b6d4']
 
 interface Props {
   options: PollOption[]
@@ -70,7 +70,7 @@ export function PollVoteCard({
                     width: barsReady ? `${pct}%` : '0%',
                     transitionDuration: '600ms',
                     transitionDelay: `${i * 100}ms`,
-                    backgroundColor: i === 0 ? '#22c55e' : `${c}80`,
+                    backgroundColor: i === 0 ? '#2563eb' : `${c}80`,
                   }}
                 />
               </div>

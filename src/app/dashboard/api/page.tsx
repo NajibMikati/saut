@@ -54,7 +54,7 @@ export default function ApiKeysPage() {
           </div>
           <div className="rounded-[10px] border border-gray-200 p-3 space-y-3">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-emerald-50 text-emerald-600">Live</span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-600">Live</span>
               <span className="text-[13px] font-medium text-gray-900">Production Key</span>
             </div>
             <div className="flex items-center gap-2">
