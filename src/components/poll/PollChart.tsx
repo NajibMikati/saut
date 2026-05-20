@@ -266,6 +266,18 @@ function ChartInner({
   const [hoverX, setHoverX] = useState<number | null>(null)
   const [hoverDate, setHoverDate] = useState<Date | null>(null)
 
+  const updateHoverFromX = (clientX: number, svgEl: SVGSVGElement) => {
+    const rect = svgEl.getBoundingClientRect()
+    const x = clientX - rect.left - MARGIN.left
+    if (x < 0 || x > innerWidth) {
+      setHoverX(null)
+      setHoverDate(null)
+      return
+    }
+    setHoverX(x)
+    setHoverDate(xScale.invert(x))
+  }
+
   const handleMove = (e: React.MouseEvent<SVGSVGElement>) => {
     const pt = localPoint(e)
     if (!pt) return
@@ -280,6 +292,28 @@ function ChartInner({
   }
 
   const handleLeave = () => {
+    setHoverX(null)
+    setHoverDate(null)
+  }
+
+  // Touch handlers — drag a finger across the chart to scrub. We
+  // preventDefault on the SVG's touch events so the browser doesn't
+  // try to scroll the page while the user is hovering the chart.
+  // The chart itself owns vertical space inside a scrollable parent,
+  // so a horizontal-ish gesture stays in the chart.
+  const handleTouchStart = (e: React.TouchEvent<SVGSVGElement>) => {
+    const t = e.touches[0]
+    if (!t) return
+    e.preventDefault()
+    updateHoverFromX(t.clientX, e.currentTarget)
+  }
+  const handleTouchMove = (e: React.TouchEvent<SVGSVGElement>) => {
+    const t = e.touches[0]
+    if (!t) return
+    e.preventDefault()
+    updateHoverFromX(t.clientX, e.currentTarget)
+  }
+  const handleTouchEnd = () => {
     setHoverX(null)
     setHoverDate(null)
   }
@@ -308,7 +342,11 @@ function ChartInner({
       shapeRendering="geometricPrecision"
       onMouseMove={handleMove}
       onMouseLeave={handleLeave}
-      style={{ display: 'block' }}
+      onTouchStart={handleTouchStart}
+      onTouchMove={handleTouchMove}
+      onTouchEnd={handleTouchEnd}
+      onTouchCancel={handleTouchEnd}
+      style={{ display: 'block', touchAction: 'pan-y' }}
     >
       <Group left={MARGIN.left} top={MARGIN.top}>
         <defs>

@@ -13,14 +13,18 @@ const ENTERPRISE_LINKS = [
   { label: 'Contact Sales', href: '/enterprise/contact' },
 ]
 
-const COMPANY_LINKS = [
-  { label: 'About', href: '/about' },
+// Signal — public product/changelog blog. Index lives at /signal,
+// individual dispatches at /signal/[slug].
+const SIGNAL_LINKS = [
+  { label: 'All dispatches', href: '/signal' },
 ]
 
-// Press — single canonical contact for the moment. Announcements are
-// added here only after they are public. No placeholder coverage.
+// Press — Stitch-style placeholder. No announcements until there
+// is something real. Reachable via /press; updates appear there
+// when they happen.
 const PRESS_LINKS = [
-  { label: 'press@saut.app', href: 'mailto:press@saut.app' },
+  { label: 'Announcements', href: '/press' },
+  { label: 'About', href: '/about' },
 ]
 
 const LEGAL_LINKS = [
@@ -66,7 +70,7 @@ export function Footer(): React.ReactElement {
 
           <FooterColumn title="Product" links={PRODUCT_LINKS} />
           <FooterColumn title="Enterprise" links={ENTERPRISE_LINKS} />
-          <FooterColumn title="Company" links={COMPANY_LINKS} />
+          <FooterColumn title="Signal" links={SIGNAL_LINKS} />
           <FooterColumn title="Press" links={PRESS_LINKS} />
           <FooterColumn title="Legal" links={LEGAL_LINKS} />
         </div>
