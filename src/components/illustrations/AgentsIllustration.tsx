@@ -1,7 +1,10 @@
 /**
  * AgentsIllustration — monochrome SVG. Four agent "modules" connected to a
  * shared horizontal bus, with a single data packet flowing left → right
- * along the bus on a loop. Animation lives in globals.css (.agents-packet).
+ * along the bus on a loop.
+ *
+ * Colors use `currentColor` so the parent controls the ink for both
+ * light and dark modes. Animation lives in globals.css.
  */
 export function AgentsIllustration({ className }: { className?: string }) {
   const modules = [34, 82, 130, 178] // x-centers
@@ -14,32 +17,28 @@ export function AgentsIllustration({ className }: { className?: string }) {
     >
       {modules.map(cx => (
         <g key={cx}>
-          {/* Tick marks above module */}
-          <g stroke="#1a1a1a" strokeOpacity="0.3" strokeWidth="1" vectorEffect="non-scaling-stroke">
+          <g stroke="currentColor" strokeOpacity="0.45" strokeWidth="1" vectorEffect="non-scaling-stroke">
             <line x1={cx - 5} y1="28" x2={cx - 5} y2="31" strokeLinecap="round" strokeLinejoin="round" />
             <line x1={cx}     y1="28" x2={cx}     y2="31" strokeLinecap="round" strokeLinejoin="round" />
             <line x1={cx + 5} y1="28" x2={cx + 5} y2="31" strokeLinecap="round" strokeLinejoin="round" />
           </g>
 
-          {/* Module body */}
           <rect
             x={cx - 14} y="35" width="28" height="28" rx="2"
             fill="none"
-            stroke="#1a1a1a"
+            stroke="currentColor"
             strokeWidth="1.5"
             strokeLinecap="round"
             strokeLinejoin="round"
             vectorEffect="non-scaling-stroke"
           />
 
-          {/* Inner indicator */}
-          <circle cx={cx} cy="49" r="2.5" fill="#1a1a1a" />
+          <circle cx={cx} cy="49" r="2.5" fill="currentColor" />
 
-          {/* Dashed connector to bus */}
           <line
             x1={cx} y1="63" x2={cx} y2="80"
-            stroke="#1a1a1a"
-            strokeOpacity="0.25"
+            stroke="currentColor"
+            strokeOpacity="0.35"
             strokeWidth="1"
             strokeDasharray="1 2"
             strokeLinecap="round"
@@ -49,22 +48,20 @@ export function AgentsIllustration({ className }: { className?: string }) {
         </g>
       ))}
 
-      {/* Horizontal bus */}
       <line
         x1="20" y1="80" x2="192" y2="80"
-        stroke="#1a1a1a"
-        strokeOpacity="0.25"
+        stroke="currentColor"
+        strokeOpacity="0.35"
         strokeWidth="1"
         strokeLinecap="round"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
       />
 
-      {/* Bus endcaps */}
       <line
         x1="20" y1="76" x2="20" y2="84"
-        stroke="#1a1a1a"
-        strokeOpacity="0.25"
+        stroke="currentColor"
+        strokeOpacity="0.35"
         strokeWidth="1"
         strokeLinecap="round"
         strokeLinejoin="round"
@@ -72,16 +69,15 @@ export function AgentsIllustration({ className }: { className?: string }) {
       />
       <line
         x1="192" y1="76" x2="192" y2="84"
-        stroke="#1a1a1a"
-        strokeOpacity="0.25"
+        stroke="currentColor"
+        strokeOpacity="0.35"
         strokeWidth="1"
         strokeLinecap="round"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
       />
 
-      {/* Animated data packet */}
-      <rect className="agents-packet" x="0" y="76" width="6" height="8" rx="1" fill="#1a1a1a" />
+      <rect className="agents-packet" x="0" y="76" width="6" height="8" rx="1" fill="currentColor" />
     </svg>
   )
 }
