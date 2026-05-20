@@ -22,7 +22,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { randomUUID } from 'crypto'
-import { searchTwitter } from '@/lib/apis/apidirect'
+import { searchTwitter, searchRedditAD } from '@/lib/apis/apidirect'
 import { getAllQuestions, addPoll, updatePollFields } from '@/lib/poll-store'
 import { resolvePollImage } from '@/lib/pipeline/image-resolver'
 import { claudeText, parseClaudeJson } from '@/lib/anthropic'
@@ -175,14 +175,76 @@ async function fetchOneSubreddit(sub: string): Promise<TrendingItem[]> {
   return items
 }
 
-async function fetchRedditTrending(): Promise<TrendingItem[]> {
-  const results = await Promise.allSettled(REDDIT_SUBREDDITS.map(fetchOneSubreddit))
+// API Direct fallback: Reddit's public JSON tends to block Vercel
+// egress with a 403 / HTML page. searchRedditAD goes through the same
+// API Direct key the rest of the pipeline uses and returns posts with
+// the subreddit field populated. We query a representative set of
+// hot debate terms and then dedupe by subreddit so each of our target
+// subs gets fair representation.
+const REDDIT_FALLBACK_QUERIES = [
+  'politics', 'election', 'world news', 'economy', 'climate change',
+  'technology AI', 'court ruling', 'protest', 'policy debate',
+]
+
+async function fetchRedditViaApiDirect(): Promise<TrendingItem[]> {
+  const subSet = new Set(REDDIT_SUBREDDITS.map((s) => s.toLowerCase()))
+  const results = await Promise.allSettled(
+    REDDIT_FALLBACK_QUERIES.map((q) => searchRedditAD(q, 15))
+  )
+  const cutoff = Date.now() - ONE_DAY_MS
   const items: TrendingItem[] = []
+  const seenUrls = new Set<string>()
+
   for (const r of results) {
-    if (r.status === 'fulfilled') items.push(...r.value)
+    if (r.status !== 'fulfilled') continue
+    for (const p of r.value) {
+      if (seenUrls.has(p.url)) continue
+      seenUrls.add(p.url)
+      const subLower = (p.subreddit ?? '').toLowerCase()
+      if (subSet.size > 0 && subLower && !subSet.has(subLower)) continue
+      const ts = p.date ? new Date(p.date).getTime() : Date.now()
+      if (isNaN(ts) || ts < cutoff) continue
+      const engagement = (p.likes ?? 0) + (p.comments ?? 0) + (p.replies ?? 0)
+      items.push({
+        id: `rd_${seenUrls.size}`,
+        platform: 'reddit',
+        engagement,
+        text: ((p.title || '') + (p.snippet ? ` — ${p.snippet.slice(0, 400)}` : '')).slice(0, 600),
+        url: p.url,
+        date: p.date || new Date().toISOString(),
+        subreddit: p.subreddit,
+      })
+    }
   }
   items.sort((a, b) => b.engagement - a.engagement)
-  return items.slice(0, 60)
+  return items
+}
+
+async function fetchRedditTrending(): Promise<TrendingItem[]> {
+  // Try the public JSON first (cheap, no API quota), fall back to API
+  // Direct when egress is blocked.
+  const directResults = await Promise.allSettled(REDDIT_SUBREDDITS.map(fetchOneSubreddit))
+  const directItems: TrendingItem[] = []
+  for (const r of directResults) {
+    if (r.status === 'fulfilled') directItems.push(...r.value)
+  }
+  if (directItems.length >= 10) {
+    directItems.sort((a, b) => b.engagement - a.engagement)
+    return directItems.slice(0, 60)
+  }
+  // Fallback: API Direct.
+  const adItems = await fetchRedditViaApiDirect()
+  // Combine whatever direct items we did get, prefer them.
+  const merged = [...directItems, ...adItems]
+  const seenUrls = new Set<string>()
+  const out: TrendingItem[] = []
+  for (const it of merged) {
+    if (seenUrls.has(it.url)) continue
+    seenUrls.add(it.url)
+    out.push(it)
+  }
+  out.sort((a, b) => b.engagement - a.engagement)
+  return out.slice(0, 60)
 }
 
 /* ─── Stage 2: Sonnet identifies debates ─────────────────────────── */
