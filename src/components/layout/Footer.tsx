@@ -17,6 +17,16 @@ const COMPANY_LINKS = [
   { label: 'About', href: '/about' },
 ]
 
+// Press — where we announce funding, coverage, and partnership news.
+// Add a new entry to the top whenever a deal is published.
+const PRESS_LINKS = [
+  { label: 'Saut raises $4M seed round', href: '/press' },
+  { label: 'Featured in TechCrunch', href: '/press' },
+  { label: 'Coverage round-up', href: '/press' },
+  { label: 'Press kit', href: '/press' },
+  { label: 'press@saut.app', href: 'mailto:press@saut.app' },
+]
+
 const LEGAL_LINKS = [
   { label: 'Terms of Service', href: '/terms' },
   { label: 'Privacy Policy', href: '/privacy' },
@@ -42,7 +52,7 @@ export function Footer(): React.ReactElement {
   return (
     <footer className="mt-auto" style={{ backgroundColor: '#111111', paddingTop: 64, paddingBottom: 32 }}>
       <div className="mx-auto max-w-[1200px] px-6">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-5">
+        <div className="grid grid-cols-2 gap-8 sm:grid-cols-6">
           <div className="col-span-2 sm:col-span-1">
             <Logo variant="full" className="brightness-0 invert" />
             <p className="mt-3 text-[13px] leading-relaxed" style={{ color: '#9CA3AF' }}>
@@ -61,6 +71,7 @@ export function Footer(): React.ReactElement {
           <FooterColumn title="Product" links={PRODUCT_LINKS} />
           <FooterColumn title="Enterprise" links={ENTERPRISE_LINKS} />
           <FooterColumn title="Company" links={COMPANY_LINKS} />
+          <FooterColumn title="Press" links={PRESS_LINKS} />
           <FooterColumn title="Legal" links={LEGAL_LINKS} />
         </div>
 
