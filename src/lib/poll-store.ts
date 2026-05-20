@@ -157,6 +157,7 @@ export async function addPoll(poll: Poll, pollOptions: PollOption[], sourceHeadl
     source_headline: sourceHeadline ?? null,
     source_url: sourceUrl ?? null,
     image_url: imageUrl ?? null,
+    region: poll.region ?? null,
     created_at: poll.created_at,
     updated_at: poll.updated_at,
   })
