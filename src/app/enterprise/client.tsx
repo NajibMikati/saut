@@ -885,92 +885,21 @@ function InsightsSnippet() {
   )
 }
 
-// Per-alert detail content — keeps the mockup interactive without
-// requiring a backend. Each entry maps an alert summary to the voices
-// driving it and a 12-point sparkline showing the trajectory.
-const ALERT_DETAIL: Record<string, { poll: string; spark: number[]; voices: { platform: string; source: string; time: string; text: string; stance: string }[] }> = {
-  'AI job displacement': {
-    poll: 'Will AI replace most entry-level white-collar jobs within 5 years?',
-    spark: [42, 41, 40, 41, 40, 39, 38, 38, 37, 38, 38, 37],
-    voices: [
-      { platform: 'X', source: '@displaced_analyst', time: '1h ago', text: 'My company just laid off 40 junior analysts and replaced them with an AI pipeline.', stance: 'Critical' },
-      { platform: 'Reddit', source: 'u/finance_assoc', time: '3h ago', text: 'Half my model-building work is now Claude prompts. I am not coming back from this.', stance: 'Critical' },
-      { platform: 'X', source: '@future_proof', time: '5h ago', text: 'Three years and entry-level white-collar is gone. I am telling my kids to learn trades.', stance: 'Critical' },
-    ],
-  },
-  'Nuclear energy': {
-    poll: 'Should nuclear energy be the backbone of clean energy?',
-    spark: [50, 51, 50, 52, 51, 50, 49, 50, 51, 50, 50, 50],
-    voices: [
-      { platform: 'X', source: '@climate_pragma', time: '2h ago', text: 'Anyone serious about decarbonization needs nuclear. France figured this out 40 years ago.', stance: 'Supportive' },
-      { platform: 'Reddit', source: 'u/waste_engineer', time: '4h ago', text: 'Spent fuel is still a 200-year liability. Build SMRs once Yucca Mountain is actually open.', stance: 'Critical' },
-      { platform: 'X', source: '@energy_security', time: '6h ago', text: 'Post-Ukraine, every gas-importing country should be building reactors.', stance: 'Supportive' },
-    ],
-  },
-  'Remote work': {
-    poll: 'Is remote work here to stay or will offices win?',
-    spark: [200, 210, 230, 280, 340, 410, 480, 540, 590, 610, 600, 590],
-    voices: [
-      { platform: 'X', source: '@ceo_no_filter', time: '1h ago', text: 'Office culture compounds. Juniors who never come in are getting skipped for promotion.', stance: 'Critical' },
-      { platform: 'Reddit', source: 'u/manager_chicago', time: '3h ago', text: 'I manage 14 across four time zones. Output up, attrition down. RTO is theatre.', stance: 'Supportive' },
-      { platform: 'X', source: '@hybrid_skeptic', time: '5h ago', text: 'Our RTO mandate killed morale. Half the senior team is interviewing.', stance: 'Supportive' },
-    ],
-  },
-  'Social media harm': {
-    poll: 'Are social media platforms net harmful to teenagers?',
-    spark: [60, 58, 55, 50, 44, 40, 35, 32, 30, 28, 27, 26],
-    voices: [
-      { platform: 'X', source: '@parent_advocate', time: '12h ago', text: 'After Haidt\u2019s book and the Australia ban, the floor moved. I do not know any parent still defending TikTok.', stance: 'Critical' },
-      { platform: 'Reddit', source: 'u/dev_skeptic', time: '1d ago', text: 'I used to argue this was overstated. The new longitudinal data convinced me.', stance: 'Critical' },
-    ],
-  },
-}
-
-function alertDetailFor(summary: string): typeof ALERT_DETAIL[string] | null {
-  for (const key of Object.keys(ALERT_DETAIL)) {
-    if (summary.toLowerCase().includes(key.toLowerCase())) return ALERT_DETAIL[key]!
-  }
-  return null
-}
-
-// Tiny sparkline used inside the alert detail. Inline SVG so we don't
-// need to depend on visx here — keeps the bundle for the marketing page
-// trivial.
-function AlertSpark({ data, color = '#2563EB' }: { data: number[]; color?: string }) {
-  if (data.length < 2) return null
-  const min = Math.min(...data)
-  const max = Math.max(...data)
-  const range = max - min || 1
-  const w = 280
-  const h = 56
-  const step = w / (data.length - 1)
-  const pts = data.map((v, i) => `${(i * step).toFixed(1)},${(h - ((v - min) / range) * h).toFixed(1)}`).join(' ')
-  const last = data[data.length - 1]!
-  const lastX = w
-  const lastY = h - ((last - min) / range) * h
-  return (
-    <svg width="100%" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" style={{ display: 'block' }}>
-      <defs>
-        <linearGradient id="alert-spark-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor={color} stopOpacity="0.18" />
-          <stop offset="100%" stopColor={color} stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <polygon points={`0,${h} ${pts} ${w},${h}`} fill="url(#alert-spark-fill)" />
-      <polyline points={pts} fill="none" stroke={color} strokeWidth="1.6" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx={lastX} cy={lastY} r="3" fill={color} />
-    </svg>
-  )
-}
-
-interface AlertEvent { type: string; monitor: string; summary: string; time: string; resolved?: boolean }
-
+// AlertsSnippet — byte-equivalent to /dashboard/alerts (see
+// src/app/dashboard/alerts/alerts-client.tsx). Rows are static
+// presentational items, same as the real product. The only
+// interactive surface is the tab toggle, the TimePills, and the
+// New Rule button which opens a Create-Alert-Rule dialog overlayed
+// inside the frame (the real product uses a global Dialog; we scope
+// it to the mockup so the surrounding page never moves).
 function AlertsSnippet() {
   const [tab, setTab] = useState<'events' | 'rules'>('events')
   const [timeRange, setTimeRange] = useState('7d')
-  const [selected, setSelected] = useState<AlertEvent | null>(null)
+  const [dialogOpen, setDialogOpen] = useState(false)
+  const [ruleType, setRuleType] = useState<'velocity_spike' | 'sentiment_flip' | 'polarization_shift'>('velocity_spike')
+  const [ruleMonitor, setRuleMonitor] = useState('Tech & Innovation')
+  const [ruleThreshold, setRuleThreshold] = useState('')
 
-  // Mirror /dashboard/alerts exactly — same labels, dot colors, copy shape.
   const ALERT_DOT: Record<string, string> = {
     velocity_spike: 'bg-red-500',
     polarization_shift: 'bg-amber-500',
@@ -981,19 +910,14 @@ function AlertsSnippet() {
     polarization_shift: 'Polarization shift',
     sentiment_flip: 'Sentiment flip',
   }
-  const ALERT_COLOR: Record<string, string> = {
-    velocity_spike: '#EF4444',
-    polarization_shift: '#F59E0B',
-    sentiment_flip: '#2563EB',
-  }
 
-  const active: AlertEvent[] = [
+  const active = [
     { type: 'velocity_spike',     monitor: 'Tech & Innovation', summary: '"AI job displacement" sentiment dropped 4.1pts in 6 hours',          time: '2h ago' },
     { type: 'polarization_shift', monitor: 'Climate & Env',     summary: '"Nuclear energy" voices split 50/50 between Supportive and Critical', time: '8h ago' },
     { type: 'sentiment_flip',     monitor: 'Global Economy',    summary: '"Remote work" received 3x normal voice volume',                        time: '1d ago' },
   ]
-  const resolved: AlertEvent[] = [
-    { type: 'sentiment_flip', monitor: 'Tech & Innovation', summary: '"Social media harm" flipped from Supportive to Critical', time: '3d ago', resolved: true },
+  const resolved = [
+    { type: 'sentiment_flip', monitor: 'Tech & Innovation', summary: '"Social media harm" flipped from Supportive to Critical', time: '3d ago' },
   ]
   const rules = [
     { type: 'velocity_spike',     monitor: 'All monitors',       threshold: 200, created: '12d' },
@@ -1001,217 +925,192 @@ function AlertsSnippet() {
     { type: 'polarization_shift', monitor: 'Climate & Env',      threshold: 45,  created: '4d'  },
   ]
 
-  // Fixed inner viewport — frame size never changes regardless of tab/state.
-  // The body scrolls internally if content overflows (matches the real
-  // product's `flex-1 overflow-y-auto`).
   const FRAME_H = 460
 
   return (
     <MockupFrame>
-      <div className="flex flex-col" style={{ height: FRAME_H }}>
-        {/* Header — byte-equivalent to the real PageHeader (sticky, blurred).
-            In the detail view we collapse the right-side controls and
-            replace the title with a back affordance so the user can
-            return to the list without the frame ever resizing. */}
+      {/* `relative` so the New-Rule dialog can be positioned absolutely
+          inside this frame instead of escaping to the document. */}
+      <div className="relative flex flex-col" style={{ height: FRAME_H }}>
+        {/* Header — mirrors the real PageHeader (sticky, blurred). */}
         <div className="flex items-center justify-between gap-4 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0 shrink-0">
-          {selected ? (
-            <>
-              <button
-                type="button"
-                onClick={() => setSelected(null)}
-                className="flex items-center gap-2 text-[13px] font-medium text-gray-500 dark:text-gray-400 hover:text-gray-900 dark:hover:text-white transition-colors"
-              >
-                <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
-                <span className="truncate">All alerts</span>
-              </button>
-              <div className="flex items-center gap-2 shrink-0">
-                <span className={`w-2 h-2 rounded-full ${ALERT_DOT[selected.type] ?? 'bg-gray-400'}`} />
-                <span className="text-[12px] font-medium text-gray-700 dark:text-gray-300">{TYPE_LABEL[selected.type]}</span>
-                <span className="text-[10px] font-mono text-gray-400 ml-2">{selected.time}</span>
-              </div>
-            </>
-          ) : (
-            <>
-              <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Alerts</h1>
-              <div className="flex items-center gap-3">
-                <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-900">
-                  {(['events', 'rules'] as const).map(t => (
-                    <button
-                      key={t}
-                      onClick={() => setTab(t)}
-                      className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors duration-150 capitalize ${
-                        tab === t
-                          ? 'bg-gray-900 dark:bg-white text-white dark:text-black'
-                          : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
-                      }`}
-                    >
-                      {t}
-                    </button>
-                  ))}
-                </div>
-                <TimePills value={timeRange} onChange={setTimeRange} />
+          <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Alerts</h1>
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-900">
+              {(['events', 'rules'] as const).map(t => (
                 <button
-                  type="button"
-                  className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:opacity-90 transition-opacity"
+                  key={t}
+                  onClick={() => setTab(t)}
+                  className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors duration-150 capitalize ${
+                    tab === t
+                      ? 'bg-gray-900 dark:bg-white text-white dark:text-black'
+                      : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                  }`}
                 >
-                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
-                    <line x1="12" y1="5" x2="12" y2="19" />
-                    <line x1="5"  y1="12" x2="19" y2="12" />
-                  </svg>
-                  New Rule
+                  {t}
                 </button>
-              </div>
-            </>
-          )}
+              ))}
+            </div>
+            <TimePills value={timeRange} onChange={setTimeRange} />
+            <button
+              type="button"
+              onClick={() => setDialogOpen(true)}
+              className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:opacity-90 transition-opacity"
+            >
+              <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
+                <line x1="12" y1="5" x2="12" y2="19" />
+                <line x1="5"  y1="12" x2="19" y2="12" />
+              </svg>
+              New Rule
+            </button>
+          </div>
         </div>
 
-        {/* Body — mirrors `flex-1 overflow-y-auto px-6 py-4 space-y-5` from
-            the real product. Frame stays fixed; long content scrolls. */}
+        {/* Body — mirrors `flex-1 overflow-y-auto px-6 py-4 space-y-5`. */}
         <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-        {selected ? (() => {
-          const detail = alertDetailFor(selected.summary)
-          const color = ALERT_COLOR[selected.type] ?? '#6B7280'
-          return (
-            <div className="space-y-5">
+          {tab === 'events' ? (
+            <>
               <section>
-                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Trigger</div>
-                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3">
-                  <div className="text-[11px] font-medium text-gray-400 uppercase tracking-[0.06em] mb-1">{selected.monitor}</div>
-                  <p className="text-[14px] leading-snug text-gray-900 dark:text-gray-100">{selected.summary.replace(/^"|"$/g, '')}</p>
-                  {detail && (
-                    <p className="text-[12px] text-gray-500 dark:text-gray-400 mt-2 truncate">Linked poll &middot; {detail.poll}</p>
-                  )}
+                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Active ({active.length})</div>
+                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                  {active.map((evt, i) => {
+                    const isVelocity = evt.type === 'velocity_spike'
+                    return (
+                      <div
+                        key={i}
+                        className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 ${
+                          isVelocity
+                            ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30'
+                            : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
+                        }`}
+                      >
+                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                        <span className="font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[evt.type]}</span>
+                        <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
+                        <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                      </div>
+                    )
+                  })}
                 </div>
               </section>
 
-              {detail && (
-                <section>
-                  <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">
-                    {selected.type === 'sentiment_flip' ? 'Volume trajectory' : 'Sentiment trajectory'}
-                  </div>
-                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3">
-                    <div className="flex items-center justify-between text-[10px] font-mono text-gray-400 mb-1">
-                      <span>last 12 hours</span>
-                      <span style={{ color }}>now &middot; {detail.spark[detail.spark.length - 1]}</span>
-                    </div>
-                    <AlertSpark data={detail.spark} color={color} />
-                  </div>
-                </section>
-              )}
-
-              {detail && (
-                <section>
-                  <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">
-                    Voices driving this ({detail.voices.length})
-                  </div>
-                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                    {detail.voices.map((v, i) => {
-                      const meta = PLATFORM_META[v.platform]
-                      const sStyle = STANCE_STYLES[v.stance] ?? STANCE_STYLES.Neutral!
-                      return (
-                        <div key={i} className={`px-4 py-2.5 ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}`}>
-                          <div className="flex items-center gap-2 mb-1">
-                            {meta && <span className="flex items-center justify-center h-5 w-5 rounded-full text-[8px] font-bold shrink-0" style={{ backgroundColor: meta.bg, color: meta.color }}>{meta.icon}</span>}
-                            <span className="text-[12px] font-semibold text-gray-800 dark:text-gray-200 truncate">{v.source}</span>
-                            <span className="text-[10px] text-gray-300 dark:text-gray-600">&middot;</span>
-                            <span className="text-[10px] text-gray-400 tabular-nums shrink-0">{v.time}</span>
-                            <span className="ml-auto text-[10px] font-medium px-2 py-[2px] rounded-full border" style={{ color: sStyle.color, backgroundColor: sStyle.bg, borderColor: sStyle.border }}>{v.stance}</span>
-                          </div>
-                          <p className="text-[12px] text-gray-500 dark:text-gray-400 leading-[1.5] line-clamp-2">&ldquo;{v.text}&rdquo;</p>
-                        </div>
-                      )
-                    })}
-                  </div>
-                </section>
-              )}
-
-              <div className="flex items-center gap-2 pt-1">
-                <button type="button" className="px-3 py-[7px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[12px] font-medium hover:opacity-90 transition-opacity">Open poll</button>
-                <button type="button" className="px-3 py-[7px] rounded-[10px] border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-gray-300 text-[12px] font-medium hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">Mute rule</button>
-                {!selected.resolved && (
-                  <button type="button" className="ml-auto px-3 py-[7px] rounded-[10px] border border-gray-200 dark:border-zinc-700 text-gray-600 dark:text-gray-300 text-[12px] font-medium hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors">Mark resolved</button>
-                )}
-              </div>
-            </div>
-          )
-        })() : tab === 'events' ? (
-          <>
-            <section>
-              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">
-                Active ({active.length})
-              </div>
-              <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                {active.map((evt, i) => {
-                  const isVelocity = evt.type === 'velocity_spike'
-                  return (
-                    <button
-                      type="button"
+              <section>
+                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Resolved ({resolved.length})</div>
+                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                  {resolved.map((evt, i) => (
+                    <div
                       key={i}
-                      onClick={() => setSelected(evt)}
-                      className={`w-full text-left flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 cursor-pointer ${
-                        isVelocity
-                          ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/60 dark:hover:bg-red-950/30'
-                          : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
-                      }`}
+                      className={`flex items-center gap-3 px-4 py-2.5 text-[13px] opacity-50 ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}`}
                     >
-                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
                       <span className="font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[evt.type]}</span>
                       <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
                       <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
-                      <svg className="w-3.5 h-3.5 text-gray-300 dark:text-zinc-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
-                    </button>
-                  )
-                })}
-              </div>
-            </section>
+                    </div>
+                  ))}
+                </div>
+              </section>
+            </>
+          ) : (
+            <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+              <table className="w-full">
+                <thead>
+                  <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
+                    <th className="py-2 px-4 text-left">Type</th>
+                    <th className="py-2 px-2 text-left">Monitor</th>
+                    <th className="py-2 px-2 text-right">Threshold</th>
+                    <th className="py-2 px-2 text-right">Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rules.map((r, i) => (
+                    <tr key={i} className="border-b border-gray-50 dark:border-zinc-900 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors">
+                      <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[r.type]}</td>
+                      <td className="py-2.5 px-2 text-[13px] text-gray-500 dark:text-gray-400">{r.monitor}</td>
+                      <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{r.threshold}</td>
+                      <td className="py-2.5 px-2 text-right text-[12px] text-gray-400">{r.created}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </div>
 
-            <section>
-              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">
-                Resolved ({resolved.length})
-              </div>
-              <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                {resolved.map((evt, i) => (
+        {/* Contained Create Alert Rule dialog. Lives inside the mockup
+            frame (absolute) instead of the document so the frame size
+            never changes. Form fields and Coming-soon pill mirror the
+            real product (alerts-client.tsx). */}
+        {dialogOpen && (
+          <>
+            <div
+              className="absolute inset-0 z-20 bg-black/30 dark:bg-black/55"
+              onClick={() => setDialogOpen(false)}
+            />
+            <div className="absolute inset-0 z-30 flex items-center justify-center p-4 pointer-events-none">
+              <div className="pointer-events-auto w-full max-w-[380px] rounded-[16px] bg-bg-secondary border border-border shadow-2xl">
+                <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-zinc-800">
+                  <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">Create Alert Rule</h2>
                   <button
                     type="button"
-                    key={i}
-                    onClick={() => setSelected(evt)}
-                    className={`w-full text-left flex items-center gap-3 px-4 py-2.5 text-[13px] opacity-60 hover:opacity-100 transition-opacity cursor-pointer ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}`}
+                    onClick={() => setDialogOpen(false)}
+                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors p-1 -mr-1"
                   >
-                    <span className={`w-2 h-2 rounded-full flex-shrink-0 ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                    <span className="font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[evt.type]}</span>
-                    <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
-                    <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
-                    <svg className="w-3.5 h-3.5 text-gray-300 dark:text-zinc-600 flex-shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><path strokeLinecap="round" strokeLinejoin="round" d="M8.25 4.5l7.5 7.5-7.5 7.5" /></svg>
+                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
                   </button>
-                ))}
+                </div>
+                <form className="px-5 py-4 space-y-4" onSubmit={(e) => { e.preventDefault(); setDialogOpen(false) }}>
+                  <div className="space-y-1.5">
+                    <label className="text-[12px] font-medium text-gray-700 dark:text-gray-300">Trigger Type</label>
+                    <div className="relative">
+                      <select
+                        value={ruleType}
+                        onChange={(e) => setRuleType(e.target.value as typeof ruleType)}
+                        className="w-full appearance-none rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-gray-900 dark:text-gray-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white pr-9"
+                      >
+                        <option value="velocity_spike">Velocity Spike</option>
+                        <option value="sentiment_flip">Sentiment Flip</option>
+                        <option value="polarization_shift">Polarization Shift</option>
+                      </select>
+                      <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[12px] font-medium text-gray-700 dark:text-gray-300">Monitor</label>
+                    <div className="relative">
+                      <select
+                        value={ruleMonitor}
+                        onChange={(e) => setRuleMonitor(e.target.value)}
+                        className="w-full appearance-none rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-gray-900 dark:text-gray-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white pr-9"
+                      >
+                        <option>Tech &amp; Innovation</option>
+                        <option>Climate &amp; Environment</option>
+                        <option>Global Economy</option>
+                        <option>All monitors</option>
+                      </select>
+                      <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                    </div>
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className="text-[12px] font-medium text-gray-700 dark:text-gray-300">Threshold</label>
+                    <input
+                      type="number"
+                      placeholder="e.g. 200"
+                      value={ruleThreshold}
+                      onChange={(e) => setRuleThreshold(e.target.value)}
+                      className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white"
+                    />
+                  </div>
+                  <div className="flex justify-end items-center gap-2 pt-1 flex-wrap">
+                    <button type="button" onClick={() => setDialogOpen(false)} className="rounded-[10px] px-3 py-2 text-[13px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
+                    <button type="submit" disabled className="rounded-[10px] px-3 py-2 text-[13px] font-medium text-white bg-gray-900 dark:bg-white dark:text-black opacity-50 cursor-not-allowed">Create</button>
+                    <span className="ml-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-400">Coming soon</span>
+                  </div>
+                </form>
               </div>
-            </section>
+            </div>
           </>
-        ) : (
-          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-            <table className="w-full">
-              <thead>
-                <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
-                  <th className="py-2 px-4 text-left">Type</th>
-                  <th className="py-2 px-2 text-left">Monitor</th>
-                  <th className="py-2 px-2 text-right">Threshold</th>
-                  <th className="py-2 px-2 text-right">Created</th>
-                </tr>
-              </thead>
-              <tbody>
-                {rules.map((r, i) => (
-                  <tr key={i} className="border-b border-gray-50 dark:border-zinc-900 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors">
-                    <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[r.type]}</td>
-                    <td className="py-2.5 px-2 text-[13px] text-gray-500 dark:text-gray-400">{r.monitor}</td>
-                    <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{r.threshold}</td>
-                    <td className="py-2.5 px-2 text-right text-[12px] text-gray-400">{r.created}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
         )}
-        </div>
       </div>
     </MockupFrame>
   )
@@ -1398,186 +1297,51 @@ function SubLabel({ n, l, onClick }: { n: string; l: string; onClick?: () => voi
   )
 }
 
-/* ─── The Signal ─── Stitch-style blog cards with custom-built
-   monochrome thumbnails. Each thumbnail is a tiny self-contained SVG
-   that visually previews the entry without any photo asset. The Saut
-   brand blue (#2563EB) is the accent across all four cards so the
-   strip reads as a single editorial system. */
+/* ─── The Signal ─── Restored to the original 4-column text-only
+   strip per founder feedback. Thumbnails removed; each card is a
+   clean editorial entry that routes to a long-form article page
+   under /signal/[slug]. Date + tag are intentionally small so the
+   title carries the row. */
 
-function SignalThumb({ kind }: { kind: 'voice' | 'regional' | 'mcp' | 'velocity' }) {
-  if (kind === 'voice') {
-    // Voice extraction — vertical waveform sampled from a transcript.
-    const bars = [16, 28, 22, 38, 30, 46, 34, 52, 40, 58, 42, 50, 36, 44, 28, 36, 20, 30, 24, 18]
-    return (
-      <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" className="w-full h-full">
-        <defs>
-          <linearGradient id="sig-voice-bg" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#DBEAFE" />
-            <stop offset="100%" stopColor="#EFF6FF" />
-          </linearGradient>
-          <linearGradient id="sig-voice-bg-dk" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#0F1B36" />
-            <stop offset="100%" stopColor="#0B1428" />
-          </linearGradient>
-        </defs>
-        <rect width="320" height="180" fill="url(#sig-voice-bg)" className="dark:[fill:url(#sig-voice-bg-dk)]" />
-        <g transform="translate(40 90)">
-          {bars.map((h, i) => (
-            <rect key={i} x={i * 12} y={-h / 2} width="4" height={h} rx="2" fill={i === 7 || i === 9 ? '#2563EB' : '#94A3B8'} className={i === 7 || i === 9 ? '' : 'dark:[fill:#475569]'} />
-          ))}
-        </g>
-        <circle cx="232" cy="42" r="5" fill="#2563EB" />
-        <text x="244" y="46" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fontSize="10" fill="#2563EB" fontWeight="600">VOICE 0247</text>
-      </svg>
-    )
-  }
-  if (kind === 'regional') {
-    // Regional breakdowns — abstract dotted hemisphere with pulses.
-    const dots: { cx: number; cy: number; r: number; on?: boolean }[] = []
-    for (let r = 0; r < 8; r++) {
-      for (let c = 0; c < 16; c++) {
-        const cx = 60 + c * 14
-        const cy = 30 + r * 14
-        const d = Math.hypot(cx - 160, cy - 90)
-        if (d < 70) dots.push({ cx, cy, r: 1.6 })
-      }
-    }
-    const pulses = [
-      { cx: 110, cy: 70, r: 14 },
-      { cx: 200, cy: 100, r: 18 },
-      { cx: 150, cy: 120, r: 11 },
-    ]
-    return (
-      <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" className="w-full h-full">
-        <defs>
-          <linearGradient id="sig-region-bg" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#EFF6FF" />
-            <stop offset="100%" stopColor="#F8FAFC" />
-          </linearGradient>
-          <linearGradient id="sig-region-bg-dk" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#0B1428" />
-            <stop offset="100%" stopColor="#0A0F1F" />
-          </linearGradient>
-          <radialGradient id="sig-region-pulse">
-            <stop offset="0%" stopColor="#2563EB" stopOpacity="0.55" />
-            <stop offset="100%" stopColor="#2563EB" stopOpacity="0" />
-          </radialGradient>
-        </defs>
-        <rect width="320" height="180" fill="url(#sig-region-bg)" className="dark:[fill:url(#sig-region-bg-dk)]" />
-        {pulses.map((p, i) => <circle key={`p${i}`} cx={p.cx} cy={p.cy} r={p.r} fill="url(#sig-region-pulse)" />)}
-        {dots.map((d, i) => <circle key={i} cx={d.cx} cy={d.cy} r={d.r} fill="#94A3B8" className="dark:[fill:#475569]" />)}
-        {pulses.map((p, i) => <circle key={`c${i}`} cx={p.cx} cy={p.cy} r="3" fill="#2563EB" />)}
-      </svg>
-    )
-  }
-  if (kind === 'mcp') {
-    // MCP — a small connection-graph of nodes wired to a central hub.
-    const nodes = [
-      { cx: 60, cy: 50 },  { cx: 60, cy: 130 },
-      { cx: 260, cy: 50 }, { cx: 260, cy: 130 },
-      { cx: 100, cy: 30 }, { cx: 220, cy: 150 },
-    ]
-    return (
-      <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" className="w-full h-full">
-        <defs>
-          <linearGradient id="sig-mcp-bg" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#F8FAFC" />
-            <stop offset="100%" stopColor="#EFF6FF" />
-          </linearGradient>
-          <linearGradient id="sig-mcp-bg-dk" x1="0" x2="1" y1="0" y2="1">
-            <stop offset="0%" stopColor="#0A0F1F" />
-            <stop offset="100%" stopColor="#0F1B36" />
-          </linearGradient>
-        </defs>
-        <rect width="320" height="180" fill="url(#sig-mcp-bg)" className="dark:[fill:url(#sig-mcp-bg-dk)]" />
-        {nodes.map((n, i) => (
-          <line key={`l${i}`} x1="160" y1="90" x2={n.cx} y2={n.cy} stroke="#94A3B8" className="dark:[stroke:#475569]" strokeWidth="1" strokeDasharray="2 3" />
-        ))}
-        {nodes.map((n, i) => (
-          <g key={`n${i}`}>
-            <circle cx={n.cx} cy={n.cy} r="10" fill="#FFFFFF" className="dark:[fill:#18181B]" stroke="#94A3B8" />
-            <circle cx={n.cx} cy={n.cy} r="4" fill="#2563EB" />
-          </g>
-        ))}
-        <circle cx="160" cy="90" r="22" fill="#2563EB" />
-        <text x="160" y="95" textAnchor="middle" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fontSize="11" fill="#FFFFFF" fontWeight="700">MCP</text>
-      </svg>
-    )
-  }
-  // 'velocity' — a steep line chart breaking past a horizontal threshold.
-  const line = [
-    [20, 150], [50, 140], [80, 135], [110, 130],
-    [140, 120], [170, 100], [200, 75], [230, 50], [260, 35], [290, 28],
-  ] as const
-  return (
-    <svg viewBox="0 0 320 180" preserveAspectRatio="xMidYMid slice" className="w-full h-full">
-      <defs>
-        <linearGradient id="sig-vel-bg" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0%" stopColor="#EFF6FF" />
-          <stop offset="100%" stopColor="#F8FAFC" />
-        </linearGradient>
-        <linearGradient id="sig-vel-bg-dk" x1="0" x2="1" y1="0" y2="1">
-          <stop offset="0%" stopColor="#0F1B36" />
-          <stop offset="100%" stopColor="#0A0F1F" />
-        </linearGradient>
-        <linearGradient id="sig-vel-fill" x1="0" x2="0" y1="0" y2="1">
-          <stop offset="0%" stopColor="#2563EB" stopOpacity="0.25" />
-          <stop offset="100%" stopColor="#2563EB" stopOpacity="0" />
-        </linearGradient>
-      </defs>
-      <rect width="320" height="180" fill="url(#sig-vel-bg)" className="dark:[fill:url(#sig-vel-bg-dk)]" />
-      <line x1="20" y1="110" x2="300" y2="110" stroke="#94A3B8" className="dark:[stroke:#475569]" strokeWidth="1" strokeDasharray="3 4" />
-      <text x="300" y="106" textAnchor="end" fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace" fontSize="9" fill="#94A3B8" className="dark:[fill:#64748B]">threshold</text>
-      <polygon points={`20,150 ${line.map(p => p.join(',')).join(' ')} 290,150`} fill="url(#sig-vel-fill)" />
-      <polyline points={line.map(p => p.join(',')).join(' ')} fill="none" stroke="#2563EB" strokeWidth="2.4" strokeLinejoin="round" strokeLinecap="round" />
-      <circle cx="290" cy="28" r="4" fill="#2563EB" />
-      <circle cx="290" cy="28" r="9" fill="#2563EB" fillOpacity="0.2" />
-    </svg>
-  )
-}
-
-interface SignalEntryProps {
+function SignalEntry({ tag, title, summary, date, isNew, slug }: {
   tag: string
   title: string
   summary: string
   date: string
   isNew?: boolean
-  kind: 'voice' | 'regional' | 'mcp' | 'velocity'
-}
-
-function SignalEntry({ tag, title, summary, date, isNew, kind }: SignalEntryProps) {
+  slug: string
+}) {
   return (
     <Link
-      href="/"
-      className="group flex flex-col rounded-[14px] overflow-hidden bg-bg-secondary border border-border no-underline transition-all duration-200 hover:-translate-y-0.5 hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.18)] dark:hover:shadow-[0_8px_24px_-12px_rgba(0,0,0,0.6)]"
+      href={`/signal/${slug}`}
+      className="group flex flex-col gap-3 no-underline transition-opacity hover:opacity-80"
     >
-      <div className="relative w-full overflow-hidden" style={{ aspectRatio: '16 / 9' }}>
-        <SignalThumb kind={kind} />
-        <div className="absolute top-3 left-3">
-          <span
-            className={`text-[10px] font-semibold tracking-[0.08em] uppercase px-2 py-[3px] rounded ${isNew ? 'bg-black dark:bg-white text-white dark:text-black' : 'bg-white/85 dark:bg-zinc-900/85 backdrop-blur-sm text-gray-600 dark:text-gray-300 border border-gray-200/60 dark:border-zinc-700/60'}`}
-            style={{ fontFamily: MONO }}
-          >
-            {tag}
-          </span>
-        </div>
-      </div>
-      <div className="flex flex-col px-5 pt-4 pb-5 min-h-[150px]">
-        <h4
-          className="text-black dark:text-white group-hover:text-[#2563EB] dark:group-hover:text-blue-400 transition-colors"
-          style={{ fontSize: 16, fontWeight: 600, letterSpacing: '-0.2px', lineHeight: '22px', fontFamily: FONT, margin: 0 }}
+      <div className="flex items-center gap-2">
+        <span
+          className={`text-[10px] font-semibold tracking-[0.08em] uppercase px-2 py-[3px] rounded ${
+            isNew
+              ? 'bg-black dark:bg-white text-white dark:text-black'
+              : 'border border-gray-200 dark:border-zinc-700 text-gray-500 dark:text-gray-400'
+          }`}
+          style={{ fontFamily: MONO }}
         >
-          {title}
-        </h4>
-        <p style={{ fontSize: 13.5, letterSpacing: '-0.1px', lineHeight: '20px', color: '#8a8f98', fontFamily: FONT, margin: '8px 0 0' }}>
-          {summary}
-        </p>
-        <p
-          style={{ fontSize: 11, lineHeight: '16px', color: '#9CA3AF', fontFamily: MONO, textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: 'auto', paddingTop: 18 }}
-        >
-          {date}
-        </p>
+          {tag}
+        </span>
       </div>
+      <h4
+        className="text-black dark:text-white"
+        style={{ fontSize: 17, fontWeight: 600, letterSpacing: '-0.2px', lineHeight: '24px', fontFamily: FONT, margin: 0 }}
+      >
+        {title}
+      </h4>
+      <p style={{ fontSize: 13.5, letterSpacing: '-0.1px', lineHeight: '20px', color: '#8a8f98', fontFamily: FONT, margin: 0 }}>
+        {summary}
+      </p>
+      <p
+        style={{ fontSize: 11, lineHeight: '16px', color: '#9CA3AF', fontFamily: MONO, textTransform: 'uppercase', letterSpacing: '0.06em', marginTop: 4 }}
+      >
+        {date}
+      </p>
     </Link>
   )
 }
@@ -1586,21 +1350,44 @@ function SignalSection() {
   const { mobile } = useScreen()
   return (
     <Reveal>
-      <div style={{ padding: mobile ? '56px 20px 0' : '110px 76px 0' }}>
+      <div id="signal" style={{ padding: mobile ? '56px 20px 0' : '110px 76px 0', scrollMarginTop: 80 }}>
         <div style={{ display: 'flex', alignItems: mobile ? 'flex-start' : 'baseline', flexDirection: mobile ? 'column' : 'row', gap: mobile ? 4 : 12 }}>
           <h2 className="text-black dark:text-white" style={{ fontSize: mobile ? 32 : 48, fontWeight: 600, lineHeight: mobile ? '36px' : '48px', letterSpacing: mobile ? '-0.7px' : '-1.06px', fontFamily: FONT, margin: 0 }}>The Signal</h2>
           <span style={{ fontSize: 14, color: '#9CA3AF', fontFamily: FONT }}>Latest dispatches</span>
         </div>
-        <div className="border-t border-gray-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5 sm:gap-6" style={{ marginTop: mobile ? 32 : 48, paddingTop: mobile ? 24 : 36 }}>
-          <SignalEntry tag="New" title="AI-powered voice extraction" summary="Automatically surface the most relevant voices from social conversations for every poll." date="Apr 18, 2026" isNew kind="voice" />
-          <SignalEntry tag="Analytics" title="Regional sentiment breakdowns" summary="View sentiment data sliced by geographic region with real-time map visualizations." date="Apr 4, 2026" kind="regional" />
-          <SignalEntry tag="Integrations" title="Saut MCP for developer tools" summary="Connect Saut to your existing tools with the Model Context Protocol server." date="Mar 21, 2026" kind="mcp" />
-          <SignalEntry tag="Core" title="Response velocity tracking" summary="Measure how fast public opinion shifts with real-time velocity metrics on every poll." date="Mar 8, 2026" kind="velocity" />
-        </div>
-        <div style={{ marginTop: mobile ? 28 : 40 }}>
-          <Link href="/" className="inline-flex items-center gap-1.5 text-[15px] tracking-[-0.17px] leading-6 text-[#8a8f98] no-underline hover:text-gray-600 dark:hover:text-gray-300 transition-colors" style={{ fontFamily: FONT }}>
-            All dispatches <span className="text-gray-500">→</span>
-          </Link>
+        <div
+          className="border-t border-gray-200 dark:border-zinc-800 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-x-8 gap-y-10"
+          style={{ marginTop: mobile ? 32 : 48, paddingTop: mobile ? 28 : 40 }}
+        >
+          <SignalEntry
+            tag="New"
+            title="AI-powered voice extraction"
+            summary="Automatically surface the most relevant voices from social conversations for every poll."
+            date="Apr 18, 2026"
+            isNew
+            slug="voice-extraction"
+          />
+          <SignalEntry
+            tag="Analytics"
+            title="Regional sentiment breakdowns"
+            summary="View sentiment data sliced by geographic region with real-time map visualizations."
+            date="Apr 4, 2026"
+            slug="regional-breakdowns"
+          />
+          <SignalEntry
+            tag="Integrations"
+            title="Saut MCP for developer tools"
+            summary="Connect Saut to your existing tools with the Model Context Protocol server."
+            date="Mar 21, 2026"
+            slug="mcp"
+          />
+          <SignalEntry
+            tag="Core"
+            title="Response velocity tracking"
+            summary="Measure how fast public opinion shifts with real-time velocity metrics on every poll."
+            date="Mar 8, 2026"
+            slug="velocity"
+          />
         </div>
       </div>
     </Reveal>

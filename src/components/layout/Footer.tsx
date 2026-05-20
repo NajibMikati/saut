@@ -17,13 +17,9 @@ const COMPANY_LINKS = [
   { label: 'About', href: '/about' },
 ]
 
-// Press — where we announce funding, coverage, and partnership news.
-// Add a new entry to the top whenever a deal is published.
+// Press — single canonical contact for the moment. Announcements are
+// added here only after they are public. No placeholder coverage.
 const PRESS_LINKS = [
-  { label: 'Saut raises $4M seed round', href: '/press' },
-  { label: 'Featured in TechCrunch', href: '/press' },
-  { label: 'Coverage round-up', href: '/press' },
-  { label: 'Press kit', href: '/press' },
   { label: 'press@saut.app', href: 'mailto:press@saut.app' },
 ]
 
