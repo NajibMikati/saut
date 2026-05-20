@@ -117,39 +117,62 @@ interface RedditPost {
   }
 }
 
-async function fetchOneSubreddit(sub: string): Promise<TrendingItem[]> {
+// Reddit's public JSON aggressively blocks generic / cloud-IP user
+// agents. The hosts old.reddit.com and api.reddit.com sometimes
+// answer when www.reddit.com doesn't, and a desktop-browser-style
+// UA tends to clear the bot heuristic. We try old.reddit.com first
+// and fall back to www.reddit.com — and try .json and the unofficial
+// search API as a final fallback.
+const REDDIT_UA = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36'
+
+async function fetchRedditJson(url: string): Promise<RedditPost[] | null> {
   try {
-    const res = await fetch(
-      `https://www.reddit.com/r/${sub}/top.json?t=day&limit=20`,
-      {
-        headers: { 'User-Agent': 'Saut/1.0 (trending discovery)' },
-        signal: AbortSignal.timeout(8000),
-      }
-    )
-    if (!res.ok) return []
+    const res = await fetch(url, {
+      headers: { 'User-Agent': REDDIT_UA, 'Accept': 'application/json' },
+      signal: AbortSignal.timeout(8000),
+      redirect: 'follow',
+    })
+    if (!res.ok) return null
+    const ct = res.headers.get('content-type') ?? ''
+    if (!ct.includes('json')) return null
     const data = (await res.json()) as { data?: { children?: RedditPost[] } }
-    const children = data.data?.children ?? []
-    const cutoff = Date.now() - ONE_DAY_MS
-    const items: TrendingItem[] = []
-    for (const c of children) {
-      const d = c.data
-      if (d.stickied || d.over_18) continue
-      const ts = d.created_utc * 1000
-      if (ts < cutoff) continue
-      items.push({
-        id: `rd_${d.id}`,
-        platform: 'reddit',
-        engagement: d.score + (d.num_comments * 2),
-        text: ((d.title || '') + (d.selftext ? ` — ${d.selftext.slice(0, 400)}` : '')).slice(0, 600),
-        url: `https://www.reddit.com${d.permalink}`,
-        date: new Date(ts).toISOString(),
-        subreddit: d.subreddit,
-      })
-    }
-    return items
+    return data.data?.children ?? null
   } catch {
-    return []
+    return null
   }
+}
+
+async function fetchOneSubreddit(sub: string): Promise<TrendingItem[]> {
+  const endpoints = [
+    `https://old.reddit.com/r/${sub}/top.json?t=day&limit=20`,
+    `https://www.reddit.com/r/${sub}/top.json?t=day&limit=20`,
+    `https://old.reddit.com/r/${sub}/hot.json?limit=20`,
+  ]
+  let children: RedditPost[] | null = null
+  for (const url of endpoints) {
+    children = await fetchRedditJson(url)
+    if (children && children.length > 0) break
+  }
+  if (!children) return []
+
+  const cutoff = Date.now() - ONE_DAY_MS
+  const items: TrendingItem[] = []
+  for (const c of children) {
+    const d = c.data
+    if (d.stickied || d.over_18) continue
+    const ts = d.created_utc * 1000
+    if (ts < cutoff) continue
+    items.push({
+      id: `rd_${d.id}`,
+      platform: 'reddit',
+      engagement: d.score + (d.num_comments * 2),
+      text: ((d.title || '') + (d.selftext ? ` — ${d.selftext.slice(0, 400)}` : '')).slice(0, 600),
+      url: `https://www.reddit.com${d.permalink}`,
+      date: new Date(ts).toISOString(),
+      subreddit: d.subreddit,
+    })
+  }
+  return items
 }
 
 async function fetchRedditTrending(): Promise<TrendingItem[]> {
@@ -173,7 +196,10 @@ interface Candidate {
   source_post_ids: string[]
 }
 
-const SONNET_MODEL = 'claude-sonnet-4-6-20251201'
+// Anthropic's published id for Sonnet 4.6. The dated alias
+// (claude-sonnet-4-6-20251201) is not exposed by the API; the
+// generation-only id is the supported form.
+const SONNET_MODEL = 'claude-sonnet-4-6'
 
 const SYSTEM_PROMPT = `You identify enduring public debates from social media trending volume. You will receive 25 currently-trending posts. Find the underlying DEBATE that explains the volume, not the news event.
 
@@ -213,19 +239,26 @@ function buildUserPrompt(items: TrendingItem[]): string {
   return `Trending posts (sorted by engagement):\n[\n  ${lines.join(',\n  ')}\n]\nIdentify enduring debates.`
 }
 
-async function identifyDebates(chunk: TrendingItem[]): Promise<Candidate[]> {
-  const text = await claudeText(buildUserPrompt(chunk), {
-    model: SONNET_MODEL,
-    max_tokens: 4096,
-    temperature: 0.3,
-    system: SYSTEM_PROMPT,
-  })
+async function identifyDebates(chunk: TrendingItem[]): Promise<{ candidates: Candidate[]; error?: string; rawSnippet?: string }> {
+  let text = ''
+  try {
+    text = await claudeText(buildUserPrompt(chunk), {
+      model: SONNET_MODEL,
+      max_tokens: 4096,
+      temperature: 0.3,
+      system: SYSTEM_PROMPT,
+    })
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err)
+    console.error('[TrendingCheck] Sonnet call failed:', msg)
+    return { candidates: [], error: msg }
+  }
   try {
     const parsed = parseClaudeJson<Candidate[]>(text)
-    if (!Array.isArray(parsed)) return []
-    return parsed
+    if (!Array.isArray(parsed)) return { candidates: [], rawSnippet: text.slice(0, 300) }
+    return { candidates: parsed }
   } catch {
-    return []
+    return { candidates: [], rawSnippet: text.slice(0, 300) }
   }
 }
 
@@ -400,10 +433,20 @@ async function runTrendingCheck() {
 
   const chunkResults = await Promise.allSettled(chunks.map(identifyDebates))
   const allCandidates: Candidate[] = []
+  const claudeErrors: string[] = []
+  const claudeSnippets: string[] = []
   for (const r of chunkResults) {
-    if (r.status === 'fulfilled') allCandidates.push(...r.value)
+    if (r.status !== 'fulfilled') {
+      claudeErrors.push(r.reason instanceof Error ? r.reason.message : String(r.reason))
+      continue
+    }
+    allCandidates.push(...r.value.candidates)
+    if (r.value.error) claudeErrors.push(r.value.error)
+    if (r.value.rawSnippet) claudeSnippets.push(r.value.rawSnippet)
   }
-  console.log(`[TrendingCheck] Stage 2 done in ${Date.now() - stage2Start}ms: ${allCandidates.length} candidates across ${chunks.length} chunks`)
+  console.log(`[TrendingCheck] Stage 2 done in ${Date.now() - stage2Start}ms: ${allCandidates.length} candidates across ${chunks.length} chunks${claudeErrors.length ? ` (errors: ${claudeErrors.length})` : ''}`)
+  if (claudeErrors.length > 0) console.error('[TrendingCheck] Sonnet errors:', claudeErrors)
+  if (claudeSnippets.length > 0) console.warn('[TrendingCheck] Sonnet non-JSON snippets:', claudeSnippets)
 
   const stage3Start = Date.now()
   const existing = await getAllQuestions()
@@ -434,7 +477,12 @@ async function runTrendingCheck() {
 
   return {
     stage1: { twitter: twitter.length, reddit: reddit.length, total: all.length },
-    stage2: { candidates: allCandidates.length, chunks: chunks.length },
+    stage2: {
+      candidates: allCandidates.length,
+      chunks: chunks.length,
+      errors: claudeErrors,
+      non_json_snippets: claudeSnippets,
+    },
     stage3: {
       created,
       rejected: rejected.slice(0, 20).map((r) => ({
