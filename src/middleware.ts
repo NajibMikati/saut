@@ -1,12 +1,8 @@
 import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import { NextResponse } from 'next/server'
 
-// /create and /account still require auth — actions inside the
-// dashboard (creating polls, account settings) need a real user.
-// /dashboard itself is intentionally open: unauthenticated visitors
-// see a live demo workspace populated with mock data so they can
-// explore the real product before requesting access.
 const isProtectedRoute = createRouteMatcher([
+  '/dashboard(.*)',
   '/create(.*)',
   '/account(.*)',
 ])
@@ -18,9 +14,7 @@ export default clerkMiddleware(async (auth, req) => {
   const host = req.headers.get('host') ?? ''
   const { pathname } = req.nextUrl
 
-  // dashboard.saut.app — rewrite to /dashboard/*. No auth gate at the
-  // edge; the dashboard pages themselves render demo data for visitors
-  // and real data for signed-in enterprise users.
+  // dashboard.saut.app — rewrite to /dashboard/*, Clerk handles auth via its hosted pages
   if (host === DASHBOARD_HOST || host.startsWith('dashboard.')) {
     if (pathname === '/' || pathname === '') {
       const url = req.nextUrl.clone()
@@ -38,6 +32,7 @@ export default clerkMiddleware(async (auth, req) => {
       return NextResponse.rewrite(url)
     }
 
+    await auth.protect()
     return NextResponse.next()
   }
 

@@ -196,41 +196,80 @@ function IllustrationPlate({ children }: { children: React.ReactNode }) {
 
 /* ─── Hero ─── */
 
+type HeroView = 'overview' | 'monitors' | 'polls' | 'analytics' | 'alerts'
+
+const VIEW_TITLE: Record<HeroView, string> = {
+  overview: 'Overview',
+  monitors: 'Monitors',
+  polls: 'All Polls',
+  analytics: 'Analytics',
+  alerts: 'Alerts',
+}
+
 function HeroProductMockup() {
   const { mobile } = useScreen()
   const [heroRange, setHeroRange] = useState('24h')
+  const [activeView, setActiveView] = useState<HeroView>('overview')
 
-  // The mockup is now a window into the REAL product. Every click
-  // routes to a live /dashboard/* route which renders the actual
-  // dashboard UI populated with demo data for unauthenticated visitors
-  // and real data for signed-in enterprise users. This is the "see-it
-  // by-using-it" pattern (Linear, Stripe, Notion) and it works because
-  // the entire dashboard is publicly accessible in demo mode.
-  //
-  // Mockup is desktop-only interactive (ScaledMockup disables pointer
-  // events on mobile to keep the surface clean as a marketing
-  // preview).
   const heroPolls = [
-    { id: 'mp-001', question: 'Should Lebanon implement a national biometric ID system?',         category: 'Technology',  sentiment: 62, voices: 1247, delta24h:  3.0, spark: [58,59,60,59,60,61,60,61,62,61,62,62] },
-    { id: 'mp-002', question: 'Do you trust Lebanese public institutions to safeguard data?',     category: 'Government',  sentiment: 28, voices: 2103, delta24h: -14.0, spark: [42,40,38,36,34,32,30,29,28,28,28,28] },
-    { id: 'mp-003', question: 'Should Lebanon accept IMF conditions for financial reform?',       category: 'Economy',     sentiment: 56, voices: 1891, delta24h: -3.0, spark: [59,58,58,57,57,56,56,55,56,56,56,56] },
-    { id: 'mp-004', question: 'Has the government made real progress on electricity reform?',    category: 'Infrastructure', sentiment: 31, voices: 3412, delta24h: -2.0, spark: [33,33,32,32,31,31,31,31,30,31,31,31] },
-    { id: 'mp-005', question: 'Should the telecom sector (Ogero, MIC1/MIC2) be privatized?',     category: 'Technology',  sentiment: 64, voices: 987,  delta24h:  2.0, spark: [62,62,63,63,63,64,63,64,64,64,64,64] },
-    { id: 'mp-006', question: 'Is the Lebanese judiciary operating independently?',              category: 'Government',  sentiment: 19, voices: 1654, delta24h: -6.0, spark: [25,24,23,22,21,21,20,20,19,19,19,19] },
+    { question: 'Will AI replace most entry-level white-collar jobs within 5 years?', category: 'Technology', sentiment: 38, voices: 1204, delta24h: -2.1, spark: [42,41,40,39,40,38,37,38,39,38,37,38] },
+    { question: 'Is remote work here to stay or will offices win?', category: 'Economy', sentiment: 61, voices: 891, delta24h: 3.4, spark: [56,57,58,59,58,60,59,60,61,60,61,61] },
+    { question: 'Should nuclear energy be the backbone of clean energy?', category: 'Environment', sentiment: 52, voices: 847, delta24h: 1.8, spark: [48,49,50,49,51,50,51,52,51,52,53,52] },
+    { question: 'Are electric vehicles actually better for the environment?', category: 'Environment', sentiment: 44, voices: 612, delta24h: -0.9, spark: [46,45,46,44,45,44,43,44,44,45,44,44] },
+    { question: 'Is a college degree still worth the cost?', category: 'Economy', sentiment: 33, voices: 523, delta24h: -2.7, spark: [38,37,36,35,35,34,34,33,34,33,33,33] },
+    { question: 'Is social media doing more harm than good to society?', category: 'Technology', sentiment: 29, voices: 1891, delta24h: -4.1, spark: [36,35,34,33,32,31,31,30,30,29,29,29] },
   ]
 
   const heroVoices = [
-    { platform: 'X',      source: '@NadiaHassanLB',     time: '35m ago', text: "New: MITAI's biometric ID pilot in Mount Lebanon processed 12,000 residents in 3 weeks with 97.3% accuracy. But digital rights groups flag the data retention policy hasn't been published yet.", stance: 'Neutral',   topic: 'Biometric ID', pollId: 'mp-001' },
-    { platform: 'Reddit', source: 'r/lebanon',          time: '8m ago',  text: "I work in cybersecurity and I've reviewed the draft specs for the biometric ID. The architecture is solid — decentralized model similar to India's Aadhaar but with better privacy controls.", stance: 'Divided',   topic: 'Biometric ID', pollId: 'mp-001' },
-    { platform: 'X',      source: '@LebDiaspora',       time: '42m ago', text: "$7.2B in annual remittances. Zero transparency on how it's spent. Until there's an independent audit of public spending, we're redirecting support to local NGOs with published financials.", stance: 'Critical',  topic: 'Institutional Trust', pollId: 'mp-002' },
+    { platform: 'X', source: '@future_proof', time: '3h ago', text: "I work in accounting and half my tasks are already automated. Give it 3 years and entry-level roles are gone.", stance: 'Critical', topic: 'AI Jobs' },
+    { platform: 'Reddit', source: 'u/techoptimist', time: '5h ago', text: "Every generation panics about new technology. ATMs didn't kill bank tellers. AI will create roles we can't imagine yet.", stance: 'Supportive', topic: 'AI Jobs' },
+    { platform: 'X', source: '@displaced_analyst', time: '1h ago', text: "My company just laid off 40 junior analysts and replaced them with an AI pipeline. This isn't hypothetical anymore.", stance: 'Critical', topic: 'AI Jobs' },
   ]
 
   const heroAlerts = [
-    { type: 'velocity_spike',     label: 'Velocity spike',     monitor: 'Institutional Trust & Rule of Law',  summary: 'Trust sentiment dropped 14 pts in 4 hours', time: '2h ago' },
-    { type: 'polarization_shift', label: 'Polarization shift', monitor: 'MITAI Policy & Tech Partnerships',   summary: 'Telecom privatization voices split 52/48',  time: '6h ago' },
+    { type: 'velocity_spike', label: 'Velocity spike', monitor: 'Tech & Innovation', summary: 'AI job displacement sentiment dropped 4.1 points in 6 hours', time: '2h ago' },
+    { type: 'polarization_shift', label: 'Polarization shift', monitor: 'Climate & Env', summary: 'Nuclear energy voices split 50/50', time: '8h ago' },
+  ]
+
+  const heroMonitors = [
+    { name: 'Climate & Environment', color: '#14B8A6', sentiment: 48, polls: 5, voices: 1432, delta: 0.6,  spark: [44,45,46,45,46,47,46,47,48,47,48,48] },
+    { name: 'Tech & Innovation',     color: '#8B5CF6', sentiment: 61, polls: 6, voices: 2207, delta: -1.9, spark: [64,63,63,62,63,62,61,62,61,61,60,61] },
+    { name: 'Global Economy',        color: '#F59E0B', sentiment: 38, polls: 4, voices: 1252, delta: -2.4, spark: [42,41,40,41,39,40,38,39,38,38,37,38] },
+  ]
+
+  const heroAlertRules = [
+    { rule: 'Sentiment drop > 5pts in 6h', monitor: 'Tech & Innovation', last_fired: '2h ago', enabled: true },
+    { rule: 'Polarization shift to 50/50',  monitor: 'Climate & Environment', last_fired: '8h ago', enabled: true },
+    { rule: 'Voice velocity spike',         monitor: 'All monitors',   last_fired: '14h ago', enabled: true },
+    { rule: 'New influencer voice',         monitor: 'All monitors',   last_fired: '1d ago',  enabled: false },
   ]
 
   const ALERT_DOT: Record<string, string> = { velocity_spike: 'bg-red-500', polarization_shift: 'bg-amber-500', sentiment_flip: 'bg-blue-500' }
+
+  // Analytics view chart data — a 30-day overall sentiment trend
+  const sentTrend = [44,45,46,45,46,47,46,47,48,47,48,46,45,44,43,44,43,42,43,44,43,42,43,44,43,44,45,44,44,44]
+
+  // Top action button on the right side of the mockup header changes
+  // per view to match what the real product offers there.
+  const headerAction: Record<HeroView, { label: string; icon: React.ReactNode } | null> = {
+    overview: null,
+    monitors: { label: 'New monitor', icon: <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14"/></svg> },
+    polls:    { label: 'Create poll',  icon: <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14"/></svg> },
+    analytics:null,
+    alerts:   { label: 'New rule',     icon: <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14"/></svg> },
+  }
+
+  // Right-rail voice feed is only relevant on Overview and All Polls;
+  // hide it for views that aren't about voice content.
+  const showVoiceFeed = !mobile && (activeView === 'overview' || activeView === 'polls')
+
+  const sidebarNav: { l: string; v: HeroView; badge?: number; icon: React.ReactNode }[] = [
+    { l: 'Overview',  v: 'overview',  icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> },
+    { l: 'Monitors',  v: 'monitors',  icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M2 12a10 10 0 1020 0 10 10 0 00-20 0z"/><path d="M12 12l4.5-4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> },
+    { l: 'All Polls', v: 'polls',     icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="0.5"/><rect x="12" y="6" width="3" height="12" rx="0.5"/><rect x="17" y="13" width="3" height="5" rx="0.5"/></svg> },
+    { l: 'Analytics', v: 'analytics', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg> },
+    { l: 'Alerts',    v: 'alerts', badge: 2, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
+  ]
 
   return (
     <div className="rounded-[12px] overflow-hidden bg-bg-secondary border border-border" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
@@ -239,9 +278,12 @@ function HeroProductMockup() {
         {!mobile && (
           <div className="absolute top-0 left-0 bottom-0 w-[232px] flex flex-col py-3 bg-bg-secondary overflow-hidden text-[13px]">
             <div className="px-2 mb-3">
-              <Link
-                href="/dashboard"
-                className="flex items-center gap-2.5 w-full px-2 py-2 rounded-[10px] no-underline hover:bg-gray-50 dark:hover:bg-zinc-800/40 transition-colors"
+              {/* Workspace switcher — click resets the demo back to the
+                  Overview view. Stays inside the mockup. */}
+              <button
+                type="button"
+                onClick={() => setActiveView('overview')}
+                className="flex items-center gap-2.5 w-full px-2 py-2 rounded-[10px] bg-transparent border-0 cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800/40 transition-colors text-left"
               >
                 <div className="w-7 h-7 rounded-[10px] bg-blue-700 flex items-center justify-center shadow-sm shrink-0">
                   <span className="text-[10px] font-bold text-white tracking-tight">CL</span>
@@ -251,7 +293,7 @@ function HeroProductMockup() {
                   <div className="text-[10px] text-gray-400 -mt-0.5">Enterprise</div>
                 </div>
                 <svg className="w-3 h-3 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-              </Link>
+              </button>
             </div>
             <div className="px-2 mb-2">
               <div className="flex items-center gap-2 w-full px-3 py-[6px] rounded-[10px] text-[12px] text-gray-400">
@@ -260,61 +302,67 @@ function HeroProductMockup() {
                 <kbd className="text-[10px] font-mono bg-stone-100 dark:bg-zinc-800 rounded px-1.5 py-0.5 text-gray-400 leading-none">⌘K</kbd>
               </div>
             </div>
-            {/* Sidebar nav — every item is a real Link to its dashboard
-                route. The dashboard is publicly accessible in demo mode
-                so visitors actually navigate into the live product
-                populated with sample data. */}
+            {/* Sidebar nav — clicks switch the main panel's view inside
+                the mockup itself, the way the real product does it. No
+                navigation, no auth wall — visitors actually get to
+                explore each surface. Mobile is non-interactive
+                (ScaledMockup disables pointer events on small screens). */}
             <div className="px-2 space-y-0.5">
-              {([
-                { l: 'Overview',  href: '/dashboard',           active: true, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> },
-                { l: 'Monitors',  href: '/dashboard/monitors',                icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M2 12a10 10 0 1020 0 10 10 0 00-20 0z"/><path d="M12 12l4.5-4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> },
-                { l: 'All Polls', href: '/dashboard/polls',                   icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="0.5"/><rect x="12" y="6" width="3" height="12" rx="0.5"/><rect x="17" y="13" width="3" height="5" rx="0.5"/></svg> },
-                { l: 'Analytics', href: '/dashboard/analytics',               icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg> },
-                { l: 'Alerts',    href: '/dashboard/alerts', badge: 2,        icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
-              ] as { l: string; href: string; active?: boolean; badge?: number; icon: React.ReactNode }[]).map(n => {
-                const className = `flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] no-underline transition-colors ${n.active ? 'bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100'}`
+              {sidebarNav.map(n => {
+                const active = activeView === n.v
+                const className = `flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] bg-transparent border-0 w-full cursor-pointer text-left transition-colors ${active ? 'bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100'}`
                 return (
-                  <Link key={n.l} href={n.href} className={className}>
-                    <span className={n.active ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400'}>{n.icon}</span>
+                  <button key={n.l} type="button" onClick={() => setActiveView(n.v)} className={className}>
+                    <span className={active ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400'}>{n.icon}</span>
                     <span className="flex-1">{n.l}</span>
                     {n.badge && <span className="text-[10px] font-semibold bg-red-500 text-white w-[18px] h-[18px] rounded-full flex items-center justify-center">{n.badge}</span>}
-                  </Link>
+                  </button>
                 )
               })}
             </div>
             <div className="mt-4 mb-2 px-4"><div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Tools</div></div>
             <div className="px-2 space-y-0.5">
               {([
-                { l: 'Export', href: '/dashboard/export', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> },
-                { l: 'API',    href: '/dashboard/api',    icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> },
+                { l: 'Export', view: 'analytics' as HeroView, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> },
+                { l: 'API',    view: 'analytics' as HeroView, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> },
               ] as const).map(t => (
-                <Link key={t.l} href={t.href} className="flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] text-gray-500 dark:text-gray-400 no-underline hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+                <button key={t.l} type="button" onClick={() => setActiveView(t.view)} className="flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] text-gray-500 dark:text-gray-400 bg-transparent border-0 w-full cursor-pointer text-left hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
                   <span className="text-gray-400">{t.icon}</span>
                   <span>{t.l}</span>
-                </Link>
+                </button>
               ))}
             </div>
             <div className="mt-4 mb-2 px-4"><div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Monitors</div></div>
             <div className="px-2 space-y-0.5">
-              {[
-                { l: 'Digital Government',          id: 'mon-1', c: '#22c55e', v: 62 },
-                { l: 'MITAI Policy',                id: 'mon-2', c: '#8b5cf6', v: 49 },
-                { l: 'Institutional Trust',         id: 'mon-3', c: '#ef4444', v: 24 },
-              ].map(m => (
-                <Link key={m.l} href={`/dashboard/monitors/${m.id}`} className="flex items-center gap-2.5 px-3 py-[5px] rounded-[10px] text-[12px] text-gray-500 dark:text-gray-400 no-underline hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
-                  <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ backgroundColor: m.c }} />
-                  <span className="flex-1 truncate">{m.l}</span>
-                  <span className="text-[11px] font-mono tabular-nums text-gray-400">{m.v}</span>
-                </Link>
+              {heroMonitors.map(m => (
+                <button
+                  key={m.name}
+                  type="button"
+                  onClick={() => setActiveView('monitors')}
+                  className="flex items-center gap-2.5 px-3 py-[5px] rounded-[10px] text-[12px] text-gray-500 dark:text-gray-400 bg-transparent border-0 w-full cursor-pointer text-left hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+                >
+                  <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ backgroundColor: m.color }} />
+                  <span className="flex-1 truncate">{m.name}</span>
+                  <span className="text-[11px] font-mono tabular-nums text-gray-400">{m.sentiment}</span>
+                </button>
               ))}
             </div>
           </div>
         )}
 
+        {/* Inner screen — content area within the mockup chrome. Renders
+            a different "page" depending on activeView, the way the real
+            dashboard does it. */}
         <div className={`absolute ${mobile ? 'top-2 left-2 right-2 bottom-2' : 'top-2 left-[232px] right-2 bottom-2'} bg-bg rounded-[16px] overflow-hidden flex flex-col shadow-[0_0_0_1px_rgba(0,0,0,0.03),0_2px_8px_rgba(0,0,0,0.04)]`}>
           <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-6 py-3.5 bg-bg/80 backdrop-blur-sm border-b border-border min-w-0">
-            <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Overview</h1>
+            <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">{VIEW_TITLE[activeView]}</h1>
             <div className="flex items-center gap-3">
+              {headerAction[activeView] && (
+                <button type="button" className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[11px] font-medium cursor-pointer hover:opacity-90 transition-opacity">
+                  {headerAction[activeView]!.icon}
+                  {headerAction[activeView]!.label}
+                </button>
+              )}
               <TimePills value={heroRange} onChange={setHeroRange} options={['24h','7d','30d']} />
               <div className="flex items-center gap-1.5">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
@@ -323,85 +371,278 @@ function HeroProductMockup() {
             </div>
           </div>
 
-          <StatsBar items={[
-            { label: 'Monitors', value: 3 },
-            { label: 'Polls', value: 8 },
-            { label: 'Voices', value: '15,277' },
-            { label: 'Arabic', value: 1492 },
-            { label: 'English', value: '13,785' },
-            { label: 'Avg Sentiment', value: 41 },
-          ]} />
+          {/* Stats bar is only relevant on Overview — drop on other views
+              so each "page" has its own dedicated layout. */}
+          {activeView === 'overview' && (
+            <StatsBar items={[
+              { label: 'Monitors', value: 3 },
+              { label: 'Polls', value: 15 },
+              { label: 'Voices', value: '4,891' },
+              { label: 'Arabic', value: 312 },
+              { label: 'English', value: '4,579' },
+              { label: 'Avg Sentiment', value: 44 },
+            ]} />
+          )}
 
           <div className="flex flex-1 min-h-0">
-            <div className={`flex-1 min-w-0 overflow-y-auto ${mobile ? 'p-2.5' : 'px-6 py-4'} space-y-5`}>
-              <div>
-                <SectionHeader label="Active Alerts" />
-                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                  {heroAlerts.map((evt, i) => {
-                    const isVelocity = evt.type === 'velocity_spike'
-                    return (
-                      <Link
-                        href="/dashboard/alerts"
-                        key={i}
-                        className={`flex items-center gap-3 px-4 py-2.5 text-[13px] no-underline ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/50'}`}
-                      >
-                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                        <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
-                        <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
+            <motion.div
+              key={activeView}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.18, ease: 'easeOut' }}
+              className={`flex-1 min-w-0 overflow-y-auto ${mobile ? 'p-2.5' : 'px-6 py-4'} space-y-5`}
+            >
+
+              {activeView === 'overview' && (
+                <>
+                  <div>
+                    <SectionHeader label="Active Alerts" />
+                    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                      {heroAlerts.map((evt, i) => {
+                        const isVelocity = evt.type === 'velocity_spike'
+                        return (
+                          <button
+                            type="button"
+                            onClick={() => setActiveView('alerts')}
+                            key={i}
+                            className={`flex items-center gap-3 px-4 py-2.5 text-[13px] w-full text-left bg-transparent border-0 cursor-pointer ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/50'}`}
+                          >
+                            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                            <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
+                            <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
+                            <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                          </button>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <SectionHeader label="Top Movers — 24h" />
+                    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                      <table className="w-full table-fixed">
+                        <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
+                          <th className="py-2 px-4 text-left">Poll</th>
+                          <th className="py-2 px-2 text-left w-[60px]">Cat</th>
+                          <th className="py-2 px-2 text-center w-[50px]">Voices</th>
+                          <th className="py-2 px-2 w-[80px]">Sentiment</th>
+                          <th className="py-2 px-2 text-center w-[50px]">Δ 24h</th>
+                          <th className="py-2 px-2 w-[48px]" />
+                        </tr></thead>
+                        <tbody>{heroPolls.map((p, i) => (
+                          <tr
+                            key={i}
+                            className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer"
+                            onClick={() => setActiveView('polls')}
+                          >
+                            <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 dark:text-gray-100 font-medium truncate">{p.question}</div></td>
+                            <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
+                            <td className="py-2.5 px-2 text-center text-[12px] font-semibold text-gray-700 dark:text-gray-300 tabular-nums">{p.voices.toLocaleString()}</td>
+                            <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
+                            <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.delta24h} /></td>
+                            <td className="py-2.5 px-2"><Sparkline data={p.spark} /></td>
+                          </tr>
+                        ))}</tbody>
+                      </table>
+                    </div>
+                  </div>
+                </>
+              )}
+
+              {activeView === 'monitors' && (
+                <div>
+                  <SectionHeader label={`${heroMonitors.length} active monitors`} />
+                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
+                    {heroMonitors.map(m => (
+                      <div key={m.name} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 hover:border-gray-200 dark:hover:border-zinc-700 transition-colors cursor-pointer">
+                        <div className="flex items-center gap-2 mb-3">
+                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
+                          <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 truncate">{m.name}</span>
+                        </div>
+                        <div className="flex items-end justify-between mb-3">
+                          <div>
+                            <div className="text-[28px] font-bold tabular-nums leading-none text-gray-900 dark:text-gray-100">{m.sentiment}</div>
+                            <div className="text-[10px] uppercase tracking-[0.06em] text-gray-400 mt-1">avg sentiment</div>
+                          </div>
+                          <DeltaBadge value={m.delta} />
+                        </div>
+                        <div className="h-8 mb-3"><Sparkline data={m.spark} /></div>
+                        <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
+                          <span>{m.polls} polls</span>
+                          <span className="text-gray-300 dark:text-zinc-600">·</span>
+                          <span className="tabular-nums">{m.voices.toLocaleString()} voices</span>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+
+                  <SectionHeader label="Recent activity" />
+                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                    {heroAlerts.map((evt, i) => (
+                      <div key={i} className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}`}>
+                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                        <span className="font-medium text-gray-900 dark:text-gray-100">{evt.monitor}</span>
+                        <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.summary}</span>
                         <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
-                      </Link>
-                    )
-                  })}
+                      </div>
+                    ))}
+                  </div>
                 </div>
-              </div>
+              )}
 
-              <div>
-                <SectionHeader label="Top Movers — 24h" />
-                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                  <table className="w-full table-fixed">
-                    <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
-                      <th className="py-2 px-4 text-left">Poll</th>
-                      <th className="py-2 px-2 text-left w-[60px]">Cat</th>
-                      <th className="py-2 px-2 text-center w-[50px]">Voices</th>
-                      <th className="py-2 px-2 w-[80px]">Sentiment</th>
-                      <th className="py-2 px-2 text-center w-[50px]">Δ 24h</th>
-                      <th className="py-2 px-2 w-[48px]" />
-                    </tr></thead>
-                    <tbody>{heroPolls.map((p, i) => (
-                      <tr
-                        key={i}
-                        className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer"
-                        onClick={() => { if (typeof window !== 'undefined') window.location.href = `/dashboard/polls/${p.id}` }}
-                      >
-                        <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 dark:text-gray-100 font-medium truncate">{p.question}</div></td>
-                        <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
-                        <td className="py-2.5 px-2 text-center text-[12px] font-semibold text-gray-700 dark:text-gray-300 tabular-nums">{p.voices.toLocaleString()}</td>
-                        <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
-                        <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.delta24h} /></td>
-                        <td className="py-2.5 px-2"><Sparkline data={p.spark} /></td>
-                      </tr>
-                    ))}</tbody>
-                  </table>
+              {activeView === 'polls' && (
+                <div>
+                  <div className="flex items-center gap-2 mb-4">
+                    {['All', 'Technology', 'Economy', 'Environment'].map((f, i) => (
+                      <button key={f} type="button" className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer transition-colors ${i === 0 ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-bg-secondary text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800'}`}>{f}</button>
+                    ))}
+                    <span className="text-[11px] text-gray-400 ml-auto tabular-nums">{heroPolls.length} polls</span>
+                  </div>
+                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                    <table className="w-full table-fixed">
+                      <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
+                        <th className="py-2 px-4 text-left">Poll</th>
+                        <th className="py-2 px-2 text-left w-[80px]">Category</th>
+                        <th className="py-2 px-2 text-center w-[60px]">Voices</th>
+                        <th className="py-2 px-2 w-[100px]">Sentiment</th>
+                        <th className="py-2 px-2 text-center w-[60px]">Δ 24h</th>
+                        <th className="py-2 px-2 w-[60px]">Trend</th>
+                      </tr></thead>
+                      <tbody>{heroPolls.map((p, i) => (
+                        <tr key={i} className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer">
+                          <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 dark:text-gray-100 font-medium truncate">{p.question}</div></td>
+                          <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
+                          <td className="py-2.5 px-2 text-center text-[12px] font-semibold text-gray-700 dark:text-gray-300 tabular-nums">{p.voices.toLocaleString()}</td>
+                          <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
+                          <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.delta24h} /></td>
+                          <td className="py-2.5 px-2"><Sparkline data={p.spark} /></td>
+                        </tr>
+                      ))}</tbody>
+                    </table>
+                  </div>
                 </div>
-              </div>
-            </div>
+              )}
 
-            {!mobile && (
+              {activeView === 'analytics' && (
+                <div className="space-y-5">
+                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-5">
+                    <div className="flex items-start justify-between mb-4">
+                      <div>
+                        <div className="text-[11px] uppercase tracking-[0.06em] text-gray-400 mb-1">Workspace sentiment · 30d</div>
+                        <div className="flex items-baseline gap-2">
+                          <span className="text-[32px] font-bold tabular-nums leading-none text-gray-900 dark:text-gray-100">44</span>
+                          <DeltaBadge value={-2.1} />
+                        </div>
+                      </div>
+                      <div className="flex items-center gap-1.5 text-[11px] text-gray-400">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                        <span>Civic Lab</span>
+                      </div>
+                    </div>
+                    {/* Inline analytics line chart */}
+                    <div className="h-[150px] relative">
+                      <svg viewBox={`0 0 ${sentTrend.length * 10} 100`} preserveAspectRatio="none" className="w-full h-full">
+                        <defs>
+                          <linearGradient id="hero-analytics-fill" x1="0" y1="0" x2="0" y2="1">
+                            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.2" />
+                            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
+                          </linearGradient>
+                        </defs>
+                        <polyline
+                          fill="url(#hero-analytics-fill)"
+                          stroke="none"
+                          points={[...sentTrend.map((v, i) => `${i * 10},${100 - v}`), `${(sentTrend.length - 1) * 10},100`, `0,100`].join(' ')}
+                        />
+                        <polyline
+                          fill="none"
+                          stroke="#3b82f6"
+                          strokeWidth="1.5"
+                          vectorEffect="non-scaling-stroke"
+                          points={sentTrend.map((v, i) => `${i * 10},${100 - v}`).join(' ')}
+                        />
+                      </svg>
+                    </div>
+                  </div>
+
+                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+                    {[
+                      { l: 'Voices ingested', v: '4,891', d: 12.3 },
+                      { l: 'Avg velocity',     v: '+0.8/hr', d: 4.6 },
+                      { l: 'Top platform',     v: 'X · 41%', d: 0 },
+                      { l: 'Polarization',     v: 'Stable', d: 0 },
+                    ].map(s => (
+                      <div key={s.l} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-3">
+                        <div className="text-[10px] uppercase tracking-[0.06em] text-gray-400 mb-1">{s.l}</div>
+                        <div className="flex items-baseline gap-2">
+                          <div className="text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-100">{s.v}</div>
+                          {s.d !== 0 && <DeltaBadge value={s.d} />}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {activeView === 'alerts' && (
+                <div className="space-y-5">
+                  <div>
+                    <SectionHeader label="Recent events" />
+                    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                      {heroAlerts.map((evt, i) => {
+                        const isVelocity = evt.type === 'velocity_spike'
+                        return (
+                          <div key={i} className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20' : ''}`}>
+                            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                            <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
+                            <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
+                            <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                          </div>
+                        )
+                      })}
+                    </div>
+                  </div>
+
+                  <div>
+                    <SectionHeader label="Alert rules" />
+                    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                      {heroAlertRules.map((r, i) => (
+                        <div key={i} className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}`}>
+                          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${r.enabled ? 'bg-blue-500' : 'bg-gray-300 dark:bg-zinc-700'}`} />
+                          <span className="font-medium text-gray-900 dark:text-gray-100">{r.rule}</span>
+                          <span className="text-gray-400 text-[12px] truncate">{r.monitor}</span>
+                          <span className="text-[11px] text-gray-400 ml-auto">last fired {r.last_fired}</span>
+                          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${r.enabled ? 'bg-blue-50 dark:bg-blue-950 text-blue-500 border border-blue-100 dark:border-blue-800' : 'bg-gray-50 dark:bg-zinc-800 text-gray-400 border border-gray-100 dark:border-zinc-700'}`}>
+                            {r.enabled ? 'ON' : 'OFF'}
+                          </span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </motion.div>
+
+            {showVoiceFeed && (
               <div className="w-[340px] flex-shrink-0 border-l border-border flex flex-col">
                 <div className="sticky top-0 px-5 py-3 bg-bg/80 backdrop-blur-sm border-b border-border z-10">
                   <div className="flex items-center justify-between">
                     <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Voice Feed ({heroVoices.length})</span>
                     <div className="flex items-center gap-1.5">
-                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-500 border border-blue-100 dark:border-blue-800">عربي 1,492</span>
+                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-500 border border-blue-100 dark:border-blue-800">عربي 312</span>
                       <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-50 dark:bg-zinc-800 text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-zinc-700">EN {heroVoices.length}</span>
                     </div>
                   </div>
                 </div>
                 <div className="flex-1 overflow-hidden px-5">
                   {heroVoices.map((v, i) => (
-                    <Link key={i} href={`/dashboard/polls/${v.pollId}`} className="block no-underline">
+                    <button
+                      key={i}
+                      type="button"
+                      onClick={() => setActiveView('polls')}
+                      className="block w-full text-left bg-transparent border-0 p-0 cursor-pointer"
+                    >
                       <DashboardVoiceCard voice={v} />
-                    </Link>
+                    </button>
                   ))}
                 </div>
               </div>

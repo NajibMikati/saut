@@ -1,15 +1,5 @@
 import { auth } from '@clerk/nextjs/server'
 import { createServiceClient } from '@/lib/supabase/server'
-import {
-  DEMO_MONITORS,
-  DEMO_POLLS,
-  DEMO_VOICES,
-  DEMO_ALERT_EVENTS,
-  DEMO_ALERT_RULES,
-  demoPollDetail,
-  demoMonitorDetail,
-  demoAnalytics,
-} from './demo-data'
 
 // ── Deterministic sparkline — same seed = same output every time ──
 
@@ -99,7 +89,7 @@ export interface MonitorRow {
 
 export async function getMonitors(): Promise<MonitorRow[]> {
   const wsId = await resolveWorkspaceId()
-  if (!wsId) return DEMO_MONITORS
+  if (!wsId) return []
   const supabase = createServiceClient()
   const { data } = await supabase
     .from('monitors')
@@ -138,7 +128,7 @@ export interface DashboardPoll {
 
 export async function getPolls(): Promise<DashboardPoll[]> {
   const wsId = await resolveWorkspaceId()
-  if (!wsId) return DEMO_POLLS
+  if (!wsId) return []
   const supabase = createServiceClient()
   const monitors = await getMonitors()
   const pollIds = [...new Set(monitors.flatMap((m) => m.monitor_polls.map((mp) => mp.poll_id)))]
@@ -222,8 +212,6 @@ export interface DashboardVoice {
 }
 
 export async function getVoices(limit = 25): Promise<DashboardVoice[]> {
-  const wsId = await resolveWorkspaceId()
-  if (!wsId) return DEMO_VOICES.slice(0, limit)
   const pollIds = await getWorkspacePollIds()
   if (pollIds.length === 0) return []
   const supabase = createServiceClient()
@@ -279,9 +267,6 @@ export async function getVoiceDetail(voiceId: number) {
 // ── Poll detail ──
 
 export async function getPollDetail(pollId: string) {
-  const wsId = await resolveWorkspaceId()
-  if (!wsId) return demoPollDetail(pollId)
-
   const supabase = createServiceClient()
   const [{ data: poll }, { data: options }, { data: voices }, { data: trends }, { data: sources }] = await Promise.all([
     supabase.from('polls').select('*').eq('id', pollId).single(),
@@ -290,11 +275,6 @@ export async function getPollDetail(pollId: string) {
     supabase.from('poll_trends').select('option_name, percentage, snapshot_at').eq('poll_id', pollId).order('snapshot_at', { ascending: true }),
     supabase.from('poll_sources').select('*').eq('poll_id', pollId).order('published_at', { ascending: false }).limit(10),
   ])
-
-  // Real workspace but unknown poll ID → degrade to demo so the page
-  // always has something to render in the demo experience.
-  if (!poll) return demoPollDetail(pollId)
-
   return {
     poll,
     options: options ?? [],
@@ -316,12 +296,9 @@ export async function getPollDetail(pollId: string) {
 // ── Monitor detail ──
 
 export async function getMonitorDetail(monitorId: string) {
-  const wsId = await resolveWorkspaceId()
-  if (!wsId) return demoMonitorDetail(monitorId)
-
   const supabase = createServiceClient()
   const { data: monitor } = await supabase.from('monitors').select('*').eq('id', monitorId).single()
-  if (!monitor) return demoMonitorDetail(monitorId)
+  if (!monitor) return null
 
   const { data: links } = await supabase.from('monitor_polls').select('poll_id, relevance_score').eq('monitor_id', monitorId)
   const pollIds = links?.map((l) => l.poll_id) ?? []
@@ -400,7 +377,7 @@ export interface DashboardAlert {
 
 export async function getAlertEvents(): Promise<DashboardAlert[]> {
   const wsId = await resolveWorkspaceId()
-  if (!wsId) return DEMO_ALERT_EVENTS
+  if (!wsId) return []
   const supabase = createServiceClient()
 
   const monitors = await getMonitors()
@@ -449,7 +426,7 @@ export interface DashboardAlertRule {
 
 export async function getAlertRules(): Promise<DashboardAlertRule[]> {
   const wsId = await resolveWorkspaceId()
-  if (!wsId) return DEMO_ALERT_RULES
+  if (!wsId) return []
   const supabase = createServiceClient()
   const { data } = await supabase
     .from('alerts')
@@ -470,8 +447,6 @@ export async function getAlertRules(): Promise<DashboardAlertRule[]> {
 // ── Analytics aggregations ──
 
 export async function getAnalytics() {
-  const wsId = await resolveWorkspaceId()
-  if (!wsId) return demoAnalytics()
   const pollIds = await getWorkspacePollIds()
   if (pollIds.length === 0) return { trends: [], options: [], voices: [], polls: [], dailyCounts: [] }
   const supabase = createServiceClient()
