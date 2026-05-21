@@ -229,11 +229,11 @@ function HeroProductMockup() {
         {!mobile && (
           <div className="absolute top-0 left-0 bottom-0 w-[232px] flex flex-col py-3 bg-bg-secondary overflow-hidden text-[13px]">
             <div className="px-2 mb-3">
-              {/* Workspace switcher — clicking funnels visitors to the
-                  request-access page, which is the right destination for a
-                  marketing-site mockup. */}
+              {/* Workspace switcher — opens the real dashboard overview.
+                  Behind Clerk: signed-in users land on their own workspace,
+                  visitors hit the sign-in page (which is the "real thing"). */}
               <Link
-                href="/enterprise/contact"
+                href="/dashboard"
                 className="flex items-center gap-2.5 w-full px-2 py-2 rounded-[10px] no-underline hover:bg-gray-50 dark:hover:bg-zinc-800/40 transition-colors"
               >
                 <div className="w-7 h-7 rounded-[10px] bg-blue-700 flex items-center justify-center shadow-sm shrink-0">
@@ -253,35 +253,35 @@ function HeroProductMockup() {
                 <kbd className="text-[10px] font-mono bg-stone-100 dark:bg-zinc-800 rounded px-1.5 py-0.5 text-gray-400 leading-none">⌘K</kbd>
               </div>
             </div>
-            {/* Sidebar nav — each item routes to the corresponding marketing
-                section anchor so a viewer can click anything in the hero
-                mockup and land at the section that explains the feature. */}
+            {/* Sidebar nav — every item routes to its real dashboard page
+                so a visitor clicking the hero mockup ends up exactly where
+                they would in the live product. Clerk auth-gates everything
+                under /dashboard, so signed-out users are funneled to the
+                real sign-in flow. Mobile is non-interactive (ScaledMockup
+                disables pointer events on small screens). */}
             <div className="px-2 space-y-0.5">
               {([
-                { l: 'Overview',  href: undefined,             active: true, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> },
-                { l: 'Monitors',  href: '#section-01',                       icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M2 12a10 10 0 1020 0 10 10 0 00-20 0z"/><path d="M12 12l4.5-4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> },
-                { l: 'All Polls', href: '#section-02',                       icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="0.5"/><rect x="12" y="6" width="3" height="12" rx="0.5"/><rect x="17" y="13" width="3" height="5" rx="0.5"/></svg> },
-                { l: 'Analytics', href: '#section-03',                       icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg> },
-                { l: 'Alerts',    href: '#section-04', badge: 2,             icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
-              ] as { l: string; href?: string; active?: boolean; badge?: number; icon: React.ReactNode }[]).map(n => {
+                { l: 'Overview',  href: '/dashboard',           active: true, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> },
+                { l: 'Monitors',  href: '/dashboard/monitors',                icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M2 12a10 10 0 1020 0 10 10 0 00-20 0z"/><path d="M12 12l4.5-4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> },
+                { l: 'All Polls', href: '/dashboard/polls',                   icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="0.5"/><rect x="12" y="6" width="3" height="12" rx="0.5"/><rect x="17" y="13" width="3" height="5" rx="0.5"/></svg> },
+                { l: 'Analytics', href: '/dashboard/analytics',               icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg> },
+                { l: 'Alerts',    href: '/dashboard/alerts', badge: 2,        icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
+              ] as { l: string; href: string; active?: boolean; badge?: number; icon: React.ReactNode }[]).map(n => {
                 const className = `flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] no-underline transition-colors ${n.active ? 'bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100'}`
-                const inner = (
-                  <>
+                return (
+                  <Link key={n.l} href={n.href} className={className}>
                     <span className={n.active ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400'}>{n.icon}</span>
                     <span className="flex-1">{n.l}</span>
                     {n.badge && <span className="text-[10px] font-semibold bg-red-500 text-white w-[18px] h-[18px] rounded-full flex items-center justify-center">{n.badge}</span>}
-                  </>
+                  </Link>
                 )
-                return n.href
-                  ? <Link key={n.l} href={n.href} className={className}>{inner}</Link>
-                  : <div key={n.l} className={className}>{inner}</div>
               })}
             </div>
             <div className="mt-4 mb-2 px-4"><div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Tools</div></div>
             <div className="px-2 space-y-0.5">
               {([
-                { l: 'Export', href: '#section-05', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> },
-                { l: 'API',    href: '#section-05', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> },
+                { l: 'Export', href: '/dashboard/export',   icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> },
+                { l: 'API',    href: '/dashboard/settings', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> },
               ] as const).map(t => (
                 <Link key={t.l} href={t.href} className="flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] text-gray-500 dark:text-gray-400 no-underline hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
                   <span className="text-gray-400">{t.icon}</span>
@@ -292,7 +292,7 @@ function HeroProductMockup() {
             <div className="mt-4 mb-2 px-4"><div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Monitors</div></div>
             <div className="px-2 space-y-0.5">
               {[{ l: 'Climate & Environment', c: '#14B8A6', v: 48 }, { l: 'Tech & Innovation', c: '#8B5CF6', v: 61 }, { l: 'Global Economy', c: '#F59E0B', v: 38 }].map(m => (
-                <Link key={m.l} href="#section-01" className="flex items-center gap-2.5 px-3 py-[5px] rounded-[10px] text-[12px] text-gray-500 dark:text-gray-400 no-underline hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
+                <Link key={m.l} href="/dashboard/monitors" className="flex items-center gap-2.5 px-3 py-[5px] rounded-[10px] text-[12px] text-gray-500 dark:text-gray-400 no-underline hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
                   <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ backgroundColor: m.c }} />
                   <span className="flex-1 truncate">{m.l}</span>
                   <span className="text-[11px] font-mono tabular-nums text-gray-400">{m.v}</span>
@@ -336,7 +336,7 @@ function HeroProductMockup() {
                     const isVelocity = evt.type === 'velocity_spike'
                     return (
                       <Link
-                        href="#section-04"
+                        href="/dashboard/alerts"
                         key={i}
                         className={`flex items-center gap-3 px-4 py-2.5 text-[13px] no-underline ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/50'}`}
                       >
@@ -366,7 +366,7 @@ function HeroProductMockup() {
                       <tr
                         key={i}
                         className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer"
-                        onClick={() => { if (typeof window !== 'undefined') window.location.hash = 'section-02' }}
+                        onClick={() => { if (typeof window !== 'undefined') window.location.href = '/dashboard/polls' }}
                       >
                         <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 dark:text-gray-100 font-medium truncate">{p.question}</div></td>
                         <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
@@ -394,7 +394,7 @@ function HeroProductMockup() {
                 </div>
                 <div className="flex-1 overflow-hidden px-5">
                   {heroVoices.map((v, i) => (
-                    <Link key={i} href="#section-02" className="block no-underline">
+                    <Link key={i} href="/dashboard/polls" className="block no-underline">
                       <DashboardVoiceCard voice={v} />
                     </Link>
                   ))}
