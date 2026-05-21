@@ -8,8 +8,16 @@ import { ensureSeedData } from '@/lib/dashboard/seed'
 import { MOCK_ENTERPRISE_EMAIL, MOCK_WORKSPACE } from '@/lib/mock-enterprise-data'
 
 export default async function DashboardLayout({ children }: { children: React.ReactNode }) {
+  // Visitors arriving here are usually clicking a marketing surface
+  // (the enterprise hero mockup, a footer link, a direct URL). If
+  // they aren't signed in or aren't on an enterprise account, the
+  // right destination is the enterprise contact / request-access
+  // page — NOT the consumer homepage. Dumping them on www.saut.app/
+  // makes the enterprise product look broken from the marketing site.
+  const ACCESS_GATE_URL = 'https://www.saut.app/enterprise/contact'
+
   const user = await currentUser()
-  if (!user) redirect('https://www.saut.app/')
+  if (!user) redirect(ACCESS_GATE_URL)
 
   let hasOrg = false
   try {
@@ -23,7 +31,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
     (user.publicMetadata?.tier as string) === 'enterprise' ||
     hasOrg
 
-  if (!isEnterprise) redirect('https://www.saut.app/')
+  if (!isEnterprise) redirect(ACCESS_GATE_URL)
 
   // Auto-seed demo data if the DB is empty
   try { await ensureSeedData() } catch { /* tables may not exist */ }
