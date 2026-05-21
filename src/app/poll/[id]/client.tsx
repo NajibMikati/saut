@@ -5,7 +5,7 @@ import { AnimatePresence, motion } from 'framer-motion'
 import type { Poll, PollResult } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
 import { PollVoteCard } from '@/components/poll/PollVoteCard'
-import { Share2, Link2, ImageDown, Bookmark, ArrowLeft } from 'lucide-react'
+import { Share2, Link2, ImageDown, ArrowLeft } from 'lucide-react'
 import { SiX } from 'react-icons/si'
 import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
 import { FaXTwitter } from 'react-icons/fa6'
@@ -157,7 +157,6 @@ export function PollDetailClient({
     const d = voices.filter(v => v.postedAt).map(v => new Date(v.postedAt!).getTime())
     return d.length ? new Date(Math.max(...d)).toISOString() : null
   }, [voices])
-  const isDynamic = !!latestVoiceTime && (Date.now() - new Date(latestVoiceTime).getTime()) < 86_400_000
   const updatedAgo = relativeTime(latestVoiceTime ?? poll.updated_at ?? poll.created_at)
 
   const platCounts = useMemo(() => {
@@ -261,11 +260,8 @@ export function PollDetailClient({
                 {leading.delta_24h > 0 ? '\u25B2' : '\u25BC'}{Math.abs(leading.delta_24h).toFixed(1)}
               </span>
             )}
-            <button onClick={() => setShowShare(true)} className="p-2 rounded-lg hover:bg-bg-tertiary transition-colors cursor-pointer">
+            <button onClick={() => setShowShare(true)} className="p-2 rounded-lg hover:bg-bg-tertiary transition-colors cursor-pointer" aria-label="Share">
               <Share2 className="w-4 h-4 text-text-tertiary" />
-            </button>
-            <button className="p-2 rounded-lg hover:bg-bg-tertiary transition-colors cursor-pointer">
-              <Bookmark className="w-4 h-4 text-text-tertiary" />
             </button>
           </div>
         </div>
@@ -278,20 +274,8 @@ export function PollDetailClient({
             <a href="/" className="hover:text-text transition-colors shrink-0">&larr; Back</a>
             <span>&middot;</span>
             <span className="truncate">{poll.category}</span>
-            {isDynamic && (
-              <>
-                <span>&middot;</span>
-                <span className="flex items-center gap-1">
-                  <span className="w-1.5 h-1.5 rounded-full animate-pulse bg-text" />
-                  <span className="text-xs">Dynamic</span>
-                </span>
-              </>
-            )}
           </div>
           <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
-            <button className="p-1.5 sm:p-2 rounded-lg hover:bg-bg-tertiary transition-colors cursor-pointer">
-              <Bookmark className="w-4 h-4 text-text-tertiary" />
-            </button>
             <button onClick={() => setShowShare(true)} className="flex items-center gap-1 sm:gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg border border-border text-xs sm:text-sm text-text-tertiary hover:text-text hover:border-text-faint transition-colors cursor-pointer">
               <Share2 className="w-3.5 sm:w-4 h-3.5 sm:h-4" /> Share
             </button>

@@ -1,6 +1,15 @@
 import Link from 'next/link'
 import { Logo } from './Logo'
 
+/**
+ * Footer structure follows the YC-company convention used by Linear,
+ * Vercel, Stripe, and Notion: a wide brand block, then small focused
+ * link columns. Company groups About + Signal + Press so the editorial
+ * surface area is in one logical place. Press and Signal each have
+ * their own routes (/press, /signal) — they're listed under Company
+ * the way Stripe lists "Stripe Press" or Vercel lists "Press" and
+ * "Changelog" together.
+ */
 const PRODUCT_LINKS = [
   { label: 'Trending', href: '/' },
   { label: 'Categories', href: '/' },
@@ -13,30 +22,22 @@ const ENTERPRISE_LINKS = [
   { label: 'Contact Sales', href: '/enterprise/contact' },
 ]
 
-// Signal — public product/changelog blog. Index lives at /signal,
-// individual dispatches at /signal/[slug].
-const SIGNAL_LINKS = [
-  { label: 'All dispatches', href: '/signal' },
-]
-
-// Press — Stitch-style placeholder. No announcements until there
-// is something real. Reachable via /press; updates appear there
-// when they happen.
-const PRESS_LINKS = [
-  { label: 'Announcements', href: '/press' },
+const COMPANY_LINKS = [
   { label: 'About', href: '/about' },
+  { label: 'Signal', href: '/signal' },
+  { label: 'Press', href: '/press' },
 ]
 
 const LEGAL_LINKS = [
-  { label: 'Terms of Service', href: '/terms' },
-  { label: 'Privacy Policy', href: '/privacy' },
-  { label: 'Cookie Policy', href: '/cookies' },
+  { label: 'Terms', href: '/terms' },
+  { label: 'Privacy', href: '/privacy' },
+  { label: 'Cookies', href: '/cookies' },
 ]
 
 function FooterColumn({ title, links }: { title: string; links: { label: string; href: string }[] }) {
   return (
     <div>
-      <h4 className="text-[12px] font-semibold uppercase tracking-wider mb-4" style={{ color: '#FFFFFF' }}>{title}</h4>
+      <h4 className="text-[12px] font-semibold uppercase tracking-[0.06em] mb-4" style={{ color: '#F3F4F6' }}>{title}</h4>
       <ul className="space-y-2.5">
         {links.map((link) => (
           <li key={link.label}>
@@ -50,15 +51,18 @@ function FooterColumn({ title, links }: { title: string; links: { label: string;
 
 export function Footer(): React.ReactElement {
   return (
-    <footer className="mt-auto" style={{ backgroundColor: '#111111', paddingTop: 64, paddingBottom: 32 }}>
+    <footer className="mt-auto" style={{ backgroundColor: '#0A0A0A', paddingTop: 72, paddingBottom: 32 }}>
       <div className="mx-auto max-w-[1200px] px-6">
-        <div className="grid grid-cols-2 gap-8 sm:grid-cols-6">
-          <div className="col-span-2 sm:col-span-1">
+        <div className="grid grid-cols-2 gap-y-10 gap-x-8 sm:grid-cols-6 sm:gap-y-0">
+          {/* Brand block — col-span-2 keeps the logo and tagline
+              breathing wider than the link columns, the way Linear and
+              Stripe lay theirs out. */}
+          <div className="col-span-2 sm:col-span-2 sm:pr-12">
             <Logo variant="full" className="brightness-0 invert" />
-            <p className="mt-3 text-[13px] leading-relaxed" style={{ color: '#9CA3AF' }}>
+            <p className="mt-4 text-[13px] leading-relaxed max-w-[280px]" style={{ color: '#9CA3AF' }}>
               Real-time public opinion, powered by the crowd.
             </p>
-            <div className="mt-4 flex items-center gap-3">
+            <div className="mt-5 flex items-center gap-3">
               <a href="https://x.com/saut" target="_blank" rel="noopener noreferrer" className="transition-opacity hover:opacity-70" aria-label="X (Twitter)">
                 <svg width="18" height="18" viewBox="0 0 24 24" fill="#9CA3AF"><path d="M18.244 2.25h3.308l-7.227 8.26 8.502 11.24H16.17l-5.214-6.817L4.99 21.75H1.68l7.73-8.835L1.254 2.25H8.08l4.713 6.231zm-1.161 17.52h1.833L7.084 4.126H5.117z" /></svg>
               </a>
@@ -70,18 +74,18 @@ export function Footer(): React.ReactElement {
 
           <FooterColumn title="Product" links={PRODUCT_LINKS} />
           <FooterColumn title="Enterprise" links={ENTERPRISE_LINKS} />
-          <FooterColumn title="Signal" links={SIGNAL_LINKS} />
-          <FooterColumn title="Press" links={PRESS_LINKS} />
+          <FooterColumn title="Company" links={COMPANY_LINKS} />
           <FooterColumn title="Legal" links={LEGAL_LINKS} />
         </div>
 
-        <div className="mt-12 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style={{ borderTop: '1px solid #222222' }}>
+        <div className="mt-16 pt-6 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3" style={{ borderTop: '1px solid #1F1F1F' }}>
           <p className="text-[12px]" style={{ color: '#6B7280' }}>
             &copy; {new Date().getFullYear()} Saut. All rights reserved.
           </p>
-          <div className="flex items-center gap-4">
+          <div className="flex items-center gap-5">
             <Link href="/terms" className="text-[12px] transition-colors hover:text-white" style={{ color: '#6B7280' }}>Terms</Link>
             <Link href="/privacy" className="text-[12px] transition-colors hover:text-white" style={{ color: '#6B7280' }}>Privacy</Link>
+            <Link href="/cookies" className="text-[12px] transition-colors hover:text-white" style={{ color: '#6B7280' }}>Cookies</Link>
           </div>
         </div>
       </div>
