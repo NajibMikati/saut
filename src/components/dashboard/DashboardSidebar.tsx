@@ -135,7 +135,7 @@ export function DashboardSidebar({ orgName, orgInitial, monitors = [] }: Props) 
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+              className={`flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
                 active
                   ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
                   : 'text-gray-500 hover:bg-stone-100/60 hover:text-gray-700'
@@ -170,7 +170,7 @@ export function DashboardSidebar({ orgName, orgInitial, monitors = [] }: Props) 
             <Link
               key={item.href}
               href={item.href}
-              className={`flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] ${
+              className={`flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] ${
                 active
                   ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
                   : 'text-gray-500 hover:bg-stone-100/60 hover:text-gray-700'

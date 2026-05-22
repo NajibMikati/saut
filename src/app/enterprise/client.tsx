@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState, useEffect, createContext, useContext } from 'react'
-import { motion, useScroll, useTransform, useInView } from 'framer-motion'
+import { motion, useScroll, useTransform, useInView, AnimatePresence, useReducedMotion } from 'framer-motion'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import {
@@ -429,33 +429,37 @@ function HeroProductMockup() {
                   </div>
                   <ChevronDown size={12} className="text-gray-400 flex-shrink-0" />
                 </button>
-                {modal === 'workspace' && (
-                  <motion.div
-                    initial={{ opacity: 0, scale: 0.97, y: -2 }}
-                    animate={{ opacity: 1, scale: 1, y: 0 }}
-                    transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
-                    style={{ transformOrigin: 'top center' }}
-                    className="absolute left-2 right-2 top-[52px] z-30 rounded-xl shadow-lg border border-stone-200/60 bg-white p-1"
-                    onMouseLeave={() => setModal(null)}
-                  >
-                    <button
-                      type="button"
-                      onClick={() => { setActiveView('settings'); setModal(null) }}
-                      className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-gray-700 hover:bg-stone-50 bg-transparent border-0 text-left transition-colors duration-150"
+                <AnimatePresence>
+                  {modal === 'workspace' && (
+                    <motion.div
+                      initial={{ opacity: 0, scale: 0.97, y: -2 }}
+                      animate={{ opacity: 1, scale: 1, y: 0 }}
+                      exit={{ opacity: 0, scale: 0.97, y: -2 }}
+                      // Tooltips/popovers should be fast — skill: 125-200ms
+                      transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
+                      style={{ transformOrigin: 'top center' }}
+                      className="absolute left-2 right-2 top-[52px] z-30 rounded-xl shadow-lg border border-stone-200/60 bg-white p-1"
+                      onMouseLeave={() => setModal(null)}
                     >
-                      <Settings size={14} className="text-gray-400" />
-                      Settings
-                    </button>
-                    <button
-                      type="button"
-                      onClick={() => setModal(null)}
-                      className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-red-500 hover:bg-red-50 hover:text-red-600 bg-transparent border-0 text-left transition-colors duration-150"
-                    >
-                      <LogOut size={14} />
-                      Log out
-                    </button>
-                  </motion.div>
-                )}
+                      <button
+                        type="button"
+                        onClick={() => { setActiveView('settings'); setModal(null) }}
+                        className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-gray-700 hover:bg-stone-50 bg-transparent border-0 text-left transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                      >
+                        <Settings size={14} className="text-gray-400" />
+                        Settings
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setModal(null)}
+                        className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-red-500 hover:bg-red-50 hover:text-red-600 bg-transparent border-0 text-left transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                      >
+                        <LogOut size={14} />
+                        Log out
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
 
               <div className="px-2 mb-2">
@@ -478,7 +482,7 @@ function HeroProductMockup() {
                       key={item.label}
                       type="button"
                       onClick={() => setActiveView(item.view)}
-                      className={`flex items-center gap-2.5 w-full px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
+                      className={`flex items-center gap-2.5 w-full px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
                         active
                           ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
                           : 'text-gray-500 hover:bg-stone-100/60 hover:text-gray-700'
@@ -510,7 +514,7 @@ function HeroProductMockup() {
                       key={t.label}
                       type="button"
                       onClick={() => setActiveView(t.view)}
-                      className={`flex items-center gap-2.5 w-full px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
+                      className={`flex items-center gap-2.5 w-full px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
                         active
                           ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
                           : 'text-gray-500 hover:bg-stone-100/60 hover:text-gray-700'
@@ -534,7 +538,7 @@ function HeroProductMockup() {
                       key={m.id}
                       type="button"
                       onClick={() => { setActiveMonitorId(m.id); setActiveView('monitors') }}
-                      className={`flex items-center gap-2.5 w-full px-3 py-[5px] rounded-[10px] text-[12px] transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
+                      className={`flex items-center gap-2.5 w-full px-3 py-[5px] rounded-[10px] text-[12px] transition-[background-color,color] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
                         active ? 'bg-stone-100/80 text-gray-900' : 'text-gray-500 hover:bg-stone-100/60'
                       }`}
                     >
@@ -558,9 +562,11 @@ function HeroProductMockup() {
           >
             <motion.div
               key={activeView}
-              initial={{ opacity: 0, y: 4 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+              // Tab nav clicked dozens of times — skill says reduce drastically for
+              // frequent list nav. Drop the y-translate, just an opacity crossfade.
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
               className="flex flex-col flex-1 min-h-0"
             >
               {activeView === 'overview' && (
@@ -633,9 +639,11 @@ function HeroProductMockup() {
               {activeView === 'api' && <HeroApiView />}
               {activeView === 'settings' && <HeroSettingsView />}
             </motion.div>
-            {modal && modal !== 'workspace' && (
-              <HeroCreateModal type={modal} onClose={() => setModal(null)} monitors={HERO_MONITORS} />
-            )}
+            <AnimatePresence>
+              {modal && modal !== 'workspace' && (
+                <HeroCreateModal type={modal} onClose={() => setModal(null)} monitors={HERO_MONITORS} />
+              )}
+            </AnimatePresence>
           </main>
         </div>
       </div>
@@ -1800,23 +1808,38 @@ function HeroCreateModal({
   monitors: MockMonitor[]
 }) {
   const title = type === 'new-monitor' ? 'Create Monitor' : type === 'new-poll' ? 'Ask the Public' : 'Create Alert Rule'
+  const reduceMotion = useReducedMotion()
+
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [onClose])
 
   return (
-    <div
+    <motion.div
       className="absolute inset-0 z-30 flex items-center justify-center px-6 py-8"
       style={{
         backgroundColor: 'rgba(15, 15, 17, 0.36)',
         backdropFilter: 'blur(2px)',
         WebkitBackdropFilter: 'blur(2px)',
       }}
+      initial={{ opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={{ opacity: 0 }}
+      transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.23, 1, 0.32, 1] }}
       onClick={onClose}
     >
       <motion.div
-        initial={{ opacity: 0, scale: 0.96, y: 6 }}
+        initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 6 }}
         animate={{ opacity: 1, scale: 1, y: 0 }}
-        exit={{ opacity: 0, scale: 0.96, y: 4 }}
-        transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+        exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 4 }}
+        // Asymmetric: open feels deliberate (200ms), close is snappier (140ms)
+        transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.23, 1, 0.32, 1] }}
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
+        aria-label={title}
         className="w-full max-w-md rounded-[16px] bg-white border border-gray-200 shadow-xl overflow-hidden"
         style={{ transformOrigin: 'center' }}
       >
@@ -1856,7 +1879,7 @@ function HeroCreateModal({
           </button>
         </div>
       </motion.div>
-    </div>
+    </motion.div>
   )
 }
 
@@ -2915,46 +2938,108 @@ const SPECS: Record<string, { title: string; description: string; details: strin
   '5.3': { title: 'Reports', description: 'Automated reports delivered to your inbox on a schedule you define.', details: ['Weekly digest with top movers and key themes', 'Daily data dump in your preferred format', 'Custom report templates per monitor', 'Webhook delivery for pipeline integration'] },
 }
 
+// iOS / Linear drawer curve — matches the @ease-drawer var from the skill
+const DRAWER_EASE = [0.32, 0.72, 0, 1] as const
+const DRAWER_OPEN_MS = 0.32   // 320ms — Linear opens slightly slower than Sonner; gives the slide a perceptible weight
+const DRAWER_CLOSE_MS = 0.22  // 220ms — close is snappier; release should always feel responsive (skill rule)
+
+type SpecData = { title: string; description: string; details: string[] }
+
 function SpecsPanel({ specKey, onClose }: { specKey: string | null; onClose: () => void }) {
-  const spec = specKey ? SPECS[specKey] : null
+  const reduceMotion = useReducedMotion()
+
+  // Hold the last non-null spec so content stays mounted during the exit animation
+  // (without this, content disappears before the panel finishes sliding off)
+  const [lastSpec, setLastSpec] = useState<{ key: string; data: SpecData } | null>(null)
+  useEffect(() => {
+    if (!specKey) return
+    const d = SPECS[specKey]
+    if (d) setLastSpec({ key: specKey, data: d })
+  }, [specKey])
+
+  // ESC to close (Linear drawer behavior)
+  useEffect(() => {
+    if (!specKey) return
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onClose() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [specKey, onClose])
+
+  const liveData: SpecData | undefined = specKey ? SPECS[specKey] : undefined
+  const visible: { key: string; data: SpecData } | null =
+    lastSpec ?? (specKey && liveData ? { key: specKey, data: liveData } : null)
+
   return (
-    <>
-      {specKey && <div className="fixed inset-0 z-50 bg-black/20 dark:bg-black/40 backdrop-blur-[2px]" onClick={onClose} />}
-      <motion.div
-        className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-[420px] bg-bg-secondary border-l border-border shadow-2xl flex flex-col"
-        initial={{ x: '100%' }}
-        animate={{ x: specKey ? 0 : '100%' }}
-        transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-      >
-        {spec && (
-          <>
+    <AnimatePresence onExitComplete={() => setLastSpec(null)}>
+      {specKey && visible && (
+        <>
+          <motion.div
+            key="specs-backdrop"
+            className="fixed inset-0 z-50 bg-black/20 dark:bg-black/40 backdrop-blur-[2px]"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : DRAWER_OPEN_MS, ease: DRAWER_EASE }}
+            onClick={onClose}
+          />
+          <motion.div
+            key="specs-panel"
+            role="dialog"
+            aria-modal="true"
+            aria-label={`${visible.key} ${visible.data.title}`}
+            className="fixed top-0 right-0 bottom-0 z-50 w-full max-w-[440px] bg-bg-secondary border-l border-border shadow-2xl flex flex-col will-change-transform"
+            // Use full transform string for hardware acceleration (framer-motion's
+            // `x` shorthand runs on the main thread per Emil's skill notes)
+            initial={{ transform: 'translateX(100%)' }}
+            animate={{ transform: 'translateX(0%)' }}
+            exit={{ transform: 'translateX(100%)' }}
+            transition={{
+              duration: reduceMotion ? 0 : (specKey ? DRAWER_OPEN_MS : DRAWER_CLOSE_MS),
+              ease: DRAWER_EASE,
+            }}
+          >
             <div className="flex items-center justify-between px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
               <div className="flex items-center gap-2.5">
-                <span className="text-[12px] font-mono text-gray-400 tabular-nums">{specKey}</span>
-                <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{spec.title}</span>
+                <span className="text-[12px] font-mono text-gray-400 tabular-nums">{visible.key}</span>
+                <span className="text-[15px] font-semibold text-gray-900 dark:text-gray-100">{visible.data.title}</span>
               </div>
-              <button onClick={onClose} className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors p-1 rounded-md hover:bg-gray-100 dark:hover:bg-zinc-800">
+              <button
+                type="button"
+                onClick={onClose}
+                aria-label="Close"
+                className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] p-1 rounded-md hover:bg-gray-100 dark:hover:bg-zinc-800 active:scale-[0.92] cursor-pointer border-0 bg-transparent"
+              >
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
             <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
-              <p className="text-[14px] text-gray-600 dark:text-gray-300 leading-relaxed">{spec.description}</p>
+              <p className="text-[14px] text-gray-600 dark:text-gray-300 leading-relaxed">{visible.data.description}</p>
               <div>
                 <h4 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-3">Capabilities</h4>
                 <div className="space-y-2.5">
-                  {spec.details.map((d, i) => (
-                    <div key={i} className="flex items-start gap-2.5">
+                  {visible.data.details.map((d, i) => (
+                    <motion.div
+                      key={`${visible.key}-${i}`}
+                      className="flex items-start gap-2.5"
+                      initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      transition={{
+                        duration: 0.24,
+                        ease: [0.23, 1, 0.32, 1],
+                        delay: reduceMotion ? 0 : 0.12 + i * 0.04, // start ~halfway into the drawer slide; 40ms stagger
+                      }}
+                    >
                       <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-zinc-600 shrink-0" />
                       <span className="text-[13px] text-gray-700 dark:text-gray-300 leading-snug">{d}</span>
-                    </div>
+                    </motion.div>
                   ))}
                 </div>
               </div>
             </div>
-          </>
-        )}
-      </motion.div>
-    </>
+          </motion.div>
+        </>
+      )}
+    </AnimatePresence>
   )
 }
 
