@@ -2333,13 +2333,14 @@ function MockupFrame({ children, className = '' }: { children: React.ReactNode; 
   )
 }
 
-/* All section mockups share the hero frame's aspect ratio so tab
-   swaps never resize the surface, and the frames feel continuous
-   with the hero. Content overflows to a contained scroll. */
+/* All section mockups share a fixed frame height that sits a touch
+   shorter than the hero — enough so the hero remains the focal
+   surface but the section previews still feel substantial. Tab swaps
+   never resize the surface; content overflows to a contained scroll. */
+const SNIPPET_H = 540
 function SnippetShell({ children }: { children: React.ReactNode }) {
-  const { mobile } = useScreen()
   return (
-    <div className="flex flex-col w-full" style={{ aspectRatio: mobile ? '4 / 3' : '1320 / 760' }}>
+    <div className="flex flex-col w-full" style={{ height: SNIPPET_H }}>
       {children}
     </div>
   )
@@ -2826,7 +2827,6 @@ function AlertsSnippet() {
   const [ruleThreshold, setRuleThreshold] = useState('')
   const [openEvent, setOpenEvent] = useState<number | null>(null)
   const reduceMotion = useReducedMotion()
-  const { mobile } = useScreen()
   const TAB_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1]
   const DIALOG_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1]
 
@@ -2859,7 +2859,7 @@ function AlertsSnippet() {
     <MockupFrame>
       {/* `relative` so the New-Rule dialog can be positioned absolutely
           inside this frame instead of escaping to the document. */}
-      <div className="relative w-full flex flex-col" style={{ aspectRatio: mobile ? '4 / 3' : '1320 / 760' }}>
+      <div className="relative w-full flex flex-col" style={{ height: SNIPPET_H }}>
         {/* Header — mirrors the real PageHeader (sticky, blurred). */}
         <div className="flex items-center justify-between gap-4 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0 shrink-0">
           <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Alerts</h1>
