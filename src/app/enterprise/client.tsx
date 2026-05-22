@@ -16,7 +16,14 @@ import { Logo } from '@/components/layout/Logo'
 import {
   SentimentBar, Sparkline, DeltaBadge, VelocityBadge, CategoryPill,
   VoiceCard as DashboardVoiceCard, TimePills, SectionHeader, StatsBar,
+  PageHeader as DashboardPageHeader,
 } from '@/components/dashboard/ui'
+import {
+  LayoutDashboard, Radar, BarChart3, TrendingUp, Bell, Download, Key,
+  ChevronDown, Search as SearchIcon, Plus, Star, Settings, LogOut,
+  FileDown, Calendar, FileText, Copy, RefreshCw, Trash2, ExternalLink,
+  Users, CreditCard, X as XIcon, Pencil,
+} from 'lucide-react'
 import { SignalIllustration } from '@/components/illustrations/SignalIllustration'
 import { AgentsIllustration } from '@/components/illustrations/AgentsIllustration'
 import { VelocityIllustration } from '@/components/illustrations/VelocityIllustration'
@@ -160,10 +167,10 @@ function Nav() {
             <SignInButton forceRedirectUrl="/dashboard">
               <button className="text-[14px] text-gray-500 dark:text-gray-400 bg-transparent border-none cursor-pointer hover:text-gray-900 dark:hover:text-white transition-colors" style={{ fontFamily: FONT }}>Log in</button>
             </SignInButton>
-            <Link href="/enterprise/contact" className="text-[14px] font-medium text-white bg-black dark:bg-white dark:text-black rounded-full px-4 py-2 no-underline hover:opacity-90 transition-opacity" style={{ fontFamily: FONT }}>Request access</Link>
+            <Link href="/enterprise/contact" className="text-[14px] font-medium text-white bg-black dark:bg-white dark:text-black rounded-full px-4 py-2 no-underline hover:opacity-90 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] inline-block" style={{ fontFamily: FONT }}>Request access</Link>
           </SignedOut>
           <SignedIn>
-            <Link href="/create" className="text-[14px] font-medium text-white bg-black dark:bg-white dark:text-black rounded-full px-4 py-2 no-underline hover:opacity-90 transition-opacity" style={{ fontFamily: FONT }}>Create</Link>
+            <Link href="/create" className="text-[14px] font-medium text-white bg-black dark:bg-white dark:text-black rounded-full px-4 py-2 no-underline hover:opacity-90 transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] inline-block" style={{ fontFamily: FONT }}>Create</Link>
             <UserButton appearance={{ elements: { avatarBox: 'h-8 w-8' } }} />
           </SignedIn>
         </div>
@@ -194,463 +201,1834 @@ function IllustrationPlate({ children }: { children: React.ReactNode }) {
   )
 }
 
-/* ─── Hero ─── */
+/* ─── Hero mockup ──────────────────────────────────────────────────────
+   The hero mockup is a faithful clone of the real /dashboard product —
+   same sidebar chrome, same PageHeader, StatsBar, SentimentBar,
+   Sparkline, VoiceCard primitives, same tables, same filter bars,
+   same color palette. Clicks switch the active "view" inside the
+   mockup instead of routing away, so visitors can explore Overview,
+   Monitors, All Polls, Analytics and Alerts without leaving the
+   landing page.
 
-type HeroView = 'overview' | 'monitors' | 'polls' | 'analytics' | 'alerts'
+   The mockup always renders in light mode regardless of the
+   surrounding page's theme — it's effectively a live screenshot of
+   the real (light-only) product. */
 
-const VIEW_TITLE: Record<HeroView, string> = {
-  overview: 'Overview',
-  monitors: 'Monitors',
-  polls: 'All Polls',
-  analytics: 'Analytics',
-  alerts: 'Alerts',
+type HeroView = 'overview' | 'monitors' | 'polls' | 'analytics' | 'alerts' | 'export' | 'api' | 'settings'
+
+type HeroModal = null | 'workspace' | 'new-monitor' | 'new-poll' | 'new-rule'
+
+interface MockPoll {
+  id: string
+  question: string
+  category: string
+  region: string
+  sentiment: number
+  voices: number
+  velocity: number
+  delta: number
+  starred: boolean
+  created: string
+  status: 'active' | 'collecting'
+  options: { name: string; pct: number; color: string }[]
+  spark: number[]
+}
+
+interface MockMonitor {
+  id: string
+  title: string
+  color: string
+  pollCount: number
+  voices: number
+  sentiment: number
+  delta: number
+  velocity: number
+  platforms: string[]
+  spark: number[]
+}
+
+interface MockVoice {
+  id: string
+  platform: string
+  source: string
+  time: string
+  text: string
+  stance: 'Supportive' | 'Critical' | 'Neutral' | 'Divided'
+  topic: string
+}
+
+interface MockAlertEvent {
+  id: string
+  type: 'velocity_spike' | 'polarization_shift' | 'sentiment_flip'
+  monitor: string
+  summary: string
+  time: string
+  status: 'active' | 'resolved'
+}
+
+interface MockAlertRule {
+  id: string
+  type: 'velocity_spike' | 'polarization_shift' | 'sentiment_flip'
+  monitor: string
+  threshold: string
+  created: string
+}
+
+const HERO_ALERT_DOT: Record<string, string> = {
+  velocity_spike: 'bg-red-500',
+  polarization_shift: 'bg-amber-500',
+  sentiment_flip: 'bg-blue-500',
+}
+
+const HERO_ALERT_LABEL: Record<string, string> = {
+  velocity_spike: 'Velocity spike',
+  polarization_shift: 'Polarization shift',
+  sentiment_flip: 'Sentiment flip',
+}
+
+const HERO_MONITORS: MockMonitor[] = [
+  { id: 'mon-1', title: 'Digital Government & E-Services', color: '#10B981', pollCount: 5, voices: 1432, sentiment: 62, delta: 3.2, velocity: 1.8, platforms: ['X', 'Reddit', 'News'], spark: [56, 58, 57, 59, 60, 59, 61, 60, 62, 61, 62, 62] },
+  { id: 'mon-2', title: 'MITAI Policy & Tech Partnerships', color: '#8B5CF6', pollCount: 6, voices: 2207, sentiment: 49, delta: -1.9, velocity: 2.4, platforms: ['X', 'Reddit', 'Forums'], spark: [52, 51, 52, 50, 51, 49, 50, 49, 50, 49, 48, 49] },
+  { id: 'mon-3', title: 'Institutional Trust & Rule of Law', color: '#EF4444', pollCount: 4, voices: 1654, sentiment: 24, delta: -6.1, velocity: 3.1, platforms: ['Reddit', 'X', 'News', 'Forums'], spark: [32, 31, 30, 29, 28, 27, 26, 25, 24, 24, 23, 24] },
+  { id: 'mon-4', title: 'Economic Reform & IMF', color: '#F59E0B', pollCount: 3, voices: 891, sentiment: 41, delta: -2.3, velocity: 1.2, platforms: ['News', 'X'], spark: [44, 43, 44, 42, 43, 42, 41, 42, 41, 41, 40, 41] },
+]
+
+const HERO_POLLS: MockPoll[] = [
+  { id: 'mp-001', question: 'Should Lebanon implement a national biometric ID system?', category: 'TECH', region: 'Lebanon', sentiment: 62, voices: 1247, velocity: 1.8, delta: 3, starred: true, created: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(), status: 'active', options: [{ name: 'Yes, fully', pct: 48, color: '#22c55e' }, { name: 'With privacy guarantees', pct: 38, color: '#eab308' }, { name: 'Oppose', pct: 14, color: '#ef4444' }], spark: [54, 55, 57, 56, 58, 60, 59, 61, 60, 62, 61, 62] },
+  { id: 'mp-002', question: 'Do you trust Lebanese public institutions?', category: 'GOV', region: 'Lebanon', sentiment: 28, voices: 2103, velocity: 2.9, delta: -14, starred: true, created: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(), status: 'active', options: [{ name: 'Yes', pct: 19, color: '#22c55e' }, { name: 'Somewhat', pct: 27, color: '#eab308' }, { name: 'No', pct: 54, color: '#ef4444' }], spark: [42, 40, 38, 36, 34, 32, 30, 30, 29, 28, 28, 28] },
+  { id: 'mp-003', question: 'Should Lebanon accept IMF reform conditions?', category: 'ECON', region: 'Lebanon', sentiment: 56, voices: 1891, velocity: 1.6, delta: -3, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 30).toISOString(), status: 'active', options: [{ name: 'Yes, with oversight', pct: 44, color: '#22c55e' }, { name: 'Renegotiate', pct: 33, color: '#eab308' }, { name: 'Reject', pct: 23, color: '#ef4444' }], spark: [59, 58, 60, 59, 58, 57, 58, 57, 56, 57, 56, 56] },
+  { id: 'mp-004', question: 'Has the government made real progress on electricity reform?', category: 'INFRA', region: 'Lebanon', sentiment: 31, voices: 3412, velocity: 2.2, delta: -2, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(), status: 'active', options: [{ name: 'Real progress', pct: 22, color: '#22c55e' }, { name: 'Some progress', pct: 31, color: '#eab308' }, { name: 'No progress', pct: 47, color: '#ef4444' }], spark: [36, 35, 34, 33, 33, 32, 32, 31, 32, 31, 31, 31] },
+  { id: 'mp-005', question: 'Should the telecom sector be privatized?', category: 'TECH', region: 'Lebanon', sentiment: 64, voices: 987, velocity: 1.4, delta: 2, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(), status: 'active', options: [{ name: 'Yes, fully', pct: 41, color: '#22c55e' }, { name: 'Partial', pct: 36, color: '#eab308' }, { name: 'Keep public', pct: 23, color: '#ef4444' }], spark: [58, 59, 60, 61, 62, 63, 62, 64, 63, 64, 64, 64] },
+  { id: 'mp-006', question: 'Is the Lebanese judiciary operating independently?', category: 'GOV', region: 'Lebanon', sentiment: 19, voices: 1654, velocity: 2.1, delta: -6, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(), status: 'active', options: [{ name: 'Yes', pct: 12, color: '#22c55e' }, { name: 'Sometimes', pct: 22, color: '#eab308' }, { name: 'No', pct: 66, color: '#ef4444' }], spark: [28, 26, 25, 24, 22, 21, 20, 20, 19, 19, 19, 19] },
+  { id: 'mp-007', question: 'Should Lebanon build a unified digital land registry?', category: 'TECH', region: 'Lebanon', sentiment: 71, voices: 823, velocity: 1.1, delta: 1, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(), status: 'active', options: [{ name: 'Yes, urgent', pct: 58, color: '#22c55e' }, { name: 'Eventually', pct: 28, color: '#eab308' }, { name: 'No need', pct: 14, color: '#ef4444' }], spark: [66, 67, 68, 69, 69, 70, 70, 71, 71, 71, 71, 71] },
+  { id: 'mp-008', question: 'Do you support decentralizing municipal services?', category: 'POL', region: 'Lebanon', sentiment: 58, voices: 1156, velocity: 1.3, delta: 0, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 56).toISOString(), status: 'active', options: [{ name: 'Yes', pct: 47, color: '#22c55e' }, { name: 'Partial', pct: 31, color: '#eab308' }, { name: 'No', pct: 22, color: '#ef4444' }], spark: [56, 57, 58, 58, 57, 58, 58, 58, 58, 58, 58, 58] },
+]
+
+const HERO_VOICES: MockVoice[] = [
+  { id: 'v-1', platform: 'X', source: '@beirut_observer', time: '12m ago', text: 'A digital ID would finally end the paper trail nightmare. Estonia did it 20 years ago — what are we waiting for?', stance: 'Supportive', topic: 'Should Lebanon implement a national biometric ID system?' },
+  { id: 'v-2', platform: 'Reddit', source: 'u/lebanonpolicy', time: '38m ago', text: 'لا يوجد إطار قانوني لحماية البيانات الشخصية. أي نظام بيومتري بدون قانون خصوصية هو كارثة محتملة.', stance: 'Critical', topic: 'Should Lebanon implement a national biometric ID system?' },
+  { id: 'v-3', platform: 'News', source: 'Annahar Opinion', time: '1h ago', text: 'The judiciary has lost any pretense of independence after the latest political appointments. Citizens have stopped expecting fair rulings.', stance: 'Critical', topic: 'Is the Lebanese judiciary operating independently?' },
+  { id: 'v-4', platform: 'X', source: '@reform_lb', time: '2h ago', text: 'Electricity 24/7 should not be a campaign promise in 2026. The continued failure is a choice by those in power.', stance: 'Critical', topic: 'Has the government made real progress on electricity reform?' },
+  { id: 'v-5', platform: 'Reddit', source: 'u/diasporavoice', time: '3h ago', text: 'IMF conditions hurt in the short term but without them we just keep printing money. The pain has to come from somewhere.', stance: 'Supportive', topic: 'Should Lebanon accept IMF reform conditions?' },
+  { id: 'v-6', platform: 'X', source: '@tech_for_lebanon', time: '4h ago', text: 'A unified land registry would unlock billions in dormant property value. This is the single highest-ROI digital project for the country.', stance: 'Supportive', topic: 'Should Lebanon build a unified digital land registry?' },
+  { id: 'v-7', platform: 'Forums', source: 'civicforum.lb / nadia', time: '5h ago', text: 'Privatizing telecom without breaking the political cartel just transfers the rent to private hands. Sequence matters.', stance: 'Neutral', topic: 'Should the telecom sector be privatized?' },
+  { id: 'v-8', platform: 'Reddit', source: 'u/municipal_engineer', time: '7h ago', text: 'Decentralization works in theory but our municipalities are even more captured than the center. We need capacity first.', stance: 'Divided', topic: 'Do you support decentralizing municipal services?' },
+]
+
+const HERO_ALERT_EVENTS: MockAlertEvent[] = [
+  { id: 'a-1', type: 'velocity_spike', monitor: 'Institutional Trust & Rule of Law', summary: 'Voice volume up 3.1× on judicial independence in the last 4h', time: '38m ago', status: 'active' },
+  { id: 'a-2', type: 'polarization_shift', monitor: 'MITAI Policy & Tech Partnerships', summary: 'Telecom privatization split is now 52/48 — was 71/29 last week', time: '2h ago', status: 'active' },
+  { id: 'a-3', type: 'sentiment_flip', monitor: 'Digital Government & E-Services', summary: 'Biometric ID flipped from net-critical to net-supportive (+11 pts)', time: '1d ago', status: 'resolved' },
+  { id: 'a-4', type: 'velocity_spike', monitor: 'Economic Reform & IMF', summary: 'Voice volume up 2.4× after cabinet statement', time: '2d ago', status: 'resolved' },
+]
+
+const HERO_ALERT_RULES: MockAlertRule[] = [
+  { id: 'r-1', type: 'velocity_spike', monitor: 'Institutional Trust & Rule of Law', threshold: '2.0× baseline', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 4).toISOString() },
+  { id: 'r-2', type: 'polarization_shift', monitor: 'MITAI Policy & Tech Partnerships', threshold: '≥10pt swing', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 9).toISOString() },
+  { id: 'r-3', type: 'sentiment_flip', monitor: 'Digital Government & E-Services', threshold: 'cross 50%', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() },
+  { id: 'r-4', type: 'velocity_spike', monitor: 'All monitors', threshold: '2.5× baseline', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 21).toISOString() },
+]
+
+const HERO_CATEGORY_BREAKDOWN: Record<string, number> = { TECH: 3, GOV: 2, INFRA: 1, ECON: 1, POL: 1 }
+const HERO_PLATFORM_BREAKDOWN: Record<string, number> = { Reddit: 18, X: 14, News: 8, Forums: 5, YouTube: 2 }
+const HERO_STANCE_BREAKDOWN: Record<string, number> = { Critical: 24, Supportive: 12, Neutral: 10, Divided: 9, Mixed: 2 }
+
+const HERO_BAR_COLORS = ['#22c55e', '#3b82f6', '#eab308', '#ef4444', '#8b5cf6', '#ec4899', '#06b6d4', '#f97316']
+
+function timeAgoMock(dateStr: string): string {
+  const diff = Date.now() - new Date(dateStr).getTime()
+  const mins = Math.floor(diff / 60000)
+  if (mins < 60) return `${mins}m ago`
+  const hrs = Math.floor(mins / 60)
+  if (hrs < 24) return `${hrs}h ago`
+  return `${Math.floor(hrs / 24)}d ago`
 }
 
 function HeroProductMockup() {
   const { mobile } = useScreen()
-  const [heroRange, setHeroRange] = useState('24h')
   const [activeView, setActiveView] = useState<HeroView>('overview')
+  const [timeRange, setTimeRange] = useState('24h')
+  const [selectedPollId, setSelectedPollId] = useState<string | null>('mp-002')
+  const [pollsSearch, setPollsSearch] = useState('')
+  const [pollsCat, setPollsCat] = useState('All')
+  const [pollsSentRange, setPollsSentRange] = useState('All')
+  const [analyticsView, setAnalyticsView] = useState<'polls' | 'voices'>('polls')
+  const [alertsTab, setAlertsTab] = useState<'events' | 'rules'>('events')
+  const [activeMonitorId, setActiveMonitorId] = useState<string | null>(null)
+  const [modal, setModal] = useState<HeroModal>(null)
+  const [starred, setStarred] = useState<Record<string, boolean>>(() =>
+    Object.fromEntries(HERO_POLLS.map((p) => [p.id, p.starred])),
+  )
 
-  const heroPolls = [
-    { question: 'Will AI replace most entry-level white-collar jobs within 5 years?', category: 'Technology', sentiment: 38, voices: 1204, delta24h: -2.1, spark: [42,41,40,39,40,38,37,38,39,38,37,38] },
-    { question: 'Is remote work here to stay or will offices win?', category: 'Economy', sentiment: 61, voices: 891, delta24h: 3.4, spark: [56,57,58,59,58,60,59,60,61,60,61,61] },
-    { question: 'Should nuclear energy be the backbone of clean energy?', category: 'Environment', sentiment: 52, voices: 847, delta24h: 1.8, spark: [48,49,50,49,51,50,51,52,51,52,53,52] },
-    { question: 'Are electric vehicles actually better for the environment?', category: 'Environment', sentiment: 44, voices: 612, delta24h: -0.9, spark: [46,45,46,44,45,44,43,44,44,45,44,44] },
-    { question: 'Is a college degree still worth the cost?', category: 'Economy', sentiment: 33, voices: 523, delta24h: -2.7, spark: [38,37,36,35,35,34,34,33,34,33,33,33] },
-    { question: 'Is social media doing more harm than good to society?', category: 'Technology', sentiment: 29, voices: 1891, delta24h: -4.1, spark: [36,35,34,33,32,31,31,30,30,29,29,29] },
-  ]
+  const [sparkMap] = useState<Record<string, number[]>>(() =>
+    Object.fromEntries(HERO_POLLS.map((p) => [p.id, p.spark])),
+  )
 
-  const heroVoices = [
-    { platform: 'X', source: '@future_proof', time: '3h ago', text: "I work in accounting and half my tasks are already automated. Give it 3 years and entry-level roles are gone.", stance: 'Critical', topic: 'AI Jobs' },
-    { platform: 'Reddit', source: 'u/techoptimist', time: '5h ago', text: "Every generation panics about new technology. ATMs didn't kill bank tellers. AI will create roles we can't imagine yet.", stance: 'Supportive', topic: 'AI Jobs' },
-    { platform: 'X', source: '@displaced_analyst', time: '1h ago', text: "My company just laid off 40 junior analysts and replaced them with an AI pipeline. This isn't hypothetical anymore.", stance: 'Critical', topic: 'AI Jobs' },
-  ]
-
-  const heroAlerts = [
-    { type: 'velocity_spike', label: 'Velocity spike', monitor: 'Tech & Innovation', summary: 'AI job displacement sentiment dropped 4.1 points in 6 hours', time: '2h ago' },
-    { type: 'polarization_shift', label: 'Polarization shift', monitor: 'Climate & Env', summary: 'Nuclear energy voices split 50/50', time: '8h ago' },
-  ]
-
-  const heroMonitors = [
-    { name: 'Climate & Environment', color: '#14B8A6', sentiment: 48, polls: 5, voices: 1432, delta: 0.6,  spark: [44,45,46,45,46,47,46,47,48,47,48,48] },
-    { name: 'Tech & Innovation',     color: '#8B5CF6', sentiment: 61, polls: 6, voices: 2207, delta: -1.9, spark: [64,63,63,62,63,62,61,62,61,61,60,61] },
-    { name: 'Global Economy',        color: '#F59E0B', sentiment: 38, polls: 4, voices: 1252, delta: -2.4, spark: [42,41,40,41,39,40,38,39,38,38,37,38] },
-  ]
-
-  const heroAlertRules = [
-    { rule: 'Sentiment drop > 5pts in 6h', monitor: 'Tech & Innovation', last_fired: '2h ago', enabled: true },
-    { rule: 'Polarization shift to 50/50',  monitor: 'Climate & Environment', last_fired: '8h ago', enabled: true },
-    { rule: 'Voice velocity spike',         monitor: 'All monitors',   last_fired: '14h ago', enabled: true },
-    { rule: 'New influencer voice',         monitor: 'All monitors',   last_fired: '1d ago',  enabled: false },
-  ]
-
-  const ALERT_DOT: Record<string, string> = { velocity_spike: 'bg-red-500', polarization_shift: 'bg-amber-500', sentiment_flip: 'bg-blue-500' }
-
-  // Analytics view chart data — a 30-day overall sentiment trend
-  const sentTrend = [44,45,46,45,46,47,46,47,48,47,48,46,45,44,43,44,43,42,43,44,43,42,43,44,43,44,45,44,44,44]
-
-  // Top action button on the right side of the mockup header changes
-  // per view to match what the real product offers there.
-  const headerAction: Record<HeroView, { label: string; icon: React.ReactNode } | null> = {
-    overview: null,
-    monitors: { label: 'New monitor', icon: <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14"/></svg> },
-    polls:    { label: 'Create poll',  icon: <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14"/></svg> },
-    analytics:null,
-    alerts:   { label: 'New rule',     icon: <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.5}><path strokeLinecap="round" strokeLinejoin="round" d="M12 5v14M5 12h14"/></svg> },
+  const stats = {
+    monitors: HERO_MONITORS.length,
+    polls: HERO_POLLS.length,
+    voices: HERO_POLLS.reduce((acc, p) => acc + p.voices, 0),
+    avgSentiment: Math.round(HERO_POLLS.reduce((acc, p) => acc + p.sentiment, 0) / HERO_POLLS.length),
+    activeAlerts: HERO_ALERT_EVENTS.filter((a) => a.status === 'active').length,
   }
 
-  // Right-rail voice feed is only relevant on Overview and All Polls;
-  // hide it for views that aren't about voice content.
-  const showVoiceFeed = !mobile && (activeView === 'overview' || activeView === 'polls')
+  const arabicCount = HERO_VOICES.filter((v) => /[\u0600-\u06FF]/.test(v.text)).length
+  const englishCount = HERO_VOICES.length - arabicCount
 
-  const sidebarNav: { l: string; v: HeroView; badge?: number; icon: React.ReactNode }[] = [
-    { l: 'Overview',  v: 'overview',  icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2}><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></svg> },
-    { l: 'Monitors',  v: 'monitors',  icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M2 12a10 10 0 1020 0 10 10 0 00-20 0z"/><path d="M12 12l4.5-4.5"/><circle cx="12" cy="12" r="1.5" fill="currentColor" stroke="none"/></svg> },
-    { l: 'All Polls', v: 'polls',     icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 3v18h18"/><rect x="7" y="10" width="3" height="8" rx="0.5"/><rect x="12" y="6" width="3" height="12" rx="0.5"/><rect x="17" y="13" width="3" height="5" rx="0.5"/></svg> },
-    { l: 'Analytics', v: 'analytics', icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M3 17l6-6 4 4 8-8"/><path d="M17 7h4v4"/></svg> },
-    { l: 'Alerts',    v: 'alerts', badge: 2, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M18 8A6 6 0 006 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 01-3.46 0"/></svg> },
+  const topMovers = HERO_POLLS.slice(0, 6)
+  const activeAlerts = HERO_ALERT_EVENTS.filter((a) => a.status === 'active')
+  const resolvedAlerts = HERO_ALERT_EVENTS.filter((a) => a.status !== 'active')
+
+  const filteredPolls = HERO_POLLS.filter((p) => {
+    if (pollsSearch && !p.question.toLowerCase().includes(pollsSearch.toLowerCase())) return false
+    if (pollsCat !== 'All' && p.category !== pollsCat) return false
+    if (pollsSentRange === 'Low' && p.sentiment >= 40) return false
+    if (pollsSentRange === 'Mid' && (p.sentiment < 40 || p.sentiment > 70)) return false
+    if (pollsSentRange === 'High' && p.sentiment <= 70) return false
+    return true
+  })
+
+  const selectedPoll = HERO_POLLS.find((p) => p.id === selectedPollId) ?? null
+
+  const sidebarNav: Array<{ label: string; view: HeroView; badge?: number; icon: React.ReactNode }> = [
+    { label: 'Overview', view: 'overview', icon: <LayoutDashboard size={15} strokeWidth={1.5} /> },
+    { label: 'Monitors', view: 'monitors', icon: <Radar size={15} strokeWidth={1.5} /> },
+    { label: 'All Polls', view: 'polls', icon: <BarChart3 size={15} strokeWidth={1.5} /> },
+    { label: 'Analytics', view: 'analytics', icon: <TrendingUp size={15} strokeWidth={1.5} /> },
+    { label: 'Alerts', view: 'alerts', badge: stats.activeAlerts, icon: <Bell size={15} strokeWidth={1.5} /> },
   ]
 
   return (
-    <div className="rounded-[12px] overflow-hidden bg-bg-secondary border border-border" style={{ boxShadow: '0 1px 3px rgba(0,0,0,0.04)' }}>
-      <div className="relative overflow-hidden" style={{ aspectRatio: mobile ? '4 / 3' : '1320 / 700' }}>
+    <div
+      className="rounded-[16px] overflow-hidden border border-stone-200/60"
+      style={{
+        background: '#FAFAF9',
+        boxShadow: '0 1px 3px rgba(0,0,0,0.05), 0 8px 24px -8px rgba(0,0,0,0.08)',
+      }}
+    >
+      <div className="relative" style={{ aspectRatio: mobile ? '4 / 3' : '1320 / 760' }}>
+        <div className="absolute inset-0 flex">
+          {/* Sidebar — pixel match of DashboardSidebar */}
+          {!mobile && (
+            <aside className="w-[232px] flex-shrink-0 flex flex-col py-3 text-[13px]">
+              <div className="px-2 mb-3 relative">
+                <button
+                  type="button"
+                  onClick={() => setModal(modal === 'workspace' ? null : 'workspace')}
+                  className={`flex items-center gap-2.5 w-full px-2 py-2 rounded-[10px] transition-colors cursor-pointer outline-none bg-transparent border-0 text-left ${
+                    modal === 'workspace' ? 'bg-stone-100/80' : 'hover:bg-stone-100/60'
+                  }`}
+                  aria-expanded={modal === 'workspace'}
+                >
+                  <div className="w-7 h-7 rounded-[10px] bg-blue-700 flex items-center justify-center shadow-sm flex-shrink-0">
+                    <span className="text-[10px] font-bold text-white tracking-tight">CL</span>
+                  </div>
+                  <div className="flex-1 min-w-0 text-left">
+                    <div className="text-[13px] font-semibold text-gray-900 truncate">Civic Lab</div>
+                    <div className="text-[10px] text-gray-400 -mt-0.5">Enterprise · Lebanon</div>
+                  </div>
+                  <ChevronDown size={12} className="text-gray-400 flex-shrink-0" />
+                </button>
+                {modal === 'workspace' && (
+                  <motion.div
+                    initial={{ opacity: 0, scale: 0.97, y: -2 }}
+                    animate={{ opacity: 1, scale: 1, y: 0 }}
+                    transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
+                    style={{ transformOrigin: 'top center' }}
+                    className="absolute left-2 right-2 top-[52px] z-30 rounded-xl shadow-lg border border-stone-200/60 bg-white p-1"
+                    onMouseLeave={() => setModal(null)}
+                  >
+                    <button
+                      type="button"
+                      onClick={() => { setActiveView('settings'); setModal(null) }}
+                      className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-gray-700 hover:bg-stone-50 bg-transparent border-0 text-left transition-colors duration-150"
+                    >
+                      <Settings size={14} className="text-gray-400" />
+                      Settings
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setModal(null)}
+                      className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-red-500 hover:bg-red-50 hover:text-red-600 bg-transparent border-0 text-left transition-colors duration-150"
+                    >
+                      <LogOut size={14} />
+                      Log out
+                    </button>
+                  </motion.div>
+                )}
+              </div>
 
-        {!mobile && (
-          <div className="absolute top-0 left-0 bottom-0 w-[232px] flex flex-col py-3 bg-bg-secondary overflow-hidden text-[13px]">
-            <div className="px-2 mb-3">
-              {/* Workspace switcher — click resets the demo back to the
-                  Overview view. Stays inside the mockup. */}
-              <button
-                type="button"
-                onClick={() => setActiveView('overview')}
-                className="flex items-center gap-2.5 w-full px-2 py-2 rounded-[10px] bg-transparent border-0 cursor-pointer hover:bg-gray-50 dark:hover:bg-zinc-800/40 transition-colors text-left"
-              >
-                <div className="w-7 h-7 rounded-[10px] bg-blue-700 flex items-center justify-center shadow-sm shrink-0">
-                  <span className="text-[10px] font-bold text-white tracking-tight">CL</span>
-                </div>
-                <div className="flex-1 min-w-0 text-left">
-                  <div className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 truncate">Civic Lab</div>
-                  <div className="text-[10px] text-gray-400 -mt-0.5">Enterprise</div>
-                </div>
-                <svg className="w-3 h-3 text-gray-400 shrink-0" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
-              </button>
-            </div>
-            <div className="px-2 mb-2">
-              <div className="flex items-center gap-2 w-full px-3 py-[6px] rounded-[10px] text-[12px] text-gray-400">
-                <svg className="w-[13px] h-[13px]" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z" /></svg>
-                <span className="flex-1 text-left">Search…</span>
-                <kbd className="text-[10px] font-mono bg-stone-100 dark:bg-zinc-800 rounded px-1.5 py-0.5 text-gray-400 leading-none">⌘K</kbd>
+              <div className="px-2 mb-2">
+                <button
+                  type="button"
+                  onClick={() => setActiveView('polls')}
+                  className="flex items-center gap-2 w-full px-3 py-[6px] rounded-[10px] text-[12px] text-gray-400 hover:bg-stone-100/60 hover:text-gray-600 transition-colors bg-transparent border-0 text-left cursor-pointer"
+                >
+                  <SearchIcon size={13} />
+                  <span className="flex-1 text-left">Search…</span>
+                  <kbd className="text-[10px] font-mono bg-stone-100 rounded px-1.5 py-0.5 text-gray-400 leading-none">⌘K</kbd>
+                </button>
+              </div>
+
+              <div className="px-2 space-y-0.5">
+                {sidebarNav.map((item) => {
+                  const active = activeView === item.view
+                  return (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={() => setActiveView(item.view)}
+                      className={`flex items-center gap-2.5 w-full px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
+                        active
+                          ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
+                          : 'text-gray-500 hover:bg-stone-100/60 hover:text-gray-700'
+                      }`}
+                    >
+                      <span className={active ? 'text-gray-700' : 'text-gray-400'}>{item.icon}</span>
+                      <span className="flex-1">{item.label}</span>
+                      {item.badge ? (
+                        <span className="text-[10px] font-semibold bg-red-500 text-white w-[18px] h-[18px] rounded-full flex items-center justify-center">
+                          {item.badge}
+                        </span>
+                      ) : null}
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="mt-4 mb-2 px-4">
+                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Tools</div>
+              </div>
+              <div className="px-2 space-y-0.5">
+                {([
+                  { label: 'Export', view: 'export' as HeroView, icon: <Download size={15} strokeWidth={1.5} /> },
+                  { label: 'API', view: 'api' as HeroView, icon: <Key size={15} strokeWidth={1.5} /> },
+                ]).map((t) => {
+                  const active = activeView === t.view
+                  return (
+                    <button
+                      key={t.label}
+                      type="button"
+                      onClick={() => setActiveView(t.view)}
+                      className={`flex items-center gap-2.5 w-full px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
+                        active
+                          ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
+                          : 'text-gray-500 hover:bg-stone-100/60 hover:text-gray-700'
+                      }`}
+                    >
+                      <span className={active ? 'text-gray-700' : 'text-gray-400'}>{t.icon}</span>
+                      <span>{t.label}</span>
+                    </button>
+                  )
+                })}
+              </div>
+
+              <div className="mt-4 mb-2 px-4">
+                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Monitors</div>
+              </div>
+              <div className="px-2 space-y-0.5">
+                {HERO_MONITORS.slice(0, 4).map((m) => {
+                  const active = activeMonitorId === m.id && activeView === 'monitors'
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      onClick={() => { setActiveMonitorId(m.id); setActiveView('monitors') }}
+                      className={`flex items-center gap-2.5 w-full px-3 py-[5px] rounded-[10px] text-[12px] transition-[background-color,color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
+                        active ? 'bg-stone-100/80 text-gray-900' : 'text-gray-500 hover:bg-stone-100/60'
+                      }`}
+                    >
+                      <span className="w-[7px] h-[7px] rounded-full flex-shrink-0" style={{ background: m.color }} />
+                      <span className="flex-1 truncate">{m.title}</span>
+                      <span className="text-[11px] font-mono tabular-nums text-gray-400">{m.sentiment}</span>
+                    </button>
+                  )
+                })}
+              </div>
+            </aside>
+          )}
+
+          {/* Main content — white card with rounded corners, same as the
+              real /dashboard layout */}
+          <main
+            className={`flex-1 min-w-0 bg-white rounded-[16px] overflow-hidden flex flex-col ${
+              mobile ? 'm-2' : 'my-2 mr-2'
+            }`}
+            style={{ boxShadow: '0 0 0 1px rgba(0,0,0,0.03), 0 2px 8px rgba(0,0,0,0.04)' }}
+          >
+            <motion.div
+              key={activeView}
+              initial={{ opacity: 0, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+              className="flex flex-col flex-1 min-h-0"
+            >
+              {activeView === 'overview' && (
+                <HeroOverview
+                  stats={stats}
+                  polls={topMovers}
+                  voices={HERO_VOICES.slice(0, 5)}
+                  alerts={activeAlerts}
+                  sparkMap={sparkMap}
+                  arabicCount={arabicCount}
+                  englishCount={englishCount}
+                  timeRange={timeRange}
+                  setTimeRange={setTimeRange}
+                />
+              )}
+              {activeView === 'monitors' && (
+                <HeroMonitorsView
+                  monitors={HERO_MONITORS}
+                  activeMonitorId={activeMonitorId}
+                  setActiveMonitorId={setActiveMonitorId}
+                  timeRange={timeRange}
+                  setTimeRange={setTimeRange}
+                  onNewMonitor={() => setModal('new-monitor')}
+                />
+              )}
+              {activeView === 'polls' && (
+                <HeroPollsView
+                  polls={filteredPolls}
+                  selected={selectedPoll}
+                  setSelectedPollId={setSelectedPollId}
+                  search={pollsSearch}
+                  setSearch={setPollsSearch}
+                  cat={pollsCat}
+                  setCat={setPollsCat}
+                  sentRange={pollsSentRange}
+                  setSentRange={setPollsSentRange}
+                  voices={HERO_VOICES.slice(0, 4)}
+                  starred={starred}
+                  toggleStar={(id) => setStarred((s) => ({ ...s, [id]: !s[id] }))}
+                  onNewPoll={() => setModal('new-poll')}
+                />
+              )}
+              {activeView === 'analytics' && (
+                <HeroAnalyticsView
+                  stats={stats}
+                  polls={HERO_POLLS}
+                  voices={HERO_VOICES}
+                  sparkMap={sparkMap}
+                  view={analyticsView}
+                  setView={setAnalyticsView}
+                  timeRange={timeRange}
+                  setTimeRange={setTimeRange}
+                />
+              )}
+              {activeView === 'alerts' && (
+                <HeroAlertsView
+                  active={activeAlerts}
+                  resolved={resolvedAlerts}
+                  rules={HERO_ALERT_RULES}
+                  tab={alertsTab}
+                  setTab={setAlertsTab}
+                  timeRange={timeRange}
+                  setTimeRange={setTimeRange}
+                  onNewRule={() => setModal('new-rule')}
+                />
+              )}
+              {activeView === 'export' && (
+                <HeroExportView polls={HERO_POLLS.slice(0, 4).map((p) => ({ id: p.id, title: p.question }))} />
+              )}
+              {activeView === 'api' && <HeroApiView />}
+              {activeView === 'settings' && <HeroSettingsView />}
+            </motion.div>
+            {modal && modal !== 'workspace' && (
+              <HeroCreateModal type={modal} onClose={() => setModal(null)} monitors={HERO_MONITORS} />
+            )}
+          </main>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ─── Overview view — clone of OverviewClient layout ────────────────── */
+
+function HeroOverview({
+  stats, polls, voices, alerts, sparkMap, arabicCount, englishCount, timeRange, setTimeRange,
+}: {
+  stats: { monitors: number; polls: number; voices: number; avgSentiment: number; activeAlerts: number }
+  polls: MockPoll[]
+  voices: MockVoice[]
+  alerts: MockAlertEvent[]
+  sparkMap: Record<string, number[]>
+  arabicCount: number
+  englishCount: number
+  timeRange: string
+  setTimeRange: (v: string) => void
+}) {
+  return (
+    <>
+      <DashboardPageHeader title="Overview">
+        <div className="flex items-center gap-3">
+          <TimePills value={timeRange} onChange={setTimeRange} />
+          <div className="flex items-center gap-1.5">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+            <span className="text-[11px] font-medium text-gray-400">Live</span>
+          </div>
+        </div>
+      </DashboardPageHeader>
+
+      <StatsBar
+        items={[
+          { label: 'Monitors', value: stats.monitors },
+          { label: 'Polls', value: stats.polls },
+          { label: 'Voices', value: stats.voices.toLocaleString() },
+          { label: 'Arabic', value: arabicCount },
+          { label: 'English', value: englishCount },
+          { label: 'Avg Sentiment', value: stats.avgSentiment },
+        ]}
+      />
+
+      <div className="flex flex-1 min-h-0">
+        <div className="flex-1 min-w-0 overflow-y-auto px-6 py-4 space-y-5">
+          {alerts.length > 0 && (
+            <div>
+              <SectionHeader label="Active Alerts" />
+              <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+                {alerts.map((evt, i) => {
+                  const isVelocity = evt.type === 'velocity_spike'
+                  return (
+                    <div
+                      key={evt.id}
+                      className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100' : ''} transition-colors ${
+                        isVelocity ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-gray-50/50'
+                      }`}
+                    >
+                      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${HERO_ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                      <span className="font-medium text-gray-900">{HERO_ALERT_LABEL[evt.type]}</span>
+                      <span className="text-gray-500 truncate flex-1">{evt.monitor} — {evt.summary}</span>
+                      <span className="text-[10px] font-mono text-gray-300 flex-shrink-0">{evt.time}</span>
+                    </div>
+                  )
+                })}
               </div>
             </div>
-            {/* Sidebar nav — clicks switch the main panel's view inside
-                the mockup itself, the way the real product does it. No
-                navigation, no auth wall — visitors actually get to
-                explore each surface. Mobile is non-interactive
-                (ScaledMockup disables pointer events on small screens). */}
-            <div className="px-2 space-y-0.5">
-              {sidebarNav.map(n => {
-                const active = activeView === n.v
-                const className = `flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] bg-transparent border-0 w-full cursor-pointer text-left transition-colors ${active ? 'bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]' : 'text-gray-500 dark:text-gray-400 hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100'}`
-                return (
-                  <button key={n.l} type="button" onClick={() => setActiveView(n.v)} className={className}>
-                    <span className={active ? 'text-gray-700 dark:text-gray-300' : 'text-gray-400'}>{n.icon}</span>
-                    <span className="flex-1">{n.l}</span>
-                    {n.badge && <span className="text-[10px] font-semibold bg-red-500 text-white w-[18px] h-[18px] rounded-full flex items-center justify-center">{n.badge}</span>}
-                  </button>
-                )
-              })}
+          )}
+
+          <div>
+            <SectionHeader label="Top Movers — 24h" />
+            <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+              <table className="w-full table-fixed">
+                <thead>
+                  <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                    <th className="py-2 px-4 text-left">Poll</th>
+                    <th className="py-2 px-2 text-left w-[60px]">Cat</th>
+                    <th className="py-2 px-2 text-center w-[50px]">Voices</th>
+                    <th className="py-2 px-2 w-[100px]">Sentiment</th>
+                    <th className="py-2 px-2 text-center w-[50px]">Δ 24h</th>
+                    <th className="py-2 px-2 w-[56px]" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {polls.map((poll) => (
+                    <tr key={poll.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors cursor-pointer">
+                      <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 font-medium truncate">{poll.question}</div></td>
+                      <td className="py-2.5 px-2"><CategoryPill cat={poll.category} /></td>
+                      <td className="py-2.5 px-2 text-center text-[12px] font-semibold text-gray-700 tabular-nums">{poll.voices.toLocaleString()}</td>
+                      <td className="py-2.5 px-2"><SentimentBar value={poll.sentiment} /></td>
+                      <td className="py-2.5 px-2 text-center"><DeltaBadge value={poll.delta} /></td>
+                      <td className="py-2.5 px-2"><Sparkline data={sparkMap[poll.id] ?? []} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
             </div>
-            <div className="mt-4 mb-2 px-4"><div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Tools</div></div>
-            <div className="px-2 space-y-0.5">
-              {([
-                { l: 'Export', view: 'analytics' as HeroView, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/><path d="M7 10l5 5 5-5"/><path d="M12 15V3"/></svg> },
-                { l: 'API',    view: 'analytics' as HeroView, icon: <svg className="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.5}><path d="M21 2l-2 2m-7.61 7.61a5.5 5.5 0 11-7.778 7.778 5.5 5.5 0 017.777-7.777zm0 0L15.5 7.5m0 0l3 3L22 7l-3-3m-3.5 3.5L19 4"/></svg> },
-              ] as const).map(t => (
-                <button key={t.l} type="button" onClick={() => setActiveView(t.view)} className="flex items-center gap-2.5 px-3 py-[7px] rounded-[10px] text-[13px] text-gray-500 dark:text-gray-400 bg-transparent border-0 w-full cursor-pointer text-left hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100 transition-colors">
-                  <span className="text-gray-400">{t.icon}</span>
-                  <span>{t.l}</span>
-                </button>
-              ))}
+          </div>
+        </div>
+
+        <div className="w-[340px] flex-shrink-0 border-l border-gray-100 flex flex-col">
+          <div className="sticky top-0 px-5 py-3 bg-white/80 backdrop-blur-sm border-b border-gray-100 z-10">
+            <div className="flex items-center justify-between">
+              <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">
+                Voice Feed ({voices.length})
+              </span>
+              <div className="flex items-center gap-1.5">
+                {arabicCount > 0 && (
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-500 border border-blue-100">
+                    عربي {arabicCount}
+                  </span>
+                )}
+                {englishCount > 0 && (
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-100">
+                    EN {englishCount}
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="mt-4 mb-2 px-4"><div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Monitors</div></div>
-            <div className="px-2 space-y-0.5">
-              {heroMonitors.map(m => (
-                <button
-                  key={m.name}
-                  type="button"
-                  onClick={() => setActiveView('monitors')}
-                  className="flex items-center gap-2.5 px-3 py-[5px] rounded-[10px] text-[12px] text-gray-500 dark:text-gray-400 bg-transparent border-0 w-full cursor-pointer text-left hover:bg-gray-50 dark:hover:bg-zinc-800/40 hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+          </div>
+          <div className="flex-1 overflow-y-auto px-5">
+            {voices.map((v) => (
+              <DashboardVoiceCard
+                key={v.id}
+                voice={{
+                  platform: v.platform,
+                  source: v.source,
+                  time: v.time,
+                  text: v.text,
+                  stance: v.stance,
+                  topic: v.topic,
+                }}
+              />
+            ))}
+          </div>
+        </div>
+      </div>
+    </>
+  )
+}
+
+/* ─── Monitors view — clone of MonitorsClient layout ───────────────── */
+
+function HeroMonitorsView({
+  monitors, activeMonitorId, setActiveMonitorId, timeRange, setTimeRange, onNewMonitor,
+}: {
+  monitors: MockMonitor[]
+  activeMonitorId: string | null
+  setActiveMonitorId: (id: string | null) => void
+  timeRange: string
+  setTimeRange: (v: string) => void
+  onNewMonitor: () => void
+}) {
+  return (
+    <>
+      <DashboardPageHeader title="Monitors">
+        <div className="flex items-center gap-3">
+          <TimePills value={timeRange} onChange={setTimeRange} />
+          <button
+            type="button"
+            onClick={onNewMonitor}
+            className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
+          >
+            <Plus size={14} />New Monitor
+          </button>
+        </div>
+      </DashboardPageHeader>
+
+      <div className="flex-1 overflow-y-auto px-6 py-4">
+        <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+          <table className="w-full table-fixed">
+            <thead>
+              <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                <th className="py-2 px-4 text-left w-[36px]" />
+                <th className="py-2 px-2 text-left">Monitor</th>
+                <th className="py-2 px-2 text-right w-[56px]">Polls</th>
+                <th className="py-2 px-2 text-right w-[64px]">Voices</th>
+                <th className="py-2 px-2 w-[100px]">Sentiment</th>
+                <th className="py-2 px-2 text-center w-[50px]">Δ 24h</th>
+                <th className="py-2 px-2 text-center w-[56px]">Vel</th>
+                <th className="py-2 px-2 text-left w-[120px]">Platforms</th>
+                <th className="py-2 px-2 w-[56px]" />
+              </tr>
+            </thead>
+            <tbody>
+              {monitors.map((m) => (
+                <tr
+                  key={m.id}
+                  onClick={() => setActiveMonitorId(m.id === activeMonitorId ? null : m.id)}
+                  className={`border-b border-gray-50 last:border-0 transition-colors cursor-pointer ${
+                    activeMonitorId === m.id ? 'bg-blue-50/40' : 'hover:bg-gray-50/50'
+                  }`}
                 >
-                  <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ backgroundColor: m.color }} />
-                  <span className="flex-1 truncate">{m.name}</span>
-                  <span className="text-[11px] font-mono tabular-nums text-gray-400">{m.sentiment}</span>
+                  <td className="py-2.5 px-4"><span className="w-[7px] h-[7px] rounded-full block" style={{ background: m.color }} /></td>
+                  <td className="py-2.5 px-2"><span className="text-[13px] font-medium text-gray-900 block truncate">{m.title}</span></td>
+                  <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{m.pollCount}</td>
+                  <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{m.voices.toLocaleString()}</td>
+                  <td className="py-2.5 px-2"><SentimentBar value={m.sentiment} /></td>
+                  <td className="py-2.5 px-2 text-center"><DeltaBadge value={m.delta} /></td>
+                  <td className="py-2.5 px-2 text-center"><VelocityBadge value={m.velocity} /></td>
+                  <td className="py-2.5 px-2"><div className="flex gap-1 flex-wrap">{m.platforms.map((p) => <span key={p} className="px-1.5 py-0.5 rounded-full bg-gray-100 text-[10px] font-medium text-gray-500">{p}</span>)}</div></td>
+                  <td className="py-2.5 px-2"><Sparkline data={m.spark} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </>
+  )
+}
+
+/* ─── All Polls view — clone of PollsClient layout ─────────────────── */
+
+const HERO_CATS = ['All', 'GOV', 'TECH', 'ECON', 'POL', 'INFRA'] as const
+
+function HeroPollsView({
+  polls, selected, setSelectedPollId, search, setSearch, cat, setCat, sentRange, setSentRange, voices,
+  starred, toggleStar, onNewPoll,
+}: {
+  polls: MockPoll[]
+  selected: MockPoll | null
+  setSelectedPollId: (id: string | null) => void
+  search: string
+  setSearch: (v: string) => void
+  cat: string
+  setCat: (v: string) => void
+  sentRange: string
+  setSentRange: (v: string) => void
+  voices: MockVoice[]
+  starred: Record<string, boolean>
+  toggleStar: (id: string) => void
+  onNewPoll: () => void
+}) {
+  const starredCount = Object.values(starred).filter(Boolean).length
+  return (
+    <>
+      <DashboardPageHeader title="All Polls">
+        <div className="flex items-center gap-3">
+          <span className="text-[11px] text-gray-400">{polls.length} poll{polls.length !== 1 ? 's' : ''} · {starredCount} starred</span>
+          <button
+            type="button"
+            onClick={onNewPoll}
+            className="flex items-center gap-2 px-4 py-2 bg-gray-900 text-white text-[13px] font-medium rounded-xl hover:bg-gray-800 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
+          >
+            <Plus size={14} />New Question
+          </button>
+        </div>
+      </DashboardPageHeader>
+
+      <div className="flex items-center gap-2 px-6 py-2.5 border-b border-gray-100 bg-gray-50/40 flex-wrap">
+        <div className="relative flex-1 min-w-[160px] max-w-[260px]">
+          <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 pointer-events-none" />
+          <input
+            placeholder="Search…"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            className="pl-8 rounded-[10px] text-[13px] h-8 border border-gray-200 w-full px-2 outline-none focus:border-gray-400 transition-colors bg-white"
+          />
+        </div>
+        <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white shrink-0">
+          {HERO_CATS.map((c) => (
+            <button
+              key={c}
+              type="button"
+              onClick={() => setCat(c)}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${cat === c ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+        <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white shrink-0">
+          {['All', 'Low', 'Mid', 'High'].map((r) => (
+            <button
+              key={r}
+              type="button"
+              onClick={() => setSentRange(r)}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${sentRange === r ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
+            >
+              {r === 'All' ? 'All' : r === 'Low' ? '0-40' : r === 'Mid' ? '40-70' : '70+'}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      <div className="flex flex-1 min-h-0">
+        <div className="flex-1 min-w-0 overflow-y-auto">
+          <table className="w-full table-fixed">
+            <thead className="sticky top-0 bg-white z-10">
+              <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                <th className="py-2 pl-5 w-[36px]" />
+                <th className="py-2 px-2 text-left">Poll</th>
+                <th className="py-2 px-2 text-left w-[56px]">Cat</th>
+                <th className="py-2 px-2 w-[100px]">Sentiment</th>
+                <th className="py-2 px-2 text-right w-[56px]">Voices</th>
+                <th className="py-2 px-2 text-center w-[56px]">Vel</th>
+                <th className="py-2 px-2 text-center w-[48px]">Δ</th>
+                <th className="py-2 px-2 w-[56px]" />
+              </tr>
+            </thead>
+            <tbody>
+              {polls.map((p) => (
+                <tr
+                  key={p.id}
+                  onClick={() => setSelectedPollId(p.id)}
+                  className={`border-b border-gray-50 cursor-pointer transition-colors ${selected?.id === p.id ? 'bg-blue-50/40' : 'hover:bg-gray-50/50'}`}
+                >
+                  <td className="py-2 pl-5">
+                    <button
+                      type="button"
+                      onClick={(e) => { e.stopPropagation(); toggleStar(p.id) }}
+                      className="bg-transparent border-0 p-0 cursor-pointer outline-none"
+                    >
+                      <Star className={`h-3.5 w-3.5 ${starred[p.id] ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200 hover:text-gray-400'}`} />
+                    </button>
+                  </td>
+                  <td className="py-2 px-2"><div className="text-[13px] font-medium text-gray-900 truncate">{p.question}</div></td>
+                  <td className="py-2 px-2"><CategoryPill cat={p.category} /></td>
+                  <td className="py-2 px-2"><SentimentBar value={p.sentiment} /></td>
+                  <td className="py-2 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
+                  <td className="py-2 px-2 text-center"><VelocityBadge value={p.velocity} /></td>
+                  <td className="py-2 px-2 text-center"><DeltaBadge value={p.delta} /></td>
+                  <td className="py-2 px-2"><Sparkline data={p.spark} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+
+        {selected && (
+          <div className="w-[340px] flex-shrink-0 border-l border-gray-100 bg-gray-50/30 overflow-y-auto">
+            <div className="p-5 space-y-4">
+              <div>
+                <h2 className="text-[13px] font-semibold text-gray-900 leading-snug">{selected.question}</h2>
+                <button type="button" onClick={() => setSelectedPollId(null)} className="text-[11px] text-gray-400 hover:text-gray-600 mt-1 bg-transparent border-0 cursor-pointer p-0">
+                  Close
                 </button>
+              </div>
+              <section>
+                <SectionHeader label="Properties" />
+                <div className="grid grid-cols-2 gap-y-2 gap-x-3 text-[12px]">
+                  <div className="flex items-center gap-1.5 min-w-0"><span className="text-gray-400 shrink-0">Category:</span><CategoryPill cat={selected.category} /></div>
+                  <div className="flex items-center gap-1.5 min-w-0"><span className="text-gray-400 shrink-0">Region:</span><span className="text-gray-700 truncate">{selected.region}</span></div>
+                  <div className="flex items-center gap-1.5 min-w-0"><span className="text-gray-400 shrink-0">Voices:</span><span className="text-gray-700 tabular-nums">{selected.voices.toLocaleString()}</span></div>
+                  <div className="flex items-center gap-1.5 min-w-0"><span className="text-gray-400 shrink-0">Velocity:</span><VelocityBadge value={selected.velocity} /></div>
+                </div>
+              </section>
+              <section>
+                <SectionHeader label="Vote Breakdown" />
+                <div className="space-y-1.5">
+                  {selected.options.map((o) => (
+                    <div key={o.name}>
+                      <div className="flex items-center justify-between text-[11px] mb-0.5">
+                        <span className="text-gray-700 font-medium truncate">{o.name}</span>
+                        <span className="text-gray-400 tabular-nums">{o.pct}%</span>
+                      </div>
+                      <div className="h-1.5 bg-gray-100 rounded-full overflow-hidden">
+                        <div className="h-full rounded-full" style={{ width: `${o.pct}%`, background: o.color }} />
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </section>
+              <section>
+                <SectionHeader label="Trend (14d)" />
+                <Sparkline data={selected.spark} width={280} height={64} />
+              </section>
+              <section>
+                <SectionHeader label={`Voices (${voices.length})`} />
+                <div className="space-y-0">
+                  {voices.slice(0, 3).map((v) => (
+                    <DashboardVoiceCard
+                      key={v.id}
+                      voice={{ platform: v.platform, source: v.source, time: v.time, text: v.text, stance: v.stance, topic: selected.question }}
+                    />
+                  ))}
+                </div>
+              </section>
+            </div>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
+/* ─── Analytics view — clone of AnalyticsClient layout ─────────────── */
+
+function HeroAnalyticsView({
+  stats, polls, voices, sparkMap, view, setView, timeRange, setTimeRange,
+}: {
+  stats: { polls: number; voices: number; avgSentiment: number; monitors: number }
+  polls: MockPoll[]
+  voices: MockVoice[]
+  sparkMap: Record<string, number[]>
+  view: 'polls' | 'voices'
+  setView: (v: 'polls' | 'voices') => void
+  timeRange: string
+  setTimeRange: (v: string) => void
+}) {
+  const catMax = Math.max(...Object.values(HERO_CATEGORY_BREAKDOWN), 1)
+  const platMax = Math.max(...Object.values(HERO_PLATFORM_BREAKDOWN), 1)
+  const stanceMax = Math.max(...Object.values(HERO_STANCE_BREAKDOWN), 1)
+  const sortedPolls = [...polls].sort((a, b) => b.velocity - a.velocity)
+
+  return (
+    <>
+      <DashboardPageHeader title="Analytics">
+        <div className="flex items-center gap-3">
+          <TimePills value={timeRange} onChange={setTimeRange} />
+          <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white">
+            {(['polls', 'voices'] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setView(v)}
+                className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors capitalize ${view === v ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
+              >
+                {v}
+              </button>
+            ))}
+          </div>
+        </div>
+      </DashboardPageHeader>
+
+      <StatsBar
+        items={[
+          { label: 'Total Polls', value: stats.polls },
+          { label: 'Total Voices', value: stats.voices.toLocaleString() },
+          { label: 'Avg Sentiment', value: stats.avgSentiment },
+          { label: 'Monitors', value: stats.monitors },
+        ]}
+      />
+
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-6">
+        <div className="grid grid-cols-3 gap-4">
+          <HeroBreakdownCard title="By Category" data={HERO_CATEGORY_BREAKDOWN} max={catMax} />
+          <HeroBreakdownCard title="By Platform" data={HERO_PLATFORM_BREAKDOWN} max={platMax} />
+          <HeroBreakdownCard title="By Stance" data={HERO_STANCE_BREAKDOWN} max={stanceMax} />
+        </div>
+
+        {view === 'polls' ? (
+          <div>
+            <SectionHeader label="Polls — Ranked by Velocity" />
+            <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+              <table className="w-full table-fixed">
+                <thead>
+                  <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                    <th className="py-2 px-4 text-left">Poll</th>
+                    <th className="py-2 px-2 w-[56px]">Cat</th>
+                    <th className="py-2 px-2 w-[100px]">Sentiment</th>
+                    <th className="py-2 px-2 text-right w-[56px]">Voices</th>
+                    <th className="py-2 px-2 text-center w-[56px]">Vel</th>
+                    <th className="py-2 px-2 text-center w-[48px]">Δ</th>
+                    <th className="py-2 px-2 w-[56px]" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {sortedPolls.map((p) => (
+                    <tr key={p.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
+                      <td className="py-2.5 px-4"><div className="text-[13px] font-medium text-gray-900 truncate">{p.question}</div></td>
+                      <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
+                      <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
+                      <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
+                      <td className="py-2.5 px-2 text-center"><VelocityBadge value={p.velocity} /></td>
+                      <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.delta} /></td>
+                      <td className="py-2.5 px-2"><Sparkline data={sparkMap[p.id] ?? []} /></td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        ) : (
+          <div>
+            <SectionHeader label={`All Voices (${voices.length})`} />
+            <div className="grid grid-cols-2 gap-2">
+              {voices.map((v) => (
+                <DashboardVoiceCard
+                  key={v.id}
+                  voice={{ platform: v.platform, source: v.source, time: v.time, text: v.text, stance: v.stance, topic: v.topic }}
+                />
               ))}
             </div>
           </div>
         )}
+      </div>
+    </>
+  )
+}
 
-        {/* Inner screen — content area within the mockup chrome. Renders
-            a different "page" depending on activeView, the way the real
-            dashboard does it. */}
-        <div className={`absolute ${mobile ? 'top-2 left-2 right-2 bottom-2' : 'top-2 left-[232px] right-2 bottom-2'} bg-bg rounded-[16px] overflow-hidden flex flex-col shadow-[0_0_0_1px_rgba(0,0,0,0.03),0_2px_8px_rgba(0,0,0,0.04)]`}>
-          <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-6 py-3.5 bg-bg/80 backdrop-blur-sm border-b border-border min-w-0">
-            <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">{VIEW_TITLE[activeView]}</h1>
-            <div className="flex items-center gap-3">
-              {headerAction[activeView] && (
-                <button type="button" className="flex items-center gap-1.5 px-2.5 py-1 rounded-md bg-gray-900 dark:bg-white text-white dark:text-gray-900 text-[11px] font-medium cursor-pointer hover:opacity-90 transition-opacity">
-                  {headerAction[activeView]!.icon}
-                  {headerAction[activeView]!.label}
-                </button>
-              )}
-              <TimePills value={heroRange} onChange={setHeroRange} options={['24h','7d','30d']} />
-              <div className="flex items-center gap-1.5">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
-                <span className="text-[11px] font-medium text-gray-400">Live</span>
-              </div>
+function HeroBreakdownCard({ title, data, max }: { title: string; data: Record<string, number>; max: number }) {
+  const entries = Object.entries(data).sort((a, b) => b[1] - a[1])
+  return (
+    <div className="rounded-[12px] border border-gray-100 p-4 min-w-0">
+      <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-3">{title}</h3>
+      <div className="space-y-2">
+        {entries.map(([label, count], i) => (
+          <div key={label} className="flex items-center gap-2 min-w-0">
+            <span className="text-[11px] font-medium text-gray-600 w-20 shrink-0 truncate capitalize">{label}</span>
+            <div className="flex-1 h-2 bg-gray-100 rounded-full overflow-hidden min-w-[40px]">
+              <div className="h-full rounded-full" style={{ width: `${(count / max) * 100}%`, background: HERO_BAR_COLORS[i % HERO_BAR_COLORS.length] }} />
             </div>
+            <span className="text-[10px] font-mono text-gray-400 w-8 text-right shrink-0">{count}</span>
           </div>
+        ))}
+      </div>
+    </div>
+  )
+}
 
-          {/* Stats bar is only relevant on Overview — drop on other views
-              so each "page" has its own dedicated layout. */}
-          {activeView === 'overview' && (
-            <StatsBar items={[
-              { label: 'Monitors', value: 3 },
-              { label: 'Polls', value: 15 },
-              { label: 'Voices', value: '4,891' },
-              { label: 'Arabic', value: 312 },
-              { label: 'English', value: '4,579' },
-              { label: 'Avg Sentiment', value: 44 },
-            ]} />
-          )}
+/* ─── Alerts view — clone of AlertsClient layout ───────────────────── */
 
-          <div className="flex flex-1 min-h-0">
-            <motion.div
-              key={activeView}
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.18, ease: 'easeOut' }}
-              className={`flex-1 min-w-0 overflow-y-auto ${mobile ? 'p-2.5' : 'px-6 py-4'} space-y-5`}
-            >
+function HeroAlertsView({
+  active, resolved, rules, tab, setTab, timeRange, setTimeRange, onNewRule,
+}: {
+  active: MockAlertEvent[]
+  resolved: MockAlertEvent[]
+  rules: MockAlertRule[]
+  tab: 'events' | 'rules'
+  setTab: (t: 'events' | 'rules') => void
+  timeRange: string
+  setTimeRange: (v: string) => void
+  onNewRule: () => void
+}) {
+  return (
+    <>
+      <DashboardPageHeader title="Alerts">
+        <div className="flex items-center gap-3">
+          <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white">
+            {(['events', 'rules'] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors capitalize ${tab === t ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
+              >
+                {t}
+              </button>
+            ))}
+          </div>
+          <TimePills value={timeRange} onChange={setTimeRange} />
+          <button
+            type="button"
+            onClick={onNewRule}
+            className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
+          >
+            <Plus size={14} />New Rule
+          </button>
+        </div>
+      </DashboardPageHeader>
 
-              {activeView === 'overview' && (
-                <>
-                  <div>
-                    <SectionHeader label="Active Alerts" />
-                    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                      {heroAlerts.map((evt, i) => {
-                        const isVelocity = evt.type === 'velocity_spike'
-                        return (
-                          <button
-                            type="button"
-                            onClick={() => setActiveView('alerts')}
-                            key={i}
-                            className={`flex items-center gap-3 px-4 py-2.5 text-[13px] w-full text-left bg-transparent border-0 cursor-pointer ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/50'}`}
-                          >
-                            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                            <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
-                            <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
-                            <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
-                          </button>
-                        )
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <SectionHeader label="Top Movers — 24h" />
-                    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                      <table className="w-full table-fixed">
-                        <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
-                          <th className="py-2 px-4 text-left">Poll</th>
-                          <th className="py-2 px-2 text-left w-[60px]">Cat</th>
-                          <th className="py-2 px-2 text-center w-[50px]">Voices</th>
-                          <th className="py-2 px-2 w-[80px]">Sentiment</th>
-                          <th className="py-2 px-2 text-center w-[50px]">Δ 24h</th>
-                          <th className="py-2 px-2 w-[48px]" />
-                        </tr></thead>
-                        <tbody>{heroPolls.map((p, i) => (
-                          <tr
-                            key={i}
-                            className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer"
-                            onClick={() => setActiveView('polls')}
-                          >
-                            <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 dark:text-gray-100 font-medium truncate">{p.question}</div></td>
-                            <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
-                            <td className="py-2.5 px-2 text-center text-[12px] font-semibold text-gray-700 dark:text-gray-300 tabular-nums">{p.voices.toLocaleString()}</td>
-                            <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
-                            <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.delta24h} /></td>
-                            <td className="py-2.5 px-2"><Sparkline data={p.spark} /></td>
-                          </tr>
-                        ))}</tbody>
-                      </table>
-                    </div>
-                  </div>
-                </>
-              )}
-
-              {activeView === 'monitors' && (
-                <div>
-                  <SectionHeader label={`${heroMonitors.length} active monitors`} />
-                  <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">
-                    {heroMonitors.map(m => (
-                      <div key={m.name} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 hover:border-gray-200 dark:hover:border-zinc-700 transition-colors cursor-pointer">
-                        <div className="flex items-center gap-2 mb-3">
-                          <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
-                          <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 truncate">{m.name}</span>
-                        </div>
-                        <div className="flex items-end justify-between mb-3">
-                          <div>
-                            <div className="text-[28px] font-bold tabular-nums leading-none text-gray-900 dark:text-gray-100">{m.sentiment}</div>
-                            <div className="text-[10px] uppercase tracking-[0.06em] text-gray-400 mt-1">avg sentiment</div>
-                          </div>
-                          <DeltaBadge value={m.delta} />
-                        </div>
-                        <div className="h-8 mb-3"><Sparkline data={m.spark} /></div>
-                        <div className="flex items-center justify-between text-[11px] text-gray-500 dark:text-gray-400">
-                          <span>{m.polls} polls</span>
-                          <span className="text-gray-300 dark:text-zinc-600">·</span>
-                          <span className="tabular-nums">{m.voices.toLocaleString()} voices</span>
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-
-                  <SectionHeader label="Recent activity" />
-                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                    {heroAlerts.map((evt, i) => (
-                      <div key={i} className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}`}>
-                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                        <span className="font-medium text-gray-900 dark:text-gray-100">{evt.monitor}</span>
-                        <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.summary}</span>
-                        <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {activeView === 'polls' && (
-                <div>
-                  <div className="flex items-center gap-2 mb-4">
-                    {['All', 'Technology', 'Economy', 'Environment'].map((f, i) => (
-                      <button key={f} type="button" className={`px-2.5 py-1 rounded-md text-[11px] font-medium cursor-pointer transition-colors ${i === 0 ? 'bg-gray-900 text-white dark:bg-white dark:text-gray-900' : 'bg-bg-secondary text-gray-500 dark:text-gray-400 hover:bg-gray-100 dark:hover:bg-zinc-800'}`}>{f}</button>
-                    ))}
-                    <span className="text-[11px] text-gray-400 ml-auto tabular-nums">{heroPolls.length} polls</span>
-                  </div>
-                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                    <table className="w-full table-fixed">
-                      <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
-                        <th className="py-2 px-4 text-left">Poll</th>
-                        <th className="py-2 px-2 text-left w-[80px]">Category</th>
-                        <th className="py-2 px-2 text-center w-[60px]">Voices</th>
-                        <th className="py-2 px-2 w-[100px]">Sentiment</th>
-                        <th className="py-2 px-2 text-center w-[60px]">Δ 24h</th>
-                        <th className="py-2 px-2 w-[60px]">Trend</th>
-                      </tr></thead>
-                      <tbody>{heroPolls.map((p, i) => (
-                        <tr key={i} className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer">
-                          <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 dark:text-gray-100 font-medium truncate">{p.question}</div></td>
-                          <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
-                          <td className="py-2.5 px-2 text-center text-[12px] font-semibold text-gray-700 dark:text-gray-300 tabular-nums">{p.voices.toLocaleString()}</td>
-                          <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
-                          <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.delta24h} /></td>
-                          <td className="py-2.5 px-2"><Sparkline data={p.spark} /></td>
-                        </tr>
-                      ))}</tbody>
-                    </table>
-                  </div>
-                </div>
-              )}
-
-              {activeView === 'analytics' && (
-                <div className="space-y-5">
-                  <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-5">
-                    <div className="flex items-start justify-between mb-4">
-                      <div>
-                        <div className="text-[11px] uppercase tracking-[0.06em] text-gray-400 mb-1">Workspace sentiment · 30d</div>
-                        <div className="flex items-baseline gap-2">
-                          <span className="text-[32px] font-bold tabular-nums leading-none text-gray-900 dark:text-gray-100">44</span>
-                          <DeltaBadge value={-2.1} />
-                        </div>
-                      </div>
-                      <div className="flex items-center gap-1.5 text-[11px] text-gray-400">
-                        <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                        <span>Civic Lab</span>
-                      </div>
-                    </div>
-                    {/* Inline analytics line chart */}
-                    <div className="h-[150px] relative">
-                      <svg viewBox={`0 0 ${sentTrend.length * 10} 100`} preserveAspectRatio="none" className="w-full h-full">
-                        <defs>
-                          <linearGradient id="hero-analytics-fill" x1="0" y1="0" x2="0" y2="1">
-                            <stop offset="0%" stopColor="#3b82f6" stopOpacity="0.2" />
-                            <stop offset="100%" stopColor="#3b82f6" stopOpacity="0" />
-                          </linearGradient>
-                        </defs>
-                        <polyline
-                          fill="url(#hero-analytics-fill)"
-                          stroke="none"
-                          points={[...sentTrend.map((v, i) => `${i * 10},${100 - v}`), `${(sentTrend.length - 1) * 10},100`, `0,100`].join(' ')}
-                        />
-                        <polyline
-                          fill="none"
-                          stroke="#3b82f6"
-                          strokeWidth="1.5"
-                          vectorEffect="non-scaling-stroke"
-                          points={sentTrend.map((v, i) => `${i * 10},${100 - v}`).join(' ')}
-                        />
-                      </svg>
-                    </div>
-                  </div>
-
-                  <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-                    {[
-                      { l: 'Voices ingested', v: '4,891', d: 12.3 },
-                      { l: 'Avg velocity',     v: '+0.8/hr', d: 4.6 },
-                      { l: 'Top platform',     v: 'X · 41%', d: 0 },
-                      { l: 'Polarization',     v: 'Stable', d: 0 },
-                    ].map(s => (
-                      <div key={s.l} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-3">
-                        <div className="text-[10px] uppercase tracking-[0.06em] text-gray-400 mb-1">{s.l}</div>
-                        <div className="flex items-baseline gap-2">
-                          <div className="text-[16px] font-semibold tabular-nums text-gray-900 dark:text-gray-100">{s.v}</div>
-                          {s.d !== 0 && <DeltaBadge value={s.d} />}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                </div>
-              )}
-
-              {activeView === 'alerts' && (
-                <div className="space-y-5">
-                  <div>
-                    <SectionHeader label="Recent events" />
-                    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                      {heroAlerts.map((evt, i) => {
-                        const isVelocity = evt.type === 'velocity_spike'
-                        return (
-                          <div key={i} className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} ${isVelocity ? 'bg-red-50/30 dark:bg-red-950/20' : ''}`}>
-                            <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                            <span className="font-medium text-gray-900 dark:text-gray-100">{evt.label}</span>
-                            <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
-                            <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
-                          </div>
-                        )
-                      })}
-                    </div>
-                  </div>
-
-                  <div>
-                    <SectionHeader label="Alert rules" />
-                    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
-                      {heroAlertRules.map((r, i) => (
-                        <div key={i} className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}`}>
-                          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${r.enabled ? 'bg-blue-500' : 'bg-gray-300 dark:bg-zinc-700'}`} />
-                          <span className="font-medium text-gray-900 dark:text-gray-100">{r.rule}</span>
-                          <span className="text-gray-400 text-[12px] truncate">{r.monitor}</span>
-                          <span className="text-[11px] text-gray-400 ml-auto">last fired {r.last_fired}</span>
-                          <span className={`text-[10px] font-semibold px-1.5 py-0.5 rounded ${r.enabled ? 'bg-blue-50 dark:bg-blue-950 text-blue-500 border border-blue-100 dark:border-blue-800' : 'bg-gray-50 dark:bg-zinc-800 text-gray-400 border border-gray-100 dark:border-zinc-700'}`}>
-                            {r.enabled ? 'ON' : 'OFF'}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </div>
-              )}
-            </motion.div>
-
-            {showVoiceFeed && (
-              <div className="w-[340px] flex-shrink-0 border-l border-border flex flex-col">
-                <div className="sticky top-0 px-5 py-3 bg-bg/80 backdrop-blur-sm border-b border-border z-10">
-                  <div className="flex items-center justify-between">
-                    <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Voice Feed ({heroVoices.length})</span>
-                    <div className="flex items-center gap-1.5">
-                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950 text-blue-500 border border-blue-100 dark:border-blue-800">عربي 312</span>
-                      <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-50 dark:bg-zinc-800 text-gray-500 dark:text-gray-400 border border-gray-100 dark:border-zinc-700">EN {heroVoices.length}</span>
-                    </div>
-                  </div>
-                </div>
-                <div className="flex-1 overflow-hidden px-5">
-                  {heroVoices.map((v, i) => (
-                    <button
-                      key={i}
-                      type="button"
-                      onClick={() => setActiveView('polls')}
-                      className="block w-full text-left bg-transparent border-0 p-0 cursor-pointer"
-                    >
-                      <DashboardVoiceCard voice={v} />
-                    </button>
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        {tab === 'events' ? (
+          <>
+            {active.length > 0 && (
+              <div>
+                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Active ({active.length})</div>
+                <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+                  {active.map((evt, i) => (
+                    <HeroAlertRow key={evt.id} event={evt} border={i > 0} />
                   ))}
                 </div>
               </div>
             )}
+            {resolved.length > 0 && (
+              <div>
+                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Resolved ({resolved.length})</div>
+                <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+                  {resolved.map((evt, i) => (
+                    <HeroAlertRow key={evt.id} event={evt} border={i > 0} dimmed />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        ) : (
+          <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+            <table className="w-full">
+              <thead>
+                <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                  <th className="py-2 px-4 text-left">Type</th>
+                  <th className="py-2 px-2 text-left">Monitor</th>
+                  <th className="py-2 px-2 text-right">Threshold</th>
+                  <th className="py-2 px-2 text-right">Created</th>
+                </tr>
+              </thead>
+              <tbody>
+                {rules.map((r) => (
+                  <tr key={r.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
+                    <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900">{HERO_ALERT_LABEL[r.type]}</td>
+                    <td className="py-2.5 px-2 text-[13px] text-gray-500">{r.monitor}</td>
+                    <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{r.threshold}</td>
+                    <td className="py-2.5 px-2 text-right text-[12px] text-gray-400">{timeAgoMock(r.created)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </div>
+    </>
+  )
+}
+
+function HeroAlertRow({ event, border, dimmed }: { event: MockAlertEvent; border: boolean; dimmed?: boolean }) {
+  const isVelocity = event.type === 'velocity_spike'
+  return (
+    <div className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${border ? 'border-t border-gray-100' : ''} transition-colors ${
+      dimmed ? 'opacity-50' : isVelocity ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-gray-50/50'
+    }`}>
+      <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity && !dimmed ? 'animate-pulse' : ''} ${HERO_ALERT_DOT[event.type] ?? 'bg-gray-400'}`} />
+      <span className="font-medium text-gray-900">{HERO_ALERT_LABEL[event.type]}</span>
+      <span className="text-gray-500 truncate flex-1">{event.monitor} — {event.summary}</span>
+      <span className="text-[10px] font-mono text-gray-300 flex-shrink-0">{event.time}</span>
+    </div>
+  )
+}
+
+/* ─── Export view — clone of ExportClient layout ─────────────────────── */
+
+function HeroExportView({ polls }: { polls: { id: string; title: string }[] }) {
+  const [selected, setSelected] = useState<Set<string>>(new Set([polls[0]?.id, polls[1]?.id].filter(Boolean) as string[]))
+  const [format, setFormat] = useState<'csv' | 'json' | 'pdf'>('csv')
+  const [schedules, setSchedules] = useState([
+    { id: 's1', label: 'Weekly sentiment digest', detail: 'PDF, Mondays', enabled: true },
+    { id: 's2', label: 'Daily data dump', detail: 'JSON, webhook', enabled: false },
+  ])
+
+  function togglePoll(id: string) {
+    setSelected((p) => {
+      const n = new Set(p)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  }
+  function toggleAll() {
+    setSelected((p) => p.size === polls.length ? new Set() : new Set(polls.map((x) => x.id)))
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <DashboardPageHeader title="Export" />
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <FileDown size={14} className="text-gray-400" />
+              <span className="text-[13px] font-semibold text-gray-900">Quick Export</span>
+            </div>
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] text-gray-700">Polls</span>
+                <button
+                  type="button"
+                  onClick={toggleAll}
+                  className="text-[11px] text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-0 cursor-pointer"
+                >
+                  {selected.size === polls.length ? 'Deselect all' : 'Select all'}
+                </button>
+              </div>
+              <div className="rounded-[10px] border border-gray-200 p-2.5 space-y-1.5">
+                {polls.map((p) => {
+                  const checked = selected.has(p.id)
+                  return (
+                    <label key={p.id} className="flex items-center gap-2.5 cursor-pointer text-[13px] text-gray-600">
+                      <span
+                        onClick={(e) => { e.preventDefault(); togglePoll(p.id) }}
+                        className={`w-3.5 h-3.5 rounded-[4px] border flex items-center justify-center transition-colors ${
+                          checked ? 'bg-gray-900 border-gray-900' : 'border-gray-300'
+                        }`}
+                      >
+                        {checked && (
+                          <svg width="9" height="9" viewBox="0 0 16 16" fill="none">
+                            <path d="M3 8.5l3 3 7-7" stroke="white" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+                          </svg>
+                        )}
+                      </span>
+                      <span className="truncate">{p.title}</span>
+                    </label>
+                  )
+                })}
+              </div>
+            </div>
+            <div className="space-y-1.5">
+              <span className="text-[13px] text-gray-700">Format</span>
+              <div className="flex items-center gap-0.5 rounded-[10px] border border-gray-200 p-0.5 bg-white">
+                {(['csv', 'json', 'pdf'] as const).map((f) => (
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setFormat(f)}
+                    className={`flex-1 py-[6px] rounded-[8px] text-[12px] font-medium uppercase transition-colors cursor-pointer border-0 ${
+                      format === f ? 'bg-gray-900 text-white' : 'bg-transparent text-gray-500 hover:bg-gray-50'
+                    }`}
+                  >
+                    {f}
+                  </button>
+                ))}
+              </div>
+            </div>
+            <button
+              type="button"
+              className="w-full flex items-center justify-center gap-1.5 py-[8px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
+            >
+              <FileDown size={14} />
+              Download {selected.size > 0 ? `${selected.size} poll${selected.size > 1 ? 's' : ''} · ` : ''}<span className="uppercase text-[10px] opacity-60">{format}</span>
+            </button>
+          </div>
+
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-4">
+            <div className="flex items-center gap-2">
+              <Calendar size={14} className="text-gray-400" />
+              <span className="text-[13px] font-semibold text-gray-900">Scheduled Reports</span>
+            </div>
+            {schedules.map((s) => (
+              <div key={s.id} className="flex items-center justify-between rounded-[10px] border border-gray-200 p-3">
+                <div className="min-w-0">
+                  <p className="text-[13px] font-medium text-gray-900 truncate">{s.label}</p>
+                  <p className="text-[11px] text-gray-400">{s.detail}</p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={s.enabled}
+                  onClick={() => setSchedules((p) => p.map((x) => x.id === s.id ? { ...x, enabled: !x.enabled } : x))}
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-0 cursor-pointer transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${s.enabled ? 'bg-blue-600' : 'bg-gray-200'}`}
+                >
+                  <span
+                    className="block size-4 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                    style={{ transform: s.enabled ? 'translateX(18px)' : 'translateX(2px)' }}
+                  />
+                </button>
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-[12px] border border-gray-100 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <FileText size={14} className="text-gray-400" />
+            <span className="text-[13px] font-semibold text-gray-900">PDF Report Preview</span>
+          </div>
+          <div className="relative mx-auto max-w-2xl rounded-[10px] border border-gray-200 bg-white overflow-hidden">
+            <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+              <span className="text-[64px] font-bold text-red-500/[0.04] -rotate-12 tracking-widest">CONFIDENTIAL</span>
+            </div>
+            <div className="relative p-5 space-y-3">
+              <div className="flex items-start justify-between border-b border-gray-100 pb-3">
+                <div>
+                  <div className="flex items-center gap-2 mb-1">
+                    <div className="w-6 h-6 rounded-[8px] bg-blue-700 flex items-center justify-center">
+                      <span className="text-[9px] font-bold text-white">CL</span>
+                    </div>
+                    <span className="text-[13px] font-semibold text-gray-900">Saut</span>
+                    <span className="text-[10px] text-gray-400 border border-gray-200 rounded-full px-2 py-0.5">Enterprise</span>
+                  </div>
+                  <h2 className="text-[14px] font-semibold text-gray-900 mt-2">Weekly Sentiment Report</h2>
+                  <p className="text-[11px] text-gray-400">Civic Lab — Lebanon</p>
+                </div>
+                <div className="text-right text-[11px] text-gray-400"><p>This week</p></div>
+              </div>
+              <div className="grid grid-cols-4 gap-2">
+                {[{ l: 'Monitors', v: '4' }, { l: 'Polls', v: '8' }, { l: 'Voices', v: '13.2k' }, { l: 'Alerts', v: '2' }].map((s) => (
+                  <div key={s.l} className="rounded-[8px] border border-gray-200 p-2 text-center">
+                    <p className="text-[13px] font-semibold text-gray-900 tabular-nums">{s.v}</p>
+                    <p className="text-[9px] text-gray-400 uppercase tracking-[0.06em]">{s.l}</p>
+                  </div>
+                ))}
+              </div>
+              <div className="h-14 rounded-[8px] border border-gray-200 bg-gray-50 flex items-end gap-1 p-2">
+                {[38, 42, 45, 40, 52, 56, 54].map((v, i) => (
+                  <div key={i} className="flex-1">
+                    <div className="w-full rounded-sm bg-blue-500/80" style={{ height: `${v}%` }} />
+                  </div>
+                ))}
+              </div>
+              <div className="flex items-center justify-between border-t border-gray-100 pt-2 text-[10px] text-gray-400">
+                <span>© Saut</span>
+                <span>Page 1 of 3</span>
+              </div>
+            </div>
           </div>
         </div>
       </div>
     </div>
+  )
+}
+
+/* ─── API view — clone of /dashboard/api page ────────────────────────── */
+
+function HeroApiView() {
+  const [copied, setCopied] = useState<string | null>(null)
+  const [keyName, setKeyName] = useState('')
+
+  const API_KEY = 'sk_live_****************************mK7x'
+  const CURL = `curl -X GET "https://api.saut.app/v1/polls" \\
+  -H "Authorization: Bearer sk_live_...mK7x" \\
+  -H "Content-Type: application/json"`
+  const RESP = `{
+  "data": [
+    {
+      "id": "poll_9f2a1b3c",
+      "topic": "Trust in Lebanese public institutions",
+      "status": "active",
+      "results": [
+        { "option": "High trust",     "percentage": 18.4, "delta_24h": -1.2 },
+        { "option": "Moderate trust", "percentage": 34.7, "delta_24h":  0.8 },
+        { "option": "Low trust",      "percentage": 46.9, "delta_24h":  0.4 }
+      ],
+      "total_posts": 1240
+    }
+  ]
+}`
+
+  function copy(text: string, id: string) {
+    try { navigator.clipboard.writeText(text) } catch { /* sandbox */ }
+    setCopied(id)
+    window.setTimeout(() => setCopied(null), 1600)
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <DashboardPageHeader title="API Keys">
+        <button
+          type="button"
+          className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
+        >
+          <ExternalLink size={13} /> Docs
+        </button>
+      </DashboardPageHeader>
+
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <div className="rounded-[12px] border border-gray-100 p-4 space-y-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <span className="text-[13px] font-semibold text-gray-900">Your API Keys</span>
+              <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Coming soon</span>
+            </div>
+            <p className="text-[11px] text-gray-400 mt-1">Preview — demo content only.</p>
+          </div>
+
+          <div className="rounded-[10px] border border-gray-200 p-3 space-y-3">
+            <div className="flex items-center gap-2">
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-600">Live</span>
+              <span className="text-[13px] font-medium text-gray-900">Production Key</span>
+            </div>
+            <div className="flex items-center gap-2">
+              <code className="flex-1 rounded-[8px] border border-gray-200 bg-gray-50 px-3 py-1.5 text-[12px] font-mono truncate text-gray-700">
+                {API_KEY}
+              </code>
+              <button
+                type="button"
+                onClick={() => copy(API_KEY, 'key')}
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-gray-200 bg-white text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer"
+              >
+                <Copy size={12} />
+                {copied === 'key' ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <div className="flex flex-wrap gap-x-5 text-[11px] text-gray-400">
+              <span>Created <span className="text-gray-600">this month</span></span>
+              <span>Last used <span className="text-gray-600">2 min ago</span></span>
+              <span>Rate <span className="text-gray-600">Unlimited</span></span>
+            </div>
+            <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+              <button
+                type="button"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-gray-200 bg-white text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97] cursor-pointer"
+              >
+                <RefreshCw size={12} />Regenerate
+              </button>
+              <button
+                type="button"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-gray-200 bg-white text-[11px] font-medium text-red-500 hover:bg-red-50 transition-colors active:scale-[0.97] cursor-pointer"
+              >
+                <Trash2 size={12} />Revoke
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-[10px] border border-dashed border-gray-200 p-3">
+            <div className="flex gap-2 items-end">
+              <div className="flex-1 space-y-1">
+                <span className="text-[13px] font-medium text-gray-900">Key Name</span>
+                <input
+                  placeholder="e.g. staging-server"
+                  value={keyName}
+                  onChange={(e) => setKeyName(e.target.value)}
+                  className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+                />
+              </div>
+              <button
+                type="button"
+                className="flex items-center gap-1.5 px-4 py-[8px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] shrink-0 cursor-pointer"
+              >
+                <Plus size={14} />Generate
+              </button>
+            </div>
+          </div>
+        </div>
+
+        <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+          <div>
+            <span className="text-[13px] font-semibold text-gray-900">Quick Test</span>
+            <p className="text-[11px] text-gray-400">Try the API.</p>
+          </div>
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Request</span>
+              <button
+                type="button"
+                onClick={() => copy(CURL, 'curl')}
+                className="text-[11px] text-gray-400 hover:text-gray-600 bg-transparent border-0 cursor-pointer transition-colors"
+              >
+                {copied === 'curl' ? 'Copied' : 'Copy'}
+              </button>
+            </div>
+            <div className="rounded-[8px] border border-gray-200 bg-gray-50 p-3 overflow-x-auto">
+              <pre className="text-[12px] font-mono text-gray-700 whitespace-pre leading-relaxed">{CURL}</pre>
+            </div>
+          </div>
+          <div>
+            <div className="flex items-center justify-between mb-1">
+              <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Response</span>
+              <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">200 OK</span>
+            </div>
+            <div className="rounded-[8px] border border-gray-200 bg-gray-50 p-3 overflow-x-auto max-h-48">
+              <pre className="text-[12px] font-mono text-gray-700 whitespace-pre leading-relaxed">{RESP}</pre>
+            </div>
+          </div>
+          <div className="flex items-center gap-4 text-[11px] text-gray-400">
+            <span className="flex items-center gap-1.5">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />Operational
+            </span>
+            <span>Latency: 42ms</span>
+            <span>Rate: 0 / ∞</span>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ─── Settings view — clone of /dashboard/settings page ──────────────── */
+
+function HeroSettingsView() {
+  const [editingOrg, setEditingOrg] = useState(false)
+  const [topics, setTopics] = useState([
+    'Digital identity & e-government services',
+    'Institutional trust & rule of law',
+    'Infrastructure & public services',
+    'Economic & fiscal reform',
+  ])
+  const [newTopic, setNewTopic] = useState('')
+  const [notifs, setNotifs] = useState([
+    { id: 'email',    label: 'Email alerts',  desc: 'When alert rules trigger', enabled: true },
+    { id: 'digest',   label: 'Weekly digest', desc: 'Summary every Monday',     enabled: true },
+    { id: 'velocity', label: 'Velocity alerts', desc: 'Instant alerts for spikes', enabled: false },
+  ])
+
+  const team = [
+    { email: 'kamal@civiclab.org',  role: 'admin' as const },
+    { email: 'rania@civiclab.org',  role: 'viewer' as const },
+  ]
+
+  function addTopic() {
+    const t = newTopic.trim()
+    if (!t || topics.includes(t)) return
+    setTopics((p) => [...p, t])
+    setNewTopic('')
+  }
+
+  return (
+    <div className="flex flex-col h-full">
+      <DashboardPageHeader title="Settings" />
+      <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
+        <div className="grid gap-4 lg:grid-cols-2">
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+            <div className="flex items-center justify-between">
+              <span className="text-[13px] font-semibold text-gray-900">Organization</span>
+              <button
+                type="button"
+                onClick={() => setEditingOrg((v) => !v)}
+                className="flex items-center gap-1 px-2 py-1 rounded-[8px] border border-gray-200 bg-white text-[11px] text-gray-500 hover:bg-gray-50 transition-colors active:scale-[0.97] cursor-pointer"
+              >
+                <Pencil size={11} />
+                {editingOrg ? 'Done' : 'Edit'}
+              </button>
+            </div>
+            <div className="flex items-center gap-3 pb-2 border-b border-gray-100">
+              <div className="relative w-12 h-12 rounded-[12px] bg-blue-700 flex items-center justify-center overflow-hidden shadow-sm">
+                <span className="text-[16px] font-bold text-white tracking-tight">CL</span>
+              </div>
+              <div className="flex-1 min-w-0">
+                <p className="text-[13px] font-medium text-gray-900">Workspace icon</p>
+                <p className="text-[11px] text-gray-400">Shown in the sidebar and reports</p>
+              </div>
+            </div>
+            <div className="grid grid-cols-[72px_1fr] gap-y-2.5 gap-x-3 text-[13px]">
+              <span className="text-gray-400">Name</span>
+              {editingOrg
+                ? <input defaultValue="Civic Lab" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
+                : <span className="font-medium text-gray-900">Civic Lab</span>}
+              <span className="text-gray-400">Domain</span>
+              {editingOrg
+                ? <input defaultValue="civiclab.org" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
+                : <span className="font-medium text-gray-900">civiclab.org</span>}
+              <span className="text-gray-400">Country</span>
+              {editingOrg
+                ? <input defaultValue="Lebanon" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
+                : <span className="font-medium text-gray-900">Lebanon</span>}
+              <span className="text-gray-400">Regions</span>
+              <div className="flex gap-1.5">
+                {['Middle East', 'Diaspora'].map((r) => (
+                  <span key={r} className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">{r}</span>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+            <div>
+              <span className="text-[13px] font-semibold text-gray-900">Tracked Topics</span>
+              <p className="text-[11px] text-gray-400">{topics.length} topics monitored</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              {topics.map((t) => (
+                <span key={t} className="flex items-center gap-1 rounded-full bg-gray-100 px-2.5 py-0.5 text-[10px] font-medium text-gray-500">
+                  {t}
+                  <button
+                    type="button"
+                    onClick={() => setTopics((p) => p.filter((x) => x !== t))}
+                    className="rounded-full p-0.5 hover:bg-gray-200 transition-colors bg-transparent border-0 cursor-pointer"
+                  >
+                    <XIcon size={10} />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2 pt-1 border-t border-gray-100">
+              <input
+                placeholder="New topic…"
+                value={newTopic}
+                onChange={(e) => setNewTopic(e.target.value)}
+                onKeyDown={(e) => e.key === 'Enter' && addTopic()}
+                className="flex-1 rounded-[10px] border border-gray-200 px-2.5 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+              />
+              <button
+                type="button"
+                onClick={addTopic}
+                disabled={!newTopic.trim()}
+                className="flex items-center gap-1 px-3 py-[6px] rounded-[10px] border border-gray-200 bg-white text-[12px] font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 transition-colors active:scale-[0.97] cursor-pointer"
+              >
+                <Plus size={13} />Add
+              </button>
+            </div>
+          </div>
+
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+            <div className="flex items-center gap-2">
+              <Users size={14} className="text-gray-400" />
+              <span className="text-[13px] font-semibold text-gray-900">Team</span>
+              <span className="text-[11px] text-gray-400">{team.length}</span>
+            </div>
+            {team.map((m) => (
+              <div key={m.email} className="flex items-center justify-between rounded-[10px] border border-gray-200 p-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-medium text-gray-500 uppercase shrink-0">
+                    {m.email[0]}
+                  </div>
+                  <span className="text-[13px] text-gray-900 truncate">{m.email}</span>
+                </div>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0 ${m.role === 'admin' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-500'}`}>
+                  {m.role}
+                </span>
+              </div>
+            ))}
+            <div className="pt-1 border-t border-gray-100 space-y-2">
+              <span className="text-[13px] text-gray-700">Invite</span>
+              <div className="flex gap-2">
+                <input
+                  placeholder="email@example.com"
+                  type="email"
+                  className="flex-1 rounded-[10px] border border-gray-200 px-2.5 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+                />
+                <button
+                  type="button"
+                  className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-colors active:scale-[0.97] shrink-0 cursor-pointer"
+                >
+                  <Plus size={14} />Invite
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="rounded-[12px] border border-gray-100 p-4 space-y-1">
+            <div className="flex items-center gap-2 mb-2">
+              <Bell size={14} className="text-gray-400" />
+              <span className="text-[13px] font-semibold text-gray-900">Notifications</span>
+            </div>
+            {notifs.map((n, i) => (
+              <div key={n.id}>
+                <div className="flex items-center justify-between py-2.5">
+                  <div className="pr-3 min-w-0">
+                    <p className="text-[13px] font-medium text-gray-900 truncate">{n.label}</p>
+                    <p className="text-[11px] text-gray-400">{n.desc}</p>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={n.enabled}
+                    onClick={() => setNotifs((p) => p.map((x) => x.id === n.id ? { ...x, enabled: !x.enabled } : x))}
+                    className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full border-0 cursor-pointer transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${n.enabled ? 'bg-blue-600' : 'bg-gray-200'}`}
+                  >
+                    <span
+                      className="block size-4 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                      style={{ transform: n.enabled ? 'translateX(18px)' : 'translateX(2px)' }}
+                    />
+                  </button>
+                </div>
+                {i < notifs.length - 1 && <div className="border-b border-gray-100" />}
+              </div>
+            ))}
+          </div>
+        </div>
+
+        <div className="rounded-[12px] border border-gray-100 p-4">
+          <div className="flex items-center gap-2 mb-3">
+            <CreditCard size={14} className="text-gray-400" />
+            <span className="text-[13px] font-semibold text-gray-900">Billing</span>
+          </div>
+          <div className="flex items-center justify-between">
+            <div className="flex items-center gap-2.5">
+              <span className="rounded-full bg-violet-50 text-violet-600 px-2.5 py-0.5 text-[10px] font-semibold">Enterprise</span>
+              <span className="text-[13px] text-gray-500">Billed annually · Custom pricing</span>
+            </div>
+            <button
+              type="button"
+              className="flex items-center gap-1 px-3 py-[6px] rounded-[10px] border border-gray-200 bg-white text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97] cursor-pointer"
+            >
+              <CreditCard size={13} />Manage
+            </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  )
+}
+
+/* ─── Create modal — handles new-monitor / new-poll / new-rule ─────── */
+
+function HeroCreateModal({
+  type, onClose, monitors,
+}: {
+  type: Exclude<HeroModal, null | 'workspace'>
+  onClose: () => void
+  monitors: MockMonitor[]
+}) {
+  const title = type === 'new-monitor' ? 'Create Monitor' : type === 'new-poll' ? 'Ask the Public' : 'Create Alert Rule'
+
+  return (
+    <div
+      className="absolute inset-0 z-30 flex items-center justify-center px-6 py-8"
+      style={{
+        backgroundColor: 'rgba(15, 15, 17, 0.36)',
+        backdropFilter: 'blur(2px)',
+        WebkitBackdropFilter: 'blur(2px)',
+      }}
+      onClick={onClose}
+    >
+      <motion.div
+        initial={{ opacity: 0, scale: 0.96, y: 6 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        exit={{ opacity: 0, scale: 0.96, y: 4 }}
+        transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
+        onClick={(e) => e.stopPropagation()}
+        className="w-full max-w-md rounded-[16px] bg-white border border-gray-200 shadow-xl overflow-hidden"
+        style={{ transformOrigin: 'center' }}
+      >
+        <div className="flex items-center justify-between px-5 pt-4 pb-2">
+          <h2 className="text-[14px] font-semibold text-gray-900">{title}</h2>
+          <button
+            type="button"
+            onClick={onClose}
+            className="text-gray-400 hover:text-gray-700 transition-colors bg-transparent border-0 cursor-pointer p-1 -m-1"
+            aria-label="Close"
+          >
+            <XIcon size={14} />
+          </button>
+        </div>
+
+        <div className="px-5 pb-4 pt-1 space-y-3">
+          {type === 'new-monitor' && <HeroNewMonitorForm />}
+          {type === 'new-poll' && <HeroNewPollForm monitors={monitors} />}
+          {type === 'new-rule' && <HeroNewRuleForm monitors={monitors} />}
+        </div>
+
+        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 bg-gray-50/40">
+          <button
+            type="button"
+            onClick={onClose}
+            className="px-3 py-[7px] rounded-[10px] text-[13px] font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors bg-transparent border-0 cursor-pointer"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            onClick={onClose}
+            className="flex items-center gap-1.5 px-3.5 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
+          >
+            <Plus size={13} />
+            {type === 'new-monitor' ? 'Create monitor' : type === 'new-poll' ? 'Publish' : 'Create rule'}
+          </button>
+        </div>
+      </motion.div>
+    </div>
+  )
+}
+
+function HeroFormLabel({ children }: { children: React.ReactNode }) {
+  return <span className="text-[12px] font-medium text-gray-700">{children}</span>
+}
+
+function HeroNewMonitorForm() {
+  const [selected, setSelected] = useState<string[]>(['X', 'Reddit', 'News'])
+  function toggle(p: string) {
+    setSelected((prev) => prev.includes(p) ? prev.filter((x) => x !== p) : [...prev, p])
+  }
+  return (
+    <>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Title</HeroFormLabel>
+        <input
+          placeholder="e.g. Diaspora engagement"
+          defaultValue="Diaspora engagement"
+          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Description</HeroFormLabel>
+        <textarea
+          placeholder="What should this monitor track?"
+          defaultValue="Track sentiment from Lebanese diaspora communities on remittances, return, and dual-citizen civic engagement."
+          rows={2}
+          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors resize-none"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Platforms</HeroFormLabel>
+        <div className="flex flex-wrap gap-1.5">
+          {['X', 'Reddit', 'News', 'Forums', 'YouTube'].map((p) => {
+            const on = selected.includes(p)
+            return (
+              <button
+                key={p}
+                type="button"
+                onClick={() => toggle(p)}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors border cursor-pointer ${on ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'}`}
+              >
+                {p}
+              </button>
+            )
+          })}
+        </div>
+      </div>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Regions</HeroFormLabel>
+        <input
+          defaultValue="Lebanon, Middle East, Diaspora"
+          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+        />
+      </div>
+    </>
+  )
+}
+
+function HeroNewPollForm({ monitors }: { monitors: MockMonitor[] }) {
+  const [options, setOptions] = useState(['Yes — accept', 'Renegotiate', 'Reject'])
+  return (
+    <>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Question</HeroFormLabel>
+        <textarea
+          defaultValue="Should Lebanon accept the proposed IMF reform package?"
+          rows={2}
+          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors resize-none"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Answer options</HeroFormLabel>
+        <div className="space-y-1.5">
+          {options.map((o, i) => (
+            <div key={i} className="flex items-center gap-2">
+              <input
+                value={o}
+                onChange={(e) => setOptions((p) => p.map((x, j) => j === i ? e.target.value : x))}
+                className="flex-1 rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+              />
+              {options.length > 2 && (
+                <button
+                  type="button"
+                  onClick={() => setOptions((p) => p.filter((_, j) => j !== i))}
+                  className="text-gray-300 hover:text-gray-500 transition-colors bg-transparent border-0 cursor-pointer p-1"
+                >
+                  <XIcon size={13} />
+                </button>
+              )}
+            </div>
+          ))}
+        </div>
+        <button
+          type="button"
+          onClick={() => setOptions((p) => [...p, ''])}
+          className="text-[11px] text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-0 cursor-pointer"
+        >
+          + Add option
+        </button>
+      </div>
+      <div className="grid grid-cols-2 gap-2">
+        <div className="space-y-1.5">
+          <HeroFormLabel>Category</HeroFormLabel>
+          <input
+            defaultValue="ECON"
+            className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+          />
+        </div>
+        <div className="space-y-1.5">
+          <HeroFormLabel>Monitor</HeroFormLabel>
+          <select
+            defaultValue={monitors[3]?.id ?? monitors[0]?.id}
+            className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors bg-white"
+          >
+            {monitors.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+          </select>
+        </div>
+      </div>
+    </>
+  )
+}
+
+function HeroNewRuleForm({ monitors }: { monitors: MockMonitor[] }) {
+  return (
+    <>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Trigger type</HeroFormLabel>
+        <select
+          defaultValue="velocity_spike"
+          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors bg-white"
+        >
+          <option value="velocity_spike">Velocity spike</option>
+          <option value="sentiment_flip">Sentiment flip</option>
+          <option value="polarization_shift">Polarization shift</option>
+        </select>
+      </div>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Monitor</HeroFormLabel>
+        <select
+          defaultValue={monitors[0]?.id}
+          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors bg-white"
+        >
+          <option value="">All monitors</option>
+          {monitors.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
+        </select>
+      </div>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Threshold</HeroFormLabel>
+        <input
+          defaultValue="2.0× baseline"
+          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+        />
+      </div>
+      <div className="space-y-1.5">
+        <HeroFormLabel>Channel</HeroFormLabel>
+        <div className="flex items-center gap-0.5 rounded-[10px] border border-gray-200 p-0.5 bg-white">
+          {['Email', 'Webhook', 'Both'].map((c, i) => (
+            <button
+              key={c}
+              type="button"
+              className={`flex-1 py-[6px] rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer border-0 ${
+                i === 0 ? 'bg-gray-900 text-white' : 'bg-transparent text-gray-500 hover:bg-gray-50'
+              }`}
+            >
+              {c}
+            </button>
+          ))}
+        </div>
+      </div>
+    </>
   )
 }
 
@@ -1407,7 +2785,14 @@ function ExportSnippet() {
     { label: 'Weekly sentiment digest', detail: 'PDF, Mondays', on: true },
     { label: 'Daily data dump', detail: 'JSON, webhook', on: false },
   ])
-  function togglePoll(id: string) { setSelected(p => { const n = new Set(p); n.has(id) ? n.delete(id) : n.add(id); return n }) }
+  function togglePoll(id: string) {
+    setSelected((p) => {
+      const n = new Set(p)
+      if (n.has(id)) n.delete(id)
+      else n.add(id)
+      return n
+    })
+  }
   function toggleSchedule(label: string) { setSchedules(prev => prev.map(s => s.label === label ? { ...s, on: !s.on } : s)) }
 
   return (
