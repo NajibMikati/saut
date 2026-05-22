@@ -2320,25 +2320,41 @@ function MockupFrame({ children, className = '' }: { children: React.ReactNode; 
   )
 }
 
+/* Interactive Atlas Research extension of /dashboard/monitors/[id].
+   Tabs swap content within the mockup; nothing navigates out. */
 function MonitorSnippet() {
   const { mobile } = useScreen()
   const [timeRange, setTimeRange] = useState('30d')
+  const [tab, setTab] = useState<'polls' | 'voices' | 'sources' | 'insights'>('polls')
   const [selectedPoll, setSelectedPoll] = useState<string | null>(null)
   const monitorVoices = DEMO_VOICES.slice(0, 3)
+  const totalVoices = MONITOR_POLLS.reduce((s, p) => s + p.voices, 0)
+  const avgSent = Math.round(MONITOR_POLLS.reduce((s, p) => s + p.sentiment, 0) / MONITOR_POLLS.length)
+  const reduceMotion = useReducedMotion()
+
+  const TAB_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1]
 
   return (
     <MockupFrame>
       <div className="flex flex-col h-full">
         <div className="sticky top-0 z-10 flex items-center gap-3 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0">
-          <span className="text-gray-400 hover:text-gray-600 transition-colors shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
+          {/* cosmetic back arrow — non-functional by design (mockup) */}
+          <span aria-hidden="true" className="text-gray-300 dark:text-gray-600 shrink-0">
+            <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
+          </span>
           <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: '#14B8A6' }} />
-          <span className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Climate & Environment</span>
-          {!mobile && <span className="text-[12px] text-gray-400 truncate min-w-0">Tracking sentiment across climate, energy, and environmental policy</span>}
+          <span className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Climate & energy transition</span>
+          {!mobile && <span className="text-[12px] text-gray-400 truncate min-w-0">Tracking debate across nuclear, EVs, emissions targets, and reform progress</span>}
           <div className="ml-auto shrink-0"><TimePills value={timeRange} onChange={setTimeRange} /></div>
         </div>
 
         <div className={`grid ${mobile ? 'grid-cols-2' : 'grid-cols-4'} gap-3 px-6 py-3`}>
-          {[{ l: 'Polls Tracked', v: '4' }, { l: 'Total Voices', v: '2,350' }, { l: 'Avg Sentiment', v: '46' }, { l: 'Sources', v: '4 Platforms' }].map(s => (
+          {[
+            { l: 'Polls Tracked', v: String(MONITOR_POLLS.length) },
+            { l: 'Total Voices', v: totalVoices.toLocaleString() },
+            { l: 'Avg Sentiment', v: String(avgSent) },
+            { l: 'Sources', v: '4 Platforms' },
+          ].map(s => (
             <div key={s.l} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3 min-w-0">
               <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em]">{s.l}</div>
               <div className="text-[18px] font-semibold text-gray-900 dark:text-gray-100 mt-0.5 truncate">{s.v}</div>
@@ -2346,26 +2362,160 @@ function MonitorSnippet() {
           ))}
         </div>
 
+        {/* Tab strip — clickable, swaps the main pane below */}
+        <div className="flex items-center gap-0 px-6 border-b border-gray-100 dark:border-zinc-800 overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+          {(['polls', 'voices', 'sources', 'insights'] as const).map((t) => {
+            const active = tab === t
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={`relative flex items-center gap-1.5 px-4 py-2.5 text-[12px] font-medium border-b-2 transition-[color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] whitespace-nowrap cursor-pointer bg-transparent active:scale-[0.97] capitalize ${
+                  active
+                    ? 'border-gray-900 dark:border-white text-gray-900 dark:text-white'
+                    : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                }`}
+              >
+                {t}
+                {t === 'polls' && <span className="text-[10px] text-gray-400">({MONITOR_POLLS.length})</span>}
+                {t === 'voices' && <span className="text-[10px] text-gray-400">({monitorVoices.length})</span>}
+              </button>
+            )
+          })}
+        </div>
+
         <div className="flex flex-1 min-h-0">
-          <div className="flex-1 min-w-0 overflow-y-auto px-6 py-4 space-y-5">
-            <div><SectionHeader label="Tracked Polls" />
-            <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden"><table className="w-full table-fixed">
-              <thead><tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
-                <th className="py-2 px-4 text-left">Poll</th><th className="py-2 px-2 w-[56px]">Cat</th><th className="py-2 px-2 w-[80px]">Sentiment</th>
-                <th className="py-2 px-2 text-right w-[56px]">Voices</th><th className="py-2 px-2 text-center w-[48px]">Vel</th><th className="py-2 px-2 text-center w-[44px]">Δ</th><th className="py-2 px-2 w-[48px]" />
-              </tr></thead>
-              <tbody>{MONITOR_POLLS.map(p => (
-                <tr key={p.id} onClick={() => setSelectedPoll(selectedPoll === p.id ? null : p.id)} className={`border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150 cursor-pointer ${selectedPoll === p.id ? 'bg-blue-50/40 dark:bg-blue-950/20 ring-1 ring-inset ring-blue-200/50 dark:ring-blue-800/30' : ''}`}>
-                  <td className="py-2.5 px-4"><div className="text-[13px] font-medium text-gray-900 dark:text-gray-100 truncate">{p.question}</div></td>
-                  <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
-                  <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
-                  <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
-                  <td className="py-2.5 px-2 text-center"><VelocityBadge value={p.velocity} /></td>
-                  <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.delta24h} /></td>
-                  <td className="py-2.5 px-2"><Sparkline data={p.spark} /></td>
-                </tr>
-              ))}</tbody>
-            </table></div></div>
+          <div className="flex-1 min-w-0 overflow-y-auto px-6 py-4">
+            <AnimatePresence mode="wait">
+              <motion.div
+                key={tab}
+                initial={reduceMotion ? false : { opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: 0.14, ease: TAB_EASE }}
+                className="space-y-5"
+              >
+                {tab === 'polls' && (
+                  <div>
+                    <SectionHeader label="Tracked Polls" />
+                    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                      <table className="w-full table-fixed">
+                        <thead>
+                          <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
+                            <th className="py-2 px-4 text-left">Poll</th>
+                            <th className="py-2 px-2 w-[56px]">Cat</th>
+                            <th className="py-2 px-2 w-[80px]">Sentiment</th>
+                            <th className="py-2 px-2 text-right w-[56px]">Voices</th>
+                            <th className="py-2 px-2 text-center w-[48px]">Vel</th>
+                            <th className="py-2 px-2 text-center w-[44px]">Δ</th>
+                            <th className="py-2 px-2 w-[48px]" />
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {MONITOR_POLLS.map(p => (
+                            <tr
+                              key={p.id}
+                              onClick={() => setSelectedPoll(selectedPoll === p.id ? null : p.id)}
+                              className={`border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-[background-color,box-shadow] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] cursor-pointer ${
+                                selectedPoll === p.id ? 'bg-blue-50/40 dark:bg-blue-950/20 ring-1 ring-inset ring-blue-200/50 dark:ring-blue-800/30' : ''
+                              }`}
+                            >
+                              <td className="py-2.5 px-4"><div className="text-[13px] font-medium text-gray-900 dark:text-gray-100 truncate">{p.question}</div></td>
+                              <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
+                              <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
+                              <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
+                              <td className="py-2.5 px-2 text-center"><VelocityBadge value={p.velocity} /></td>
+                              <td className="py-2.5 px-2 text-center"><DeltaBadge value={p.delta24h} /></td>
+                              <td className="py-2.5 px-2"><Sparkline data={p.spark} /></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                  </div>
+                )}
+
+                {tab === 'voices' && (
+                  <div>
+                    <SectionHeader label="All Voices" />
+                    <div className="space-y-0 divide-y divide-gray-100 dark:divide-zinc-800 rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                      {[...DEMO_VOICES, ...DEMO_VOICES.slice(0, 2)].slice(0, 7).map((v, i) => (
+                        <DashboardVoiceCard
+                          key={i}
+                          voice={{ platform: v.platform, source: v.source, time: v.time, text: v.text, stance: v.stance, topic: v.topic }}
+                        />
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {tab === 'sources' && (
+                  <div>
+                    <SectionHeader label="Platform breakdown" />
+                    <div className="space-y-3">
+                      {[
+                        { name: 'X',       voices: 1240, pct: 53, color: '#0f172a' },
+                        { name: 'Reddit',  voices: 612,  pct: 26, color: '#FF4500' },
+                        { name: 'News',    voices: 332,  pct: 14, color: '#2563EB' },
+                        { name: 'Forums',  voices: 166,  pct:  7, color: '#8B5CF6' },
+                      ].map(p => (
+                        <div key={p.name} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3">
+                          <div className="flex items-center justify-between mb-1.5">
+                            <div className="flex items-center gap-2.5">
+                              <span className="w-1.5 h-1.5 rounded-full" style={{ background: p.color }} />
+                              <span className="text-[13px] font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
+                            </div>
+                            <div className="flex items-center gap-3 text-[11px] text-gray-400 tabular-nums">
+                              <span>{p.voices.toLocaleString()} voices</span>
+                              <span className="font-semibold text-gray-700 dark:text-gray-300">{p.pct}%</span>
+                            </div>
+                          </div>
+                          <div className="h-1.5 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
+                            <motion.div
+                              className="h-full rounded-full"
+                              style={{ background: p.color }}
+                              initial={reduceMotion ? { width: `${p.pct}%` } : { width: 0 }}
+                              animate={{ width: `${p.pct}%` }}
+                              transition={{ duration: 0.45, ease: TAB_EASE }}
+                            />
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {tab === 'insights' && (
+                  <div className="space-y-5">
+                    <div>
+                      <SectionHeader label="Intelligence brief" />
+                      <div className="rounded-[14px] bg-gray-50/70 dark:bg-zinc-900/50 border border-gray-100 dark:border-zinc-800 px-5 py-4">
+                        <p className="text-[13.5px] text-gray-700 dark:text-gray-300 leading-[1.75]">
+                          The climate &amp; energy monitor is split: nuclear support continues to rise on energy-security framing, while cost concerns dominate the critical column. EV sentiment has softened modestly as battery-supply-chain narratives gain ground.
+                        </p>
+                      </div>
+                    </div>
+                    <div>
+                      <SectionHeader label="Movers (last 7 days)" />
+                      <div className="grid grid-cols-2 gap-3">
+                        {[
+                          { label: 'Nuclear baseload',   delta: 3.2, color: '#22C55E' },
+                          { label: 'EV supply chain',    delta: -1.8, color: '#EF4444' },
+                          { label: 'Emissions targets',  delta: 0.4, color: '#94A3B8' },
+                          { label: 'Climate finance',    delta: 2.1, color: '#22C55E' },
+                        ].map((m) => (
+                          <div key={m.label} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3 flex items-center justify-between">
+                            <span className="text-[12.5px] text-gray-700 dark:text-gray-300">{m.label}</span>
+                            <span className="text-[12px] font-semibold tabular-nums" style={{ color: m.color }}>{m.delta > 0 ? '+' : ''}{m.delta.toFixed(1)}</span>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  </div>
+                )}
+              </motion.div>
+            </AnimatePresence>
           </div>
 
           {!mobile && (
@@ -2398,9 +2548,15 @@ const STANCE_STYLES: Record<string, { color: string; bg: string; border: string 
   Divided: { color: '#F59E0B', bg: 'rgba(245,158,11,0.06)', border: 'rgba(245,158,11,0.15)' },
 }
 
+/* Interactive Atlas Research extension of /dashboard/polls/[id].
+   The tab strip (Insights / Voices / Breakdown / Sources) is fully
+   functional — content swaps in place. Stance pills filter voices.
+   Clicking a voice updates the floating detail panel on desktop. */
 function VoicesSnippet() {
   const [stanceFilter, setStanceFilter] = useState('All')
   const [selected, setSelected] = useState(0)
+  const [tab, setTab] = useState<'insights' | 'voices' | 'breakdown' | 'sources'>('voices')
+  const reduceMotion = useReducedMotion()
   // Section 02 leads with the remote-work poll so each numbered section
   // demos a different debate (Section 01 = AI jobs, 02 = remote work,
   // 03 = nuclear energy, 04 = mixed alerts, 05 = export picker).
@@ -2412,12 +2568,14 @@ function VoicesSnippet() {
   const filtered = stanceFilter === 'All' ? voices : voices.filter(v => v.stance === stanceFilter)
   const sel = voices[selected]!
 
+  const TAB_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1]
+
   return (
     <div className="relative">
       <MockupFrame>
         <div className="px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
           <div className="flex items-center gap-3 mb-2.5">
-            <span className="text-gray-400 shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
+            <span aria-hidden="true" className="text-gray-300 dark:text-gray-600 shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
             <CategoryPill cat={leadPoll.category} />
             <span className="text-[11px] text-gray-400">Global</span>
           </div>
@@ -2431,140 +2589,394 @@ function VoicesSnippet() {
             })}
           </div>
         </div>
-        {/* Tab strip — scrolls horizontally on narrow viewports so the
-            mockup never overflows its frame. */}
+        {/* Tab strip — clickable, swaps the content below. */}
         <div className="flex items-center gap-0 px-6 border-b border-gray-100 dark:border-zinc-800 overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-          {['Insights', 'Voices', 'Breakdown', 'Sources'].map((t, i) => (
-            <button key={t} className={`flex items-center gap-1.5 px-4 py-2.5 text-[12px] font-medium border-b-2 transition-colors duration-150 whitespace-nowrap ${i === 1 ? 'border-gray-900 dark:border-white text-gray-900 dark:text-white' : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}>
-              {t}{t === 'Voices' && <span className="text-[10px] text-gray-400 ml-0.5">({voices.length})</span>}
-            </button>
-          ))}
+          {(['insights', 'voices', 'breakdown', 'sources'] as const).map((t) => {
+            const active = tab === t
+            return (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setTab(t)}
+                className={`flex items-center gap-1.5 px-4 py-2.5 text-[12px] font-medium border-b-2 transition-[color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] whitespace-nowrap cursor-pointer bg-transparent active:scale-[0.97] capitalize ${
+                  active
+                    ? 'border-gray-900 dark:border-white text-gray-900 dark:text-white'
+                    : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+                }`}
+              >
+                {t}
+                {t === 'voices' && <span className="text-[10px] text-gray-400 ml-0.5">({voices.length})</span>}
+              </button>
+            )
+          })}
         </div>
-        <div className="px-6 py-4 max-w-[960px] mx-auto w-full">
-          <div className="flex items-center gap-1.5 mb-4 flex-wrap">
-            <button onClick={() => setStanceFilter('All')} className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors duration-150 ${stanceFilter === 'All' ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-zinc-700'}`}>All {voices.length}</button>
-            {Object.entries(stanceCounts).map(([stance, count]) => {
-              const s = STANCE_STYLES[stance]!
-              return <button key={stance} onClick={() => setStanceFilter(stanceFilter === stance ? 'All' : stance)} className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors duration-150 border ${stanceFilter === stance ? 'ring-2 ring-offset-1 ring-gray-300 dark:ring-zinc-600' : ''}`} style={{ backgroundColor: s.bg, color: s.color, borderColor: s.border }}>{stance} {count}</button>
-            })}
-          </div>
-          <div className="divide-y divide-gray-100 dark:divide-zinc-800">
-            {filtered.map((v, i) => {
-              const meta = PLATFORM_META[v.platform]
-              const sStyle = STANCE_STYLES[v.stance] ?? STANCE_STYLES.Neutral!
-              const globalIdx = voices.indexOf(v)
-              const sm = summaries[globalIdx]
-              return (
-                <div key={i} onClick={() => setSelected(globalIdx)} className={`py-3.5 cursor-pointer hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 -mx-2 px-2 rounded-lg transition-colors duration-150 group ${globalIdx === selected ? 'bg-gray-50/60 dark:bg-zinc-800/40' : ''}`}>
-                  <div className="flex items-start gap-3">
-                    {meta && <span className="flex items-center justify-center h-7 w-7 rounded-full text-[9px] font-bold shrink-0 mt-0.5" style={{ backgroundColor: meta.bg, color: meta.color }}>{meta.icon}</span>}
-                    <div className="min-w-0 flex-1">
-                      <div className="flex items-center gap-1.5 mb-1 flex-wrap">
-                        <span className="text-[12px] font-semibold text-gray-800 dark:text-gray-200 truncate">{v.source}</span>
-                        <span className="text-[10px] text-gray-300 dark:text-gray-600">&middot;</span>
-                        <span className="text-[10px] text-gray-400 tabular-nums shrink-0">{v.time}</span>
-                        {v.engagement > 0 && <><span className="text-[10px] text-gray-300 dark:text-gray-600">&middot;</span><span className="text-[10px] text-gray-400 tabular-nums">{v.engagement.toLocaleString()} eng</span></>}
-                      </div>
-                      {sm && <div className="flex items-start gap-2 mb-1"><span className="text-[11.5px] font-medium text-gray-700 dark:text-gray-300 leading-snug line-clamp-2">{sm}</span></div>}
-                      <p className="text-[12px] text-gray-400 leading-[1.5] line-clamp-2">{v.text}</p>
-                      <div className="mt-1.5"><span className="text-[10px] font-medium px-2 py-[2px] rounded-full border" style={{ color: sStyle.color, backgroundColor: sStyle.bg, borderColor: sStyle.border }}>{v.stance}</span></div>
-                    </div>
-                  </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={tab}
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.14, ease: TAB_EASE }}
+            className="px-6 py-4 max-w-[960px] mx-auto w-full"
+          >
+            {tab === 'voices' && (
+              <>
+                <div className="flex items-center gap-1.5 mb-4 flex-wrap">
+                  <button onClick={() => setStanceFilter('All')} className={`px-3 py-1 rounded-full text-[11px] font-medium transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] ${stanceFilter === 'All' ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'bg-gray-100 dark:bg-zinc-800 text-gray-500 hover:bg-gray-200 dark:hover:bg-zinc-700'}`}>All {voices.length}</button>
+                  {Object.entries(stanceCounts).map(([stance, count]) => {
+                    const s = STANCE_STYLES[stance]!
+                    return <button key={stance} onClick={() => setStanceFilter(stanceFilter === stance ? 'All' : stance)} className={`px-3 py-1 rounded-full text-[11px] font-medium transition-[background-color,color,border-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] border ${stanceFilter === stance ? 'ring-2 ring-offset-1 ring-gray-300 dark:ring-zinc-600' : ''}`} style={{ backgroundColor: s.bg, color: s.color, borderColor: s.border }}>{stance} {count}</button>
+                  })}
                 </div>
-              )
-            })}
-          </div>
-        </div>
+                <div className="divide-y divide-gray-100 dark:divide-zinc-800">
+                  {filtered.map((v, i) => {
+                    const meta = PLATFORM_META[v.platform]
+                    const sStyle = STANCE_STYLES[v.stance] ?? STANCE_STYLES.Neutral!
+                    const globalIdx = voices.indexOf(v)
+                    const sm = summaries[globalIdx]
+                    return (
+                      <div key={i} onClick={() => setSelected(globalIdx)} className={`py-3.5 cursor-pointer hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 -mx-2 px-2 rounded-lg transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group ${globalIdx === selected ? 'bg-gray-50/60 dark:bg-zinc-800/40' : ''}`}>
+                        <div className="flex items-start gap-3">
+                          {meta && <span className="flex items-center justify-center h-7 w-7 rounded-full text-[9px] font-bold shrink-0 mt-0.5" style={{ backgroundColor: meta.bg, color: meta.color }}>{meta.icon}</span>}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-1.5 mb-1 flex-wrap">
+                              <span className="text-[12px] font-semibold text-gray-800 dark:text-gray-200 truncate">{v.source}</span>
+                              <span className="text-[10px] text-gray-300 dark:text-gray-600">&middot;</span>
+                              <span className="text-[10px] text-gray-400 tabular-nums shrink-0">{v.time}</span>
+                              {v.engagement > 0 && <><span className="text-[10px] text-gray-300 dark:text-gray-600">&middot;</span><span className="text-[10px] text-gray-400 tabular-nums">{v.engagement.toLocaleString()} eng</span></>}
+                            </div>
+                            {sm && <div className="flex items-start gap-2 mb-1"><span className="text-[11.5px] font-medium text-gray-700 dark:text-gray-300 leading-snug line-clamp-2">{sm}</span></div>}
+                            <p className="text-[12px] text-gray-400 leading-[1.5] line-clamp-2">{v.text}</p>
+                            <div className="mt-1.5"><span className="text-[10px] font-medium px-2 py-[2px] rounded-full border" style={{ color: sStyle.color, backgroundColor: sStyle.bg, borderColor: sStyle.border }}>{v.stance}</span></div>
+                          </div>
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </>
+            )}
+
+            {tab === 'insights' && (
+              <div className="space-y-5">
+                <SectionHeader label="Intelligence brief" />
+                <div className="rounded-[14px] bg-gray-50/70 dark:bg-zinc-900/50 border border-gray-100 dark:border-zinc-800 px-5 py-4">
+                  <p className="text-[13.5px] text-gray-700 dark:text-gray-300 leading-[1.75]">
+                    Remote-work discourse remains majority-supportive but the gap is closing. Senior managers driving return-to-office mandates have shifted the conversation toward junior career progression; hybrid is emerging as the pragmatic equilibrium most threads converge on.
+                  </p>
+                </div>
+                <SectionHeader label="What changed in the last 24h" />
+                <ul className="space-y-2 text-[13px] text-gray-700 dark:text-gray-300">
+                  <li className="flex gap-2"><span className="text-gray-400">·</span>Supportive +3.4 — driven by manager-of-distributed-team threads.</li>
+                  <li className="flex gap-2"><span className="text-gray-400">·</span>Critical −1.1 — fewer attendance-mandate news cycles this week.</li>
+                  <li className="flex gap-2"><span className="text-gray-400">·</span>Divided +0.7 — &ldquo;hybrid is the answer&rdquo; framing gaining share.</li>
+                </ul>
+              </div>
+            )}
+
+            {tab === 'breakdown' && (
+              <div className="space-y-4">
+                <SectionHeader label="Stance distribution" />
+                <div className="rounded-[14px] border border-gray-100 dark:border-zinc-800 p-5 space-y-3">
+                  {Object.entries(stanceCounts).map(([stance, count]) => {
+                    const s = STANCE_STYLES[stance]!
+                    const pct = Math.round((count / voices.length) * 100)
+                    return (
+                      <div key={stance}>
+                        <div className="flex items-center justify-between text-[12px] mb-1">
+                          <span className="font-medium" style={{ color: s.color }}>{stance}</span>
+                          <span className="text-gray-400 tabular-nums">{count} · {pct}%</span>
+                        </div>
+                        <div className="h-1.5 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
+                          <motion.div
+                            className="h-full rounded-full"
+                            style={{ background: s.color }}
+                            initial={reduceMotion ? { width: `${pct}%` } : { width: 0 }}
+                            animate={{ width: `${pct}%` }}
+                            transition={{ duration: 0.45, ease: TAB_EASE }}
+                          />
+                        </div>
+                      </div>
+                    )
+                  })}
+                </div>
+              </div>
+            )}
+
+            {tab === 'sources' && (
+              <div className="space-y-3">
+                <SectionHeader label="Where this conversation is happening" />
+                {[
+                  { name: 'X',         voices: 412, top: '@ceo_no_filter',         color: '#0f172a' },
+                  { name: 'Reddit',    voices: 268, top: 'u/manager_in_chicago',   color: '#FF4500' },
+                  { name: 'News',      voices: 122, top: 'Bloomberg',              color: '#2563EB' },
+                  { name: 'Forums',    voices:  89, top: 'Hacker News',            color: '#8B5CF6' },
+                ].map(p => (
+                  <div key={p.name} className="flex items-center justify-between rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3">
+                    <div className="flex items-center gap-2.5">
+                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: p.color }} />
+                      <span className="text-[13px] font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
+                      <span className="text-[11px] text-gray-400">· top: {p.top}</span>
+                    </div>
+                    <span className="text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()} voices</span>
+                  </div>
+                ))}
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </MockupFrame>
-      <div className="absolute top-12 -right-4 sm:right-[-40px] w-[320px] sm:w-[400px] rounded-[12px] bg-bg-secondary border border-border overflow-hidden z-10 hidden lg:block" style={{ boxShadow: '0 8px 30px -4px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.04)' }}>
-        <div className="px-5 pt-5 pb-3 border-b border-gray-100 dark:border-zinc-800"><div className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">Voice Detail</div></div>
-        <div className="px-5 py-4 space-y-4">
-          <div className="flex items-center gap-1.5 text-[12px]">
-            <span className="font-semibold text-gray-800 dark:text-gray-200">{sel.platform}</span><span className="text-gray-300 dark:text-gray-600">&middot;</span><span className="text-gray-500 dark:text-gray-400">{sel.source}</span>
-            <span className="ml-auto text-[10px] font-mono text-gray-300 dark:text-gray-500">{sel.time}</span>
-          </div>
-          <div className="rounded-xl border border-gray-200 dark:border-zinc-700 p-4">
-            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2">What this voice is saying</div>
-            <p className="text-[13px] text-gray-800 dark:text-gray-200 leading-[1.6] font-medium">{summaries[selected]}</p>
-            <div className="flex items-center gap-2 mt-3"><span className="text-[10px] font-medium px-2 py-[2px] rounded-full border" style={{ color: STANCE_STYLES[sel.stance]?.color, backgroundColor: STANCE_STYLES[sel.stance]?.bg, borderColor: STANCE_STYLES[sel.stance]?.border }}>{sel.stance}</span></div>
-          </div>
-          <div>
-            <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2">Original Post</div>
-            <p className="text-[12.5px] text-gray-600 dark:text-gray-300 leading-[1.65] bg-gray-50 dark:bg-zinc-900 rounded-xl p-4 border border-gray-100 dark:border-zinc-800">&ldquo;{sel.text}&rdquo;</p>
-          </div>
-          <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2.5">Classification</div>
-          <div className="rounded-xl border border-gray-100 dark:border-zinc-800 p-3.5 space-y-2.5">
-            <div className="flex items-start justify-between gap-3 text-[12px]"><span className="text-gray-400">Stance</span><span className="px-2 py-[2px] rounded-full text-[10px] font-medium border" style={{ color: STANCE_STYLES[sel.stance]?.color, backgroundColor: STANCE_STYLES[sel.stance]?.bg, borderColor: STANCE_STYLES[sel.stance]?.border }}>{sel.stance}</span></div>
-            <div className="flex items-start justify-between gap-3 text-[12px]"><span className="text-gray-400">Platform</span><span className="text-gray-700 dark:text-gray-300 font-medium">{sel.platform}</span></div>
-            <div className="flex items-start justify-between gap-3 text-[12px]"><span className="text-gray-400">Topic</span><span className="text-gray-700 dark:text-gray-300 font-medium line-clamp-2">{sel.topic}</span></div>
-          </div>
-        </div>
-      </div>
+      <AnimatePresence>
+        {tab === 'voices' && (
+          <motion.div
+            key={`voice-detail-${selected}`}
+            initial={reduceMotion ? false : { opacity: 0, x: 20 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 20 }}
+            transition={{ duration: 0.22, ease: [0.23, 1, 0.32, 1] }}
+            className="absolute top-12 -right-4 sm:right-[-40px] w-[320px] sm:w-[400px] rounded-[12px] bg-bg-secondary border border-border overflow-hidden z-10 hidden lg:block"
+            style={{ boxShadow: '0 8px 30px -4px rgba(0,0,0,0.1), 0 2px 6px rgba(0,0,0,0.04)' }}
+          >
+            <div className="px-5 pt-5 pb-3 border-b border-gray-100 dark:border-zinc-800"><div className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">Voice Detail</div></div>
+            <div className="px-5 py-4 space-y-4">
+              <div className="flex items-center gap-1.5 text-[12px]">
+                <span className="font-semibold text-gray-800 dark:text-gray-200">{sel.platform}</span><span className="text-gray-300 dark:text-gray-600">&middot;</span><span className="text-gray-500 dark:text-gray-400">{sel.source}</span>
+                <span className="ml-auto text-[10px] font-mono text-gray-300 dark:text-gray-500">{sel.time}</span>
+              </div>
+              <div className="rounded-xl border border-gray-200 dark:border-zinc-700 p-4">
+                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2">What this voice is saying</div>
+                <p className="text-[13px] text-gray-800 dark:text-gray-200 leading-[1.6] font-medium">{summaries[selected]}</p>
+                <div className="flex items-center gap-2 mt-3"><span className="text-[10px] font-medium px-2 py-[2px] rounded-full border" style={{ color: STANCE_STYLES[sel.stance]?.color, backgroundColor: STANCE_STYLES[sel.stance]?.bg, borderColor: STANCE_STYLES[sel.stance]?.border }}>{sel.stance}</span></div>
+              </div>
+              <div>
+                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2">Original Post</div>
+                <p className="text-[12.5px] text-gray-600 dark:text-gray-300 leading-[1.65] bg-gray-50 dark:bg-zinc-900 rounded-xl p-4 border border-gray-100 dark:border-zinc-800">&ldquo;{sel.text}&rdquo;</p>
+              </div>
+              <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2.5">Classification</div>
+              <div className="rounded-xl border border-gray-100 dark:border-zinc-800 p-3.5 space-y-2.5">
+                <div className="flex items-start justify-between gap-3 text-[12px]"><span className="text-gray-400">Stance</span><span className="px-2 py-[2px] rounded-full text-[10px] font-medium border" style={{ color: STANCE_STYLES[sel.stance]?.color, backgroundColor: STANCE_STYLES[sel.stance]?.bg, borderColor: STANCE_STYLES[sel.stance]?.border }}>{sel.stance}</span></div>
+                <div className="flex items-start justify-between gap-3 text-[12px]"><span className="text-gray-400">Platform</span><span className="text-gray-700 dark:text-gray-300 font-medium">{sel.platform}</span></div>
+                <div className="flex items-start justify-between gap-3 text-[12px]"><span className="text-gray-400">Topic</span><span className="text-gray-700 dark:text-gray-300 font-medium line-clamp-2">{sel.topic}</span></div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   )
 }
 
+/* Interactive Atlas Research extension of /dashboard/polls/[id] (insights tab).
+   Tab strip swaps content; themes are expandable to reveal sample voices. */
 function InsightsSnippet() {
+  const [tab, setTab] = useState<'insights' | 'voices' | 'breakdown' | 'sources'>('insights')
+  const [openTheme, setOpenTheme] = useState<string | null>(null)
+  const reduceMotion = useReducedMotion()
   // Section 03 leads with the nuclear-energy poll so this section
   // demonstrates a different debate than Section 01 (AI jobs) and 02
   // (remote work).
   const leadPoll = DEMO_POLLS.find(p => p.id === 'nuclear') ?? MONITOR_POLLS[0]!
+
+  const TAB_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1]
+
+  const themes = [
+    {
+      name: 'Climate urgency', count: 280,
+      desc: 'Nuclear framed as essential to hit decarbonization targets without grid scarcity',
+      sentiment: 'positive',
+      sample: 'IEA scenarios increasingly assume tripled nuclear capacity by 2050. Without it the math just does not work.',
+    },
+    {
+      name: 'Waste storage problem', count: 210,
+      desc: 'Spent-fuel disposal and long-horizon liability remain the dominant critical thread',
+      sentiment: 'negative',
+      sample: 'Finland\u2019s Onkalo is the only working deep repository on the planet. \u201CWe\u2019ll solve it later\u201D is not a plan.',
+    },
+    {
+      name: 'Cost of new reactors', count: 175,
+      desc: 'Vogtle, Hinkley Point, and EPR program overruns cited as proof of unmanageable economics',
+      sentiment: 'negative',
+      sample: 'Hinkley Point C is already three times its original budget. No serious utility builds gigawatt reactors at those numbers.',
+    },
+    {
+      name: 'Energy security', count: 160,
+      desc: 'Post-Ukraine framing: domestic baseload as strategic insulation from gas markets',
+      sentiment: 'positive',
+      sample: 'France barely flinched in 2022 because their grid is nuclear. Germany shut theirs and ate the gas-price shock.',
+    },
+  ]
+
   return (
     <MockupFrame>
       <div className="px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
         <div className="flex items-center gap-3 mb-2.5">
-          <span className="text-gray-400 shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
+          <span aria-hidden="true" className="text-gray-300 dark:text-gray-600 shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
           <CategoryPill cat={leadPoll.category} />
         </div>
         <h1 className="text-[16px] font-semibold text-gray-900 dark:text-gray-100 leading-snug max-w-[960px]">{leadPoll.question}</h1>
       </div>
-      {/* Tab strip — scrolls horizontally on narrow viewports. */}
+      {/* Tab strip — clickable, swaps the content below. */}
       <div className="flex items-center gap-0 px-6 border-b border-gray-100 dark:border-zinc-800 overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
-        {['Insights', 'Voices', 'Breakdown', 'Sources'].map((t, i) => (
-          <button key={t} className={`flex items-center gap-1.5 px-4 py-2.5 text-[12px] font-medium border-b-2 transition-colors duration-150 whitespace-nowrap ${i === 0 ? 'border-gray-900 dark:border-white text-gray-900 dark:text-white' : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}>
-            {t}
-          </button>
-        ))}
+        {(['insights', 'voices', 'breakdown', 'sources'] as const).map((t) => {
+          const active = tab === t
+          return (
+            <button
+              key={t}
+              type="button"
+              onClick={() => setTab(t)}
+              className={`flex items-center gap-1.5 px-4 py-2.5 text-[12px] font-medium border-b-2 transition-[color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] whitespace-nowrap cursor-pointer bg-transparent active:scale-[0.97] capitalize ${
+                active
+                  ? 'border-gray-900 dark:border-white text-gray-900 dark:text-white'
+                  : 'border-transparent text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
+              }`}
+            >
+              {t}
+            </button>
+          )
+        })}
       </div>
-      <div className="px-6 py-5 max-w-[960px] mx-auto w-full space-y-7">
-        <section>
-          <SectionHeader label="Intelligence Brief" />
-          <div className="bg-gray-50/70 dark:bg-zinc-900/50 rounded-[14px] border border-gray-100 dark:border-zinc-800 px-5 py-4">
-            <p className="text-[13.5px] text-gray-700 dark:text-gray-300 leading-[1.75]">
-              Nuclear discourse has shifted noticeably this quarter. Climate-driven voices increasingly frame nuclear as essential baseload, citing French capacity and recent SMR pilots; cost overruns at Vogtle and Hinkley Point still dominate the critical column. Forum communities skew supportive (54%) while X is closer to a 50/50 split.
-            </p>
-          </div>
-        </section>
-        <section>
-          <SectionHeader label="Key Themes" />
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-            {[
-              { name: 'Climate urgency', count: 280, desc: 'Nuclear framed as essential to hit decarbonization targets without grid scarcity', sentiment: 'positive' },
-              { name: 'Waste storage problem', count: 210, desc: 'Spent-fuel disposal and long-horizon liability remain the dominant critical thread', sentiment: 'negative' },
-              { name: 'Cost of new reactors', count: 175, desc: 'Vogtle, Hinkley Point, and EPR program overruns cited as proof of unmanageable economics', sentiment: 'negative' },
-              { name: 'Energy security', count: 160, desc: 'Post-Ukraine framing: domestic baseload as strategic insulation from gas markets', sentiment: 'positive' },
-            ].map(theme => {
-              const sentColor = theme.sentiment === 'positive' ? '#2563EB' : '#EF4444'
-              return (
-                <div key={theme.name} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3.5 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors duration-150">
-                  <div className="flex items-center justify-between gap-2 mb-1 min-w-0">
-                    <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">{theme.name}</span>
-                    <span className="text-[10px] font-mono tabular-nums text-gray-400 shrink-0">{theme.count} voices</span>
-                  </div>
-                  <p className="text-[12px] text-gray-500 dark:text-gray-400 leading-[1.5] mb-2 line-clamp-3">{theme.desc}</p>
-                  <span className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${sentColor}10`, color: sentColor, border: `1px solid ${sentColor}20` }}>{theme.sentiment}</span>
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={tab}
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.14, ease: TAB_EASE }}
+          className="px-6 py-5 max-w-[960px] mx-auto w-full space-y-7"
+        >
+          {tab === 'insights' && (
+            <>
+              <section>
+                <SectionHeader label="Intelligence Brief" />
+                <div className="bg-gray-50/70 dark:bg-zinc-900/50 rounded-[14px] border border-gray-100 dark:border-zinc-800 px-5 py-4">
+                  <p className="text-[13.5px] text-gray-700 dark:text-gray-300 leading-[1.75]">
+                    Nuclear discourse has shifted noticeably this quarter. Climate-driven voices increasingly frame nuclear as essential baseload, citing French capacity and recent SMR pilots; cost overruns at Vogtle and Hinkley Point still dominate the critical column. Forum communities skew supportive (54%) while X is closer to a 50/50 split.
+                  </p>
                 </div>
-              )
-            })}
-          </div>
-        </section>
-        <section>
-          <SectionHeader label="Risk Assessment" />
-          <div className="bg-amber-50/40 dark:bg-amber-950/20 rounded-[14px] border border-amber-100/50 dark:border-amber-900/30 px-5 py-4">
-            <p className="text-[13px] text-gray-700 dark:text-gray-300 leading-[1.65]"><span className="font-semibold">MODERATE</span> &mdash; Public support is rising but cost overruns and waste concerns continue to drive opposition. Monitor regulatory discourse in Germany, France, and the US Northeast.</p>
-          </div>
-        </section>
-      </div>
+              </section>
+              <section>
+                <SectionHeader label="Key Themes" />
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {themes.map(theme => {
+                    const sentColor = theme.sentiment === 'positive' ? '#2563EB' : '#EF4444'
+                    const isOpen = openTheme === theme.name
+                    return (
+                      <button
+                        key={theme.name}
+                        type="button"
+                        onClick={() => setOpenTheme(isOpen ? null : theme.name)}
+                        className={`text-left rounded-[12px] border px-4 py-3.5 transition-[background-color,border-color,box-shadow,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.99] cursor-pointer ${
+                          isOpen
+                            ? 'bg-gray-50 dark:bg-zinc-800/40 border-gray-300 dark:border-zinc-700 shadow-sm'
+                            : 'border-gray-100 dark:border-zinc-800 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between gap-2 mb-1 min-w-0">
+                          <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">{theme.name}</span>
+                          <span className="text-[10px] font-mono tabular-nums text-gray-400 shrink-0">{theme.count} voices</span>
+                        </div>
+                        <p className="text-[12px] text-gray-500 dark:text-gray-400 leading-[1.5] mb-2 line-clamp-3">{theme.desc}</p>
+                        <span className="inline-block text-[10px] font-medium px-2 py-0.5 rounded-full" style={{ backgroundColor: `${sentColor}10`, color: sentColor, border: `1px solid ${sentColor}20` }}>{theme.sentiment}</span>
+                        <AnimatePresence initial={false}>
+                          {isOpen && (
+                            <motion.div
+                              key="sample"
+                              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                              transition={{ duration: 0.22, ease: TAB_EASE }}
+                              className="overflow-hidden"
+                            >
+                              <div className="mt-3 pt-3 border-t border-gray-100 dark:border-zinc-800">
+                                <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-1.5">Representative voice</div>
+                                <p className="text-[12px] text-gray-700 dark:text-gray-300 leading-[1.55] italic">&ldquo;{theme.sample}&rdquo;</p>
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </button>
+                    )
+                  })}
+                </div>
+              </section>
+              <section>
+                <SectionHeader label="Risk Assessment" />
+                <div className="bg-amber-50/40 dark:bg-amber-950/20 rounded-[14px] border border-amber-100/50 dark:border-amber-900/30 px-5 py-4">
+                  <p className="text-[13px] text-gray-700 dark:text-gray-300 leading-[1.65]"><span className="font-semibold">MODERATE</span> &mdash; Public support is rising but cost overruns and waste concerns continue to drive opposition. Monitor regulatory discourse in Germany, France, and the US Northeast.</p>
+                </div>
+              </section>
+            </>
+          )}
+
+          {tab === 'voices' && (
+            <div>
+              <SectionHeader label="Recent voices on this poll" />
+              <div className="space-y-0 divide-y divide-gray-100 dark:divide-zinc-800 rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+                {DEMO_VOICES.slice(0, 4).map((v, i) => (
+                  <DashboardVoiceCard key={i} voice={{ platform: v.platform, source: v.source, time: v.time, text: v.text, stance: v.stance, topic: 'Nuclear energy' }} />
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'breakdown' && (
+            <div className="space-y-4">
+              <SectionHeader label="Sentiment by platform" />
+              <div className="rounded-[14px] border border-gray-100 dark:border-zinc-800 p-5 space-y-3">
+                {[
+                  { name: 'X',       supportive: 48, color: '#0f172a' },
+                  { name: 'Reddit',  supportive: 54, color: '#FF4500' },
+                  { name: 'News',    supportive: 51, color: '#2563EB' },
+                  { name: 'Forums',  supportive: 58, color: '#8B5CF6' },
+                ].map(p => (
+                  <div key={p.name}>
+                    <div className="flex items-center justify-between text-[12px] mb-1">
+                      <span className="font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
+                      <span className="text-gray-400 tabular-nums">{p.supportive}% supportive</span>
+                    </div>
+                    <div className="h-1.5 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
+                      <motion.div
+                        className="h-full rounded-full"
+                        style={{ background: p.color }}
+                        initial={reduceMotion ? { width: `${p.supportive}%` } : { width: 0 }}
+                        animate={{ width: `${p.supportive}%` }}
+                        transition={{ duration: 0.45, ease: TAB_EASE }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {tab === 'sources' && (
+            <div className="space-y-3">
+              <SectionHeader label="Top contributing accounts" />
+              {[
+                { handle: '@energy_brief',    platform: 'X',      voices: 38, stance: 'Supportive' },
+                { handle: 'u/grid_econ',      platform: 'Reddit', voices: 27, stance: 'Divided'    },
+                { handle: '@hinkley_critic',  platform: 'X',      voices: 22, stance: 'Critical'   },
+                { handle: 'u/smr_skeptic',    platform: 'Reddit', voices: 19, stance: 'Critical'   },
+                { handle: '@iea_pathways',    platform: 'X',      voices: 15, stance: 'Supportive' },
+              ].map(a => {
+                const sStyle = STANCE_STYLES[a.stance] ?? STANCE_STYLES.Neutral!
+                return (
+                  <div key={a.handle} className="flex items-center justify-between rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-2.5">
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 truncate">{a.handle}</span>
+                      <span className="text-[10px] text-gray-400">· {a.platform}</span>
+                    </div>
+                    <div className="flex items-center gap-3 shrink-0">
+                      <span className="text-[10px] font-medium px-2 py-[2px] rounded-full border" style={{ color: sStyle.color, backgroundColor: sStyle.bg, borderColor: sStyle.border }}>{a.stance}</span>
+                      <span className="text-[11px] text-gray-400 tabular-nums">{a.voices} voices</span>
+                    </div>
+                  </div>
+                )
+              })}
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
     </MockupFrame>
   )
 }
@@ -2581,8 +2993,12 @@ function AlertsSnippet() {
   const [timeRange, setTimeRange] = useState('7d')
   const [dialogOpen, setDialogOpen] = useState(false)
   const [ruleType, setRuleType] = useState<'velocity_spike' | 'sentiment_flip' | 'polarization_shift'>('velocity_spike')
-  const [ruleMonitor, setRuleMonitor] = useState('Tech & Innovation')
+  const [ruleMonitor, setRuleMonitor] = useState('AI governance & frontier policy')
   const [ruleThreshold, setRuleThreshold] = useState('')
+  const [openEvent, setOpenEvent] = useState<number | null>(null)
+  const reduceMotion = useReducedMotion()
+  const TAB_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1]
+  const DIALOG_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1]
 
   const ALERT_DOT: Record<string, string> = {
     velocity_spike: 'bg-red-500',
@@ -2596,17 +3012,17 @@ function AlertsSnippet() {
   }
 
   const active = [
-    { type: 'velocity_spike',     monitor: 'Tech & Innovation', summary: '"AI job displacement" sentiment dropped 4.1pts in 6 hours',          time: '2h ago' },
-    { type: 'polarization_shift', monitor: 'Climate & Env',     summary: '"Nuclear energy" voices split 50/50 between Supportive and Critical', time: '8h ago' },
-    { type: 'sentiment_flip',     monitor: 'Global Economy',    summary: '"Remote work" received 3x normal voice volume',                        time: '1d ago' },
+    { type: 'velocity_spike',     monitor: 'Online speech & platform policy', summary: '"Algorithmic liability" voice volume +312% in 6 hours',                detail: 'Sustained spike across X and Reddit. 87 new voices in the last 6h. Stance leaning Supportive (62%).', time: '2h ago' },
+    { type: 'polarization_shift', monitor: 'Climate & energy transition',     summary: '"Nuclear baseload" voices split 50/50 between Supportive and Critical', detail: 'Polarization index hit 0.48 (threshold 0.45). Forums skew Supportive; X is now evenly split.',         time: '8h ago' },
+    { type: 'sentiment_flip',     monitor: 'Labor markets & automation',      summary: '"Remote work" sentiment flipped Supportive → Divided',                   detail: 'Average sentiment dropped 5.2pts in the last 24h. Return-to-office threads now dominate the top engagement bucket.', time: '1d ago' },
   ]
   const resolved = [
-    { type: 'sentiment_flip', monitor: 'Tech & Innovation', summary: '"Social media harm" flipped from Supportive to Critical', time: '3d ago' },
+    { type: 'sentiment_flip', monitor: 'AI governance & frontier policy', summary: '"Frontier model audits" flipped Critical → Supportive', detail: '', time: '3d ago' },
   ]
   const rules = [
-    { type: 'velocity_spike',     monitor: 'All monitors',       threshold: 200, created: '12d' },
-    { type: 'sentiment_flip',     monitor: 'Tech & Innovation',  threshold: 5,   created: '8d'  },
-    { type: 'polarization_shift', monitor: 'Climate & Env',      threshold: 45,  created: '4d'  },
+    { type: 'velocity_spike',     monitor: 'All monitors',                       threshold: 200, created: '12d' },
+    { type: 'sentiment_flip',     monitor: 'AI governance & frontier policy',    threshold: 5,   created: '8d'  },
+    { type: 'polarization_shift', monitor: 'Climate & energy transition',        threshold: 45,  created: '4d'  },
   ]
 
   const FRAME_H = 460
@@ -2625,7 +3041,7 @@ function AlertsSnippet() {
                 <button
                   key={t}
                   onClick={() => setTab(t)}
-                  className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors duration-150 capitalize ${
+                  className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] capitalize ${
                     tab === t
                       ? 'bg-gray-900 dark:bg-white text-white dark:text-black'
                       : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'
@@ -2639,7 +3055,7 @@ function AlertsSnippet() {
             <button
               type="button"
               onClick={() => setDialogOpen(true)}
-              className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:opacity-90 transition-opacity"
+              className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-90 active:scale-[0.97]"
             >
               <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round">
                 <line x1="12" y1="5" x2="12" y2="19" />
@@ -2651,7 +3067,16 @@ function AlertsSnippet() {
         </div>
 
         {/* Body — mirrors `flex-1 overflow-y-auto px-6 py-4 space-y-5`. */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+        <div className="flex-1 overflow-y-auto px-6 py-4 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={tab}
+              initial={reduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: 0.14, ease: TAB_EASE }}
+              className="space-y-5"
+            >
           {tab === 'events' ? (
             <>
               <section>
@@ -2659,19 +3084,39 @@ function AlertsSnippet() {
                 <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
                   {active.map((evt, i) => {
                     const isVelocity = evt.type === 'velocity_spike'
+                    const isOpen = openEvent === i
                     return (
-                      <div
-                        key={i}
-                        className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors duration-150 ${
-                          isVelocity
-                            ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30'
-                            : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
-                        }`}
-                      >
-                        <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                        <span className="font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[evt.type]}</span>
-                        <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
-                        <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                      <div key={i} className={i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}>
+                        <button
+                          type="button"
+                          onClick={() => setOpenEvent(isOpen ? null : i)}
+                          className={`w-full flex items-center gap-3 px-4 py-2.5 text-[13px] text-left transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.995] ${
+                            isVelocity
+                              ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30'
+                              : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
+                          }`}
+                        >
+                          <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
+                          <span className="font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[evt.type]}</span>
+                          <span className="text-gray-500 dark:text-gray-400 truncate flex-1">{evt.monitor} — {evt.summary}</span>
+                          <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500 flex-shrink-0">{evt.time}</span>
+                        </button>
+                        <AnimatePresence initial={false}>
+                          {isOpen && (
+                            <motion.div
+                              key="detail"
+                              initial={reduceMotion ? false : { height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={reduceMotion ? { opacity: 0 } : { height: 0, opacity: 0 }}
+                              transition={{ duration: 0.22, ease: TAB_EASE }}
+                              className="overflow-hidden"
+                            >
+                              <div className="px-4 py-2.5 bg-gray-50/60 dark:bg-zinc-900/40 border-t border-gray-100 dark:border-zinc-800 text-[12px] text-gray-600 dark:text-gray-300 leading-[1.55]">
+                                {evt.detail}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
                       </div>
                     )
                   })}
@@ -2708,7 +3153,7 @@ function AlertsSnippet() {
                 </thead>
                 <tbody>
                   {rules.map((r, i) => (
-                    <tr key={i} className="border-b border-gray-50 dark:border-zinc-900 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-colors">
+                    <tr key={i} className="border-b border-gray-50 dark:border-zinc-900 last:border-0 hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]">
                       <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900 dark:text-gray-100">{TYPE_LABEL[r.type]}</td>
                       <td className="py-2.5 px-2 text-[13px] text-gray-500 dark:text-gray-400">{r.monitor}</td>
                       <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{r.threshold}</td>
@@ -2719,95 +3164,120 @@ function AlertsSnippet() {
               </table>
             </div>
           )}
+            </motion.div>
+          </AnimatePresence>
         </div>
 
         {/* Contained Create Alert Rule dialog. Lives inside the mockup
             frame (absolute) instead of the document so the frame size
             never changes. Form fields and Coming-soon pill mirror the
             real product (alerts-client.tsx). */}
-        {dialogOpen && (
-          <>
-            <div
-              className="absolute inset-0 z-20 bg-black/30 dark:bg-black/55"
-              onClick={() => setDialogOpen(false)}
-            />
-            <div className="absolute inset-0 z-30 flex items-center justify-center p-4 pointer-events-none">
-              <div className="pointer-events-auto w-full max-w-[380px] rounded-[16px] bg-bg-secondary border border-border shadow-2xl">
-                <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-zinc-800">
-                  <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">Create Alert Rule</h2>
-                  <button
-                    type="button"
-                    onClick={() => setDialogOpen(false)}
-                    className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors p-1 -mr-1"
-                  >
-                    <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
-                  </button>
-                </div>
-                <form className="px-5 py-4 space-y-4" onSubmit={(e) => { e.preventDefault(); setDialogOpen(false) }}>
-                  <div className="space-y-1.5">
-                    <label className="text-[12px] font-medium text-gray-700 dark:text-gray-300">Trigger Type</label>
-                    <div className="relative">
-                      <select
-                        value={ruleType}
-                        onChange={(e) => setRuleType(e.target.value as typeof ruleType)}
-                        className="w-full appearance-none rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-gray-900 dark:text-gray-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white pr-9"
-                      >
-                        <option value="velocity_spike">Velocity Spike</option>
-                        <option value="sentiment_flip">Sentiment Flip</option>
-                        <option value="polarization_shift">Polarization Shift</option>
-                      </select>
-                      <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+        <AnimatePresence>
+          {dialogOpen && (
+            <>
+              <motion.div
+                key="alerts-backdrop"
+                className="absolute inset-0 z-20 bg-black/30 dark:bg-black/55"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                transition={{ duration: reduceMotion ? 0 : 0.22, ease: DIALOG_EASE }}
+                onClick={() => setDialogOpen(false)}
+              />
+              <div className="absolute inset-0 z-30 flex items-center justify-center p-4 pointer-events-none">
+                <motion.div
+                  key="alerts-dialog"
+                  role="dialog"
+                  aria-modal="true"
+                  className="pointer-events-auto w-full max-w-[380px] rounded-[16px] bg-bg-secondary border border-border shadow-2xl will-change-transform"
+                  style={{ transformOrigin: 'center' }}
+                  initial={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 4 }}
+                  animate={{ opacity: 1, scale: 1, y: 0 }}
+                  exit={reduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.97, y: 2 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.24, ease: DIALOG_EASE }}
+                >
+                  <div className="flex items-center justify-between px-5 py-3.5 border-b border-gray-100 dark:border-zinc-800">
+                    <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">Create Alert Rule</h2>
+                    <button
+                      type="button"
+                      onClick={() => setDialogOpen(false)}
+                      className="text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.92] p-1 -mr-1"
+                    >
+                      <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
+                    </button>
+                  </div>
+                  <form className="px-5 py-4 space-y-4" onSubmit={(e) => { e.preventDefault(); setDialogOpen(false) }}>
+                    <div className="space-y-1.5">
+                      <label className="text-[12px] font-medium text-gray-700 dark:text-gray-300">Trigger Type</label>
+                      <div className="relative">
+                        <select
+                          value={ruleType}
+                          onChange={(e) => setRuleType(e.target.value as typeof ruleType)}
+                          className="w-full appearance-none rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-gray-900 dark:text-gray-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white pr-9"
+                        >
+                          <option value="velocity_spike">Velocity Spike</option>
+                          <option value="sentiment_flip">Sentiment Flip</option>
+                          <option value="polarization_shift">Polarization Shift</option>
+                        </select>
+                        <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                      </div>
                     </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[12px] font-medium text-gray-700 dark:text-gray-300">Monitor</label>
-                    <div className="relative">
-                      <select
-                        value={ruleMonitor}
-                        onChange={(e) => setRuleMonitor(e.target.value)}
-                        className="w-full appearance-none rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-gray-900 dark:text-gray-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white pr-9"
-                      >
-                        <option>Tech &amp; Innovation</option>
-                        <option>Climate &amp; Environment</option>
-                        <option>Global Economy</option>
-                        <option>All monitors</option>
-                      </select>
-                      <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                    <div className="space-y-1.5">
+                      <label className="text-[12px] font-medium text-gray-700 dark:text-gray-300">Monitor</label>
+                      <div className="relative">
+                        <select
+                          value={ruleMonitor}
+                          onChange={(e) => setRuleMonitor(e.target.value)}
+                          className="w-full appearance-none rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-gray-900 dark:text-gray-100 cursor-pointer focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white pr-9"
+                        >
+                          <option>AI governance &amp; frontier policy</option>
+                          <option>Climate &amp; energy transition</option>
+                          <option>Online speech &amp; platform policy</option>
+                          <option>Labor markets &amp; automation</option>
+                          <option>All monitors</option>
+                        </select>
+                        <svg className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-gray-400 pointer-events-none" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M19.5 8.25l-7.5 7.5-7.5-7.5" /></svg>
+                      </div>
                     </div>
-                  </div>
-                  <div className="space-y-1.5">
-                    <label className="text-[12px] font-medium text-gray-700 dark:text-gray-300">Threshold</label>
-                    <input
-                      type="number"
-                      placeholder="e.g. 200"
-                      value={ruleThreshold}
-                      onChange={(e) => setRuleThreshold(e.target.value)}
-                      className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white"
-                    />
-                  </div>
-                  <div className="flex justify-end items-center gap-2 pt-1 flex-wrap">
-                    <button type="button" onClick={() => setDialogOpen(false)} className="rounded-[10px] px-3 py-2 text-[13px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors">Cancel</button>
-                    <button type="submit" disabled className="rounded-[10px] px-3 py-2 text-[13px] font-medium text-white bg-gray-900 dark:bg-white dark:text-black opacity-50 cursor-not-allowed">Create</button>
-                    <span className="ml-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-400">Coming soon</span>
-                  </div>
-                </form>
+                    <div className="space-y-1.5">
+                      <label className="text-[12px] font-medium text-gray-700 dark:text-gray-300">Threshold</label>
+                      <input
+                        type="number"
+                        placeholder="e.g. 200"
+                        value={ruleThreshold}
+                        onChange={(e) => setRuleThreshold(e.target.value)}
+                        className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-900 px-3 py-2 text-[13px] text-gray-900 dark:text-gray-100 placeholder:text-gray-400 focus:outline-none focus:ring-2 focus:ring-gray-900 dark:focus:ring-white"
+                      />
+                    </div>
+                    <div className="flex justify-end items-center gap-2 pt-1 flex-wrap">
+                      <button type="button" onClick={() => setDialogOpen(false)} className="rounded-[10px] px-3 py-2 text-[13px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]">Cancel</button>
+                      <button type="submit" disabled className="rounded-[10px] px-3 py-2 text-[13px] font-medium text-white bg-gray-900 dark:bg-white dark:text-black opacity-50 cursor-not-allowed">Create</button>
+                      <span className="ml-1 text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800 text-gray-400">Coming soon</span>
+                    </div>
+                  </form>
+                </motion.div>
               </div>
-            </div>
-          </>
-        )}
+            </>
+          )}
+        </AnimatePresence>
       </div>
     </MockupFrame>
   )
 }
 
+/* Interactive Atlas Research extension of /dashboard/export. */
 function ExportSnippet() {
   const [selected, setSelected] = useState<Set<string>>(new Set(['ai-jobs', 'remote']))
   const [format, setFormat] = useState('csv')
   const [copied, setCopied] = useState(false)
+  const [exported, setExported] = useState(false)
   const [schedules, setSchedules] = useState([
     { label: 'Weekly sentiment digest', detail: 'PDF, Mondays', on: true },
     { label: 'Daily data dump', detail: 'JSON, webhook', on: false },
   ])
+  const reduceMotion = useReducedMotion()
+  const EASE: [number, number, number, number] = [0.23, 1, 0.32, 1]
+
   function togglePoll(id: string) {
     setSelected((p) => {
       const n = new Set(p)
@@ -2817,6 +3287,11 @@ function ExportSnippet() {
     })
   }
   function toggleSchedule(label: string) { setSchedules(prev => prev.map(s => s.label === label ? { ...s, on: !s.on } : s)) }
+  function handleDownload() {
+    if (selected.size === 0) return
+    setExported(true)
+    setTimeout(() => setExported(false), 1800)
+  }
 
   return (
     <MockupFrame>
@@ -2828,12 +3303,21 @@ function ExportSnippet() {
           <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-4">
             <div className="flex items-center gap-2"><span className="text-gray-400"><svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></span><span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Quick Export</span></div>
             <div className="space-y-2">
-              <div className="flex items-center justify-between"><span className="text-[13px] font-medium text-gray-700 dark:text-gray-300">Polls</span><button onClick={() => setSelected(selected.size === DEMO_POLLS.length ? new Set() : new Set(DEMO_POLLS.map(p => p.id)))} className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors">{selected.size === DEMO_POLLS.length ? 'Deselect all' : 'Select all'}</button></div>
+              <div className="flex items-center justify-between">
+                <span className="text-[13px] font-medium text-gray-700 dark:text-gray-300">Polls</span>
+                <button
+                  type="button"
+                  onClick={() => setSelected(selected.size === DEMO_POLLS.length ? new Set() : new Set(DEMO_POLLS.map(p => p.id)))}
+                  className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-[color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96]"
+                >
+                  {selected.size === DEMO_POLLS.length ? 'Deselect all' : 'Select all'}
+                </button>
+              </div>
               <div className="rounded-[10px] border border-gray-200 dark:border-zinc-700 p-2.5 space-y-2">
                 {DEMO_POLLS.map(p => (
-                  <label key={p.id} className="flex items-center gap-2.5 cursor-pointer">
+                  <label key={p.id} className="flex items-center gap-2.5 cursor-pointer group">
                     <input type="checkbox" checked={selected.has(p.id)} onChange={() => togglePoll(p.id)} className="w-4 h-4 rounded border-gray-300 dark:border-zinc-600 text-gray-900 focus:ring-gray-500" />
-                    <span className="text-[13px] text-gray-600 dark:text-gray-300">{p.question}</span>
+                    <span className="text-[13px] text-gray-600 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-gray-100 transition-[color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]">{p.question}</span>
                   </label>
                 ))}
               </div>
@@ -2842,12 +3326,52 @@ function ExportSnippet() {
               <span className="text-[13px] font-medium text-gray-700 dark:text-gray-300">Format</span>
               <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-900 w-fit">
                 {['csv', 'json', 'pdf'].map(f => (
-                  <button key={f} onClick={() => setFormat(f)} className={`px-3 py-1 rounded-full text-[11px] font-medium transition-colors duration-150 uppercase ${format === f ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-zinc-800'}`}>{f}</button>
+                  <button
+                    key={f}
+                    type="button"
+                    onClick={() => setFormat(f)}
+                    className={`px-3 py-1 rounded-full text-[11px] font-medium transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] uppercase ${
+                      format === f ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-500 hover:bg-gray-100 dark:hover:bg-zinc-800'
+                    }`}
+                  >
+                    {f}
+                  </button>
                 ))}
               </div>
             </div>
-            <button type="button" className="flex items-center justify-center gap-1.5 w-full py-[8px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:opacity-90 transition-opacity">
-              Download {selected.size > 0 ? `${selected.size} poll${selected.size > 1 ? 's' : ''}` : ''} {selected.size > 0 && <span className="text-[10px] uppercase opacity-60">{format}</span>}
+            <button
+              type="button"
+              onClick={handleDownload}
+              disabled={selected.size === 0 || exported}
+              className="relative flex items-center justify-center gap-1.5 w-full py-[8px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:opacity-90 active:enabled:scale-[0.985] disabled:opacity-50"
+            >
+              <AnimatePresence mode="wait" initial={false}>
+                {exported ? (
+                  <motion.span
+                    key="exported"
+                    initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: -4 }}
+                    transition={{ duration: 0.18, ease: EASE }}
+                    className="flex items-center gap-1.5"
+                  >
+                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round"><polyline points="20 6 9 17 4 12" /></svg>
+                    Exported
+                  </motion.span>
+                ) : (
+                  <motion.span
+                    key="download"
+                    initial={reduceMotion ? false : { opacity: 0, y: -4 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                    transition={{ duration: 0.18, ease: EASE }}
+                    className="flex items-center gap-1.5"
+                  >
+                    Download {selected.size > 0 ? `${selected.size} poll${selected.size > 1 ? 's' : ''}` : ''}
+                    {selected.size > 0 && <span className="text-[10px] uppercase opacity-60">{format}</span>}
+                  </motion.span>
+                )}
+              </AnimatePresence>
             </button>
           </div>
           <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-4">
@@ -2855,8 +3379,13 @@ function ExportSnippet() {
             {schedules.map(s => (
               <div key={s.label} className="flex items-center justify-between rounded-[10px] border border-gray-200 dark:border-zinc-700 p-3">
                 <div><p className="text-[13px] font-medium text-gray-900 dark:text-gray-100">{s.label}</p><p className="text-[11px] text-gray-400">{s.detail}</p></div>
-                <button type="button" onClick={() => toggleSchedule(s.label)} className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-colors cursor-pointer ${s.on ? 'bg-blue-500' : 'bg-gray-200 dark:bg-zinc-700'}`}>
-                  <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform ${s.on ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
+                <button
+                  type="button"
+                  onClick={() => toggleSchedule(s.label)}
+                  aria-pressed={s.on}
+                  className={`relative inline-flex h-5 w-9 shrink-0 items-center rounded-full transition-[background-color,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.95] cursor-pointer ${s.on ? 'bg-blue-500' : 'bg-gray-200 dark:bg-zinc-700'}`}
+                >
+                  <span className={`block size-4 rounded-full bg-white shadow-sm transition-transform duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${s.on ? 'translate-x-[18px]' : 'translate-x-0.5'}`} />
                 </button>
               </div>
             ))}
@@ -2865,8 +3394,14 @@ function ExportSnippet() {
               <div className="space-y-2">
                 <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em]">Production key</div>
                 <div className="flex items-center gap-2">
-                  <code className="flex-1 text-[12px] font-mono text-gray-500 bg-gray-50 dark:bg-zinc-900 rounded-lg px-3 py-2 border border-gray-100 dark:border-zinc-800 truncate">saut_live_pk_••••••••••••</code>
-                  <button onClick={() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }} className="px-3 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-[12px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors duration-150 shrink-0">{copied ? 'Copied!' : 'Copy'}</button>
+                  <code className="flex-1 text-[12px] font-mono text-gray-500 bg-gray-50 dark:bg-zinc-900 rounded-lg px-3 py-2 border border-gray-100 dark:border-zinc-800 truncate">atlas_live_pk_••••••••••••</code>
+                  <button
+                    type="button"
+                    onClick={() => { setCopied(true); setTimeout(() => setCopied(false), 1500) }}
+                    className="px-3 py-2 rounded-lg border border-gray-200 dark:border-zinc-700 text-[12px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-[background-color,color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.96] shrink-0"
+                  >
+                    {copied ? 'Copied!' : 'Copy'}
+                  </button>
                 </div>
               </div>
             </div>
