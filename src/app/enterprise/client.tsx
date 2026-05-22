@@ -51,10 +51,12 @@ function useScreen() {
 }
 
 const MOCKUP_W = 1060
-// On mobile we render the mockup at this fraction of its design width
-// relative to the viewport. Smaller value = more aggressive peek (right
-// side is cropped/faded sooner). 0.6 ≈ Linear-style preview.
-const MOBILE_PEEK_VISIBLE = 0.6
+// On mobile we shrink the mockup until its rendered height is ~50% of
+// the viewport. The full mockup is visible (no fade-off-right). This
+// is the Emil-style "half-screen preview" pattern: a polished, fully
+// contained card the eye can parse at a glance, sitting above the
+// section copy.
+const MOBILE_TARGET_VH = 0.5
 
 function ScaledMockup({ children }: { children: React.ReactNode }) {
   const { mobile } = useScreen()
@@ -62,6 +64,7 @@ function ScaledMockup({ children }: { children: React.ReactNode }) {
   const innerRef = useRef<HTMLDivElement>(null)
   const [cw, setCw] = useState(MOCKUP_W)
   const [ih, setIh] = useState(580)
+  const [vh, setVh] = useState(800)
 
   useEffect(() => {
     if (!mobile) return
@@ -81,33 +84,40 @@ function ScaledMockup({ children }: { children: React.ReactNode }) {
     return () => ro.disconnect()
   }, [mobile])
 
+  useEffect(() => {
+    if (!mobile) return
+    const onResize = () => setVh(window.innerHeight)
+    onResize()
+    window.addEventListener('resize', onResize)
+    window.addEventListener('orientationchange', onResize)
+    return () => {
+      window.removeEventListener('resize', onResize)
+      window.removeEventListener('orientationchange', onResize)
+    }
+  }, [mobile])
+
   if (!mobile) return <>{children}</>
 
-  // The mockup is rendered larger than the viewport so the right edge
-  // visibly trails off. We do NOT allow horizontal scrolling — the viewport
-  // is `overflow:hidden` and the right side fades out via a CSS mask.
-  // Height is locked to whatever the visible portion would be at this scale.
-  const scale = cw > 0 ? cw / (MOCKUP_W * MOBILE_PEEK_VISIBLE) : 1
+  // Two constraints: (1) the mockup must fit fully within the container
+  // width — no horizontal overflow, no fade mask. (2) its rendered
+  // height should sit at roughly MOBILE_TARGET_VH of the viewport so
+  // it never crowds the section copy. We pick the smaller of the two
+  // resulting scales so both invariants hold.
+  const fitScale = cw > 0 ? cw / MOCKUP_W : 1
+  const heightCap = vh * MOBILE_TARGET_VH
+  const heightScale = ih > 0 ? heightCap / ih : 1
+  const scale = Math.min(fitScale, heightScale)
+  const scaledW = MOCKUP_W * scale
   const scaledH = ih * scale
-
-  // Linear-style fade: opaque for ~55% of the width, then a smooth ramp to
-  // fully transparent. The mask is applied to the wrapper (not the inner
-  // mockup) so the underlying transform scaling stays perfectly crisp.
-  const fadeMask = 'linear-gradient(to right, #000 0%, #000 55%, rgba(0,0,0,0.6) 78%, rgba(0,0,0,0) 100%)'
 
   return (
     <MockupDesktopCtx.Provider value={true}>
-      <div ref={containerRef} className="w-full relative">
+      <div ref={containerRef} className="w-full relative flex justify-center">
         <div
           style={{
+            width: scaledW,
             height: scaledH,
             overflow: 'hidden',
-            WebkitMaskImage: fadeMask,
-            maskImage: fadeMask,
-            WebkitMaskRepeat: 'no-repeat',
-            maskRepeat: 'no-repeat',
-            WebkitMaskSize: '100% 100%',
-            maskSize: '100% 100%',
           }}
         >
           <div
@@ -400,9 +410,8 @@ function HeroProductMockup() {
 
   return (
     <div
-      className="rounded-[16px] overflow-hidden border border-stone-200/60"
+      className="rounded-[16px] overflow-hidden border border-stone-200/60 dark:border-zinc-800/80 bg-[#FAFAF9] dark:bg-[#0F0F12]"
       style={{
-        background: '#FAFAF9',
         boxShadow: '0 1px 3px rgba(0,0,0,0.05), 0 8px 24px -8px rgba(0,0,0,0.08)',
       }}
     >
@@ -416,18 +425,20 @@ function HeroProductMockup() {
                   type="button"
                   onClick={() => setModal(modal === 'workspace' ? null : 'workspace')}
                   className={`flex items-center gap-2.5 w-full px-2 py-2 rounded-[10px] transition-colors cursor-pointer outline-none bg-transparent border-0 text-left ${
-                    modal === 'workspace' ? 'bg-stone-100/80' : 'hover:bg-stone-100/60'
+                    modal === 'workspace'
+                      ? 'bg-stone-100/80 dark:bg-zinc-800/70'
+                      : 'hover:bg-stone-100/60 dark:hover:bg-zinc-800/50'
                   }`}
                   aria-expanded={modal === 'workspace'}
                 >
-                  <div className="w-7 h-7 rounded-[10px] bg-blue-700 flex items-center justify-center shadow-sm flex-shrink-0">
+                  <div className="w-7 h-7 rounded-[10px] bg-blue-700 dark:bg-blue-600 flex items-center justify-center shadow-sm flex-shrink-0">
                     <span className="text-[10px] font-bold text-white tracking-tight">AR</span>
                   </div>
                   <div className="flex-1 min-w-0 text-left">
-                    <div className="text-[13px] font-semibold text-gray-900 truncate">Atlas Research</div>
-                    <div className="text-[10px] text-gray-400 -mt-0.5">Enterprise · Global</div>
+                    <div className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 truncate">Atlas Research</div>
+                    <div className="text-[10px] text-gray-400 dark:text-gray-500 -mt-0.5">Enterprise · Global</div>
                   </div>
-                  <ChevronDown size={12} className="text-gray-400 flex-shrink-0" />
+                  <ChevronDown size={12} className="text-gray-400 dark:text-gray-500 flex-shrink-0" />
                 </button>
                 <AnimatePresence>
                   {modal === 'workspace' && (
@@ -438,21 +449,21 @@ function HeroProductMockup() {
                       // Tooltips/popovers should be fast — skill: 125-200ms
                       transition={{ duration: 0.14, ease: [0.23, 1, 0.32, 1] }}
                       style={{ transformOrigin: 'top center' }}
-                      className="absolute left-2 right-2 top-[52px] z-30 rounded-xl shadow-lg border border-stone-200/60 bg-white p-1"
+                      className="absolute left-2 right-2 top-[52px] z-30 rounded-xl shadow-lg border border-stone-200/60 dark:border-zinc-800 bg-white dark:bg-zinc-900 p-1"
                       onMouseLeave={() => setModal(null)}
                     >
                       <button
                         type="button"
                         onClick={() => { setActiveView('settings'); setModal(null) }}
-                        className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-gray-700 hover:bg-stone-50 bg-transparent border-0 text-left transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                        className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-gray-700 dark:text-gray-200 hover:bg-stone-50 dark:hover:bg-zinc-800/60 bg-transparent border-0 text-left transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
                       >
-                        <Settings size={14} className="text-gray-400" />
+                        <Settings size={14} className="text-gray-400 dark:text-gray-500" />
                         Settings
                       </button>
                       <button
                         type="button"
                         onClick={() => setModal(null)}
-                        className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-red-500 hover:bg-red-50 hover:text-red-600 bg-transparent border-0 text-left transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                        className="flex items-center gap-2 w-full rounded-lg text-[13px] py-2 px-3 cursor-pointer text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 hover:text-red-600 dark:hover:text-red-300 bg-transparent border-0 text-left transition-colors duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]"
                       >
                         <LogOut size={14} />
                         Log out
@@ -466,11 +477,11 @@ function HeroProductMockup() {
                 <button
                   type="button"
                   onClick={() => setActiveView('polls')}
-                  className="flex items-center gap-2 w-full px-3 py-[6px] rounded-[10px] text-[12px] text-gray-400 hover:bg-stone-100/60 hover:text-gray-600 transition-colors bg-transparent border-0 text-left cursor-pointer"
+                  className="flex items-center gap-2 w-full px-3 py-[6px] rounded-[10px] text-[12px] text-gray-400 dark:text-gray-500 hover:bg-stone-100/60 dark:hover:bg-zinc-800/50 hover:text-gray-600 dark:hover:text-gray-300 transition-colors bg-transparent border-0 text-left cursor-pointer"
                 >
                   <SearchIcon size={13} />
                   <span className="flex-1 text-left">Search…</span>
-                  <kbd className="text-[10px] font-mono bg-stone-100 rounded px-1.5 py-0.5 text-gray-400 leading-none">⌘K</kbd>
+                  <kbd className="text-[10px] font-mono bg-stone-100 dark:bg-zinc-800 rounded px-1.5 py-0.5 text-gray-400 dark:text-gray-500 leading-none">⌘K</kbd>
                 </button>
               </div>
 
@@ -484,11 +495,11 @@ function HeroProductMockup() {
                       onClick={() => setActiveView(item.view)}
                       className={`flex items-center gap-2.5 w-full px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
                         active
-                          ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
-                          : 'text-gray-500 hover:bg-stone-100/60 hover:text-gray-700'
+                          ? 'bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.4),0_0_0_1px_rgba(255,255,255,0.04)]'
+                          : 'text-gray-500 dark:text-gray-400 hover:bg-stone-100/60 dark:hover:bg-zinc-800/50 hover:text-gray-700 dark:hover:text-gray-200'
                       }`}
                     >
-                      <span className={active ? 'text-gray-700' : 'text-gray-400'}>{item.icon}</span>
+                      <span className={active ? 'text-gray-700 dark:text-gray-200' : 'text-gray-400 dark:text-gray-500'}>{item.icon}</span>
                       <span className="flex-1">{item.label}</span>
                       {item.badge ? (
                         <span className="text-[10px] font-semibold bg-red-500 text-white w-[18px] h-[18px] rounded-full flex items-center justify-center">
@@ -516,11 +527,11 @@ function HeroProductMockup() {
                       onClick={() => setActiveView(t.view)}
                       className={`flex items-center gap-2.5 w-full px-3 py-[7px] rounded-[10px] text-[13px] transition-[background-color,color] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
                         active
-                          ? 'bg-white text-gray-900 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)]'
-                          : 'text-gray-500 hover:bg-stone-100/60 hover:text-gray-700'
+                          ? 'bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100 font-medium shadow-[0_1px_3px_rgba(0,0,0,0.06),0_0_0_1px_rgba(0,0,0,0.04)] dark:shadow-[0_1px_3px_rgba(0,0,0,0.4),0_0_0_1px_rgba(255,255,255,0.04)]'
+                          : 'text-gray-500 dark:text-gray-400 hover:bg-stone-100/60 dark:hover:bg-zinc-800/50 hover:text-gray-700 dark:hover:text-gray-200'
                       }`}
                     >
-                      <span className={active ? 'text-gray-700' : 'text-gray-400'}>{t.icon}</span>
+                      <span className={active ? 'text-gray-700 dark:text-gray-200' : 'text-gray-400 dark:text-gray-500'}>{t.icon}</span>
                       <span>{t.label}</span>
                     </button>
                   )
@@ -539,12 +550,14 @@ function HeroProductMockup() {
                       type="button"
                       onClick={() => { setActiveMonitorId(m.id); setActiveView('monitors') }}
                       className={`flex items-center gap-2.5 w-full px-3 py-[5px] rounded-[10px] text-[12px] transition-[background-color,color] duration-[120ms] ease-[cubic-bezier(0.23,1,0.32,1)] bg-transparent border-0 cursor-pointer text-left ${
-                        active ? 'bg-stone-100/80 text-gray-900' : 'text-gray-500 hover:bg-stone-100/60'
+                        active
+                          ? 'bg-stone-100/80 dark:bg-zinc-800/70 text-gray-900 dark:text-gray-100'
+                          : 'text-gray-500 dark:text-gray-400 hover:bg-stone-100/60 dark:hover:bg-zinc-800/50'
                       }`}
                     >
                       <span className="w-[7px] h-[7px] rounded-full flex-shrink-0" style={{ background: m.color }} />
                       <span className="flex-1 truncate">{m.title}</span>
-                      <span className="text-[11px] font-mono tabular-nums text-gray-400">{m.sentiment}</span>
+                      <span className="text-[11px] font-mono tabular-nums text-gray-400 dark:text-gray-500">{m.sentiment}</span>
                     </button>
                   )
                 })}
@@ -555,7 +568,7 @@ function HeroProductMockup() {
           {/* Main content — white card with rounded corners, same as the
               real /dashboard layout */}
           <main
-            className={`flex-1 min-w-0 bg-white rounded-[16px] overflow-hidden flex flex-col ${
+            className={`flex-1 min-w-0 bg-white dark:bg-zinc-900 rounded-[16px] overflow-hidden flex flex-col ${
               mobile ? 'm-2' : 'my-2 mr-2'
             }`}
             style={{ boxShadow: '0 0 0 1px rgba(0,0,0,0.03), 0 2px 8px rgba(0,0,0,0.04)' }}
@@ -694,18 +707,18 @@ function HeroOverview({
           {alerts.length > 0 && (
             <div>
               <SectionHeader label="Active Alerts" />
-              <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+              <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
                 {alerts.map((evt, i) => {
                   const isVelocity = evt.type === 'velocity_spike'
                   return (
                     <div
                       key={evt.id}
-                      className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100' : ''} transition-colors ${
-                        isVelocity ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-gray-50/50'
+                      className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors ${
+                        isVelocity ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
                       }`}
                     >
                       <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity ? 'animate-pulse' : ''} ${HERO_ALERT_DOT[evt.type] ?? 'bg-gray-400'}`} />
-                      <span className="font-medium text-gray-900">{HERO_ALERT_LABEL[evt.type]}</span>
+                      <span className="font-medium text-gray-900 dark:text-gray-100">{HERO_ALERT_LABEL[evt.type]}</span>
                       <span className="text-gray-500 truncate flex-1">{evt.monitor} — {evt.summary}</span>
                       <span className="text-[10px] font-mono text-gray-300 flex-shrink-0">{evt.time}</span>
                     </div>
@@ -717,10 +730,10 @@ function HeroOverview({
 
           <div>
             <SectionHeader label="Top Movers — 24h" />
-            <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+            <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
               <table className="w-full table-fixed">
                 <thead>
-                  <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                  <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
                     <th className="py-2 px-4 text-left">Poll</th>
                     <th className="py-2 px-2 text-left w-[60px]">Cat</th>
                     <th className="py-2 px-2 text-center w-[50px]">Voices</th>
@@ -731,8 +744,8 @@ function HeroOverview({
                 </thead>
                 <tbody>
                   {polls.map((poll) => (
-                    <tr key={poll.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors cursor-pointer">
-                      <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 font-medium truncate">{poll.question}</div></td>
+                    <tr key={poll.id} className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 transition-colors cursor-pointer">
+                      <td className="py-2.5 px-4"><div className="text-[13px] text-gray-900 dark:text-gray-100 font-medium truncate">{poll.question}</div></td>
                       <td className="py-2.5 px-2"><CategoryPill cat={poll.category} /></td>
                       <td className="py-2.5 px-2 text-center text-[12px] font-semibold text-gray-700 tabular-nums">{poll.voices.toLocaleString()}</td>
                       <td className="py-2.5 px-2"><SentimentBar value={poll.sentiment} /></td>
@@ -746,20 +759,20 @@ function HeroOverview({
           </div>
         </div>
 
-        <div className="w-[340px] flex-shrink-0 border-l border-gray-100 flex flex-col">
-          <div className="sticky top-0 px-5 py-3 bg-white/80 backdrop-blur-sm border-b border-gray-100 z-10">
+        <div className="w-[340px] flex-shrink-0 border-l border-gray-100 dark:border-zinc-800 flex flex-col">
+          <div className="sticky top-0 px-5 py-3 bg-white/80 dark:bg-zinc-900/80 backdrop-blur-sm border-b border-gray-100 dark:border-zinc-800 z-10">
             <div className="flex items-center justify-between">
               <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">
                 Voice Feed ({voices.length})
               </span>
               <div className="flex items-center gap-1.5">
                 {arabicCount > 0 && (
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 text-blue-500 border border-blue-100">
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-blue-50 dark:bg-blue-950/40 text-blue-500 dark:text-blue-300 border border-blue-100 dark:border-blue-900/50">
                     عربي {arabicCount}
                   </span>
                 )}
                 {englishCount > 0 && (
-                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-100">
+                  <span className="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-gray-50 text-gray-500 border border-gray-100 dark:border-zinc-800">
                     EN {englishCount}
                   </span>
                 )}
@@ -807,7 +820,7 @@ function HeroMonitorsView({
           <button
             type="button"
             onClick={onNewMonitor}
-            className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
+            className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
           >
             <Plus size={14} />New Monitor
           </button>
@@ -815,10 +828,10 @@ function HeroMonitorsView({
       </DashboardPageHeader>
 
       <div className="flex-1 overflow-y-auto px-6 py-4">
-        <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
           <table className="w-full table-fixed">
             <thead>
-              <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+              <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
                 <th className="py-2 px-4 text-left w-[36px]" />
                 <th className="py-2 px-2 text-left">Monitor</th>
                 <th className="py-2 px-2 text-right w-[56px]">Polls</th>
@@ -835,12 +848,12 @@ function HeroMonitorsView({
                 <tr
                   key={m.id}
                   onClick={() => setActiveMonitorId(m.id === activeMonitorId ? null : m.id)}
-                  className={`border-b border-gray-50 last:border-0 transition-colors cursor-pointer ${
-                    activeMonitorId === m.id ? 'bg-blue-50/40' : 'hover:bg-gray-50/50'
+                  className={`border-b border-gray-50 dark:border-zinc-800/50 last:border-0 transition-colors cursor-pointer ${
+                    activeMonitorId === m.id ? 'bg-blue-50/40 dark:bg-blue-950/30' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
                   }`}
                 >
                   <td className="py-2.5 px-4"><span className="w-[7px] h-[7px] rounded-full block" style={{ background: m.color }} /></td>
-                  <td className="py-2.5 px-2"><span className="text-[13px] font-medium text-gray-900 block truncate">{m.title}</span></td>
+                  <td className="py-2.5 px-2"><span className="text-[13px] font-medium text-gray-900 dark:text-gray-100 block truncate">{m.title}</span></td>
                   <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{m.pollCount}</td>
                   <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{m.voices.toLocaleString()}</td>
                   <td className="py-2.5 px-2"><SentimentBar value={m.sentiment} /></td>
@@ -889,42 +902,42 @@ function HeroPollsView({
           <button
             type="button"
             onClick={onNewPoll}
-            className="flex items-center gap-2 px-4 py-2 bg-gray-900 text-white text-[13px] font-medium rounded-xl hover:bg-gray-800 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
+            className="flex items-center gap-2 px-4 py-2 bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium rounded-xl hover:bg-gray-800 dark:hover:bg-gray-100 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
           >
             <Plus size={14} />New Question
           </button>
         </div>
       </DashboardPageHeader>
 
-      <div className="flex items-center gap-2 px-6 py-2.5 border-b border-gray-100 bg-gray-50/40 flex-wrap">
+      <div className="flex items-center gap-2 px-6 py-2.5 border-b border-gray-100 dark:border-zinc-800 bg-gray-50/40 dark:bg-zinc-800/30 flex-wrap">
         <div className="relative flex-1 min-w-[160px] max-w-[260px]">
           <SearchIcon className="absolute left-2.5 top-1/2 -translate-y-1/2 h-3.5 w-3.5 text-gray-400 pointer-events-none" />
           <input
             placeholder="Search…"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="pl-8 rounded-[10px] text-[13px] h-8 border border-gray-200 w-full px-2 outline-none focus:border-gray-400 transition-colors bg-white"
+            className="pl-8 rounded-[10px] text-[13px] h-8 border border-gray-200 dark:border-zinc-700 w-full px-2 outline-none focus:border-gray-400 dark:focus:border-zinc-500 transition-colors bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
           />
         </div>
-        <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white shrink-0">
+        <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white shrink-0">
           {HERO_CATS.map((c) => (
             <button
               key={c}
               type="button"
               onClick={() => setCat(c)}
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${cat === c ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${cat === c ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
             >
               {c}
             </button>
           ))}
         </div>
-        <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white shrink-0">
+        <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white shrink-0">
           {['All', 'Low', 'Mid', 'High'].map((r) => (
             <button
               key={r}
               type="button"
               onClick={() => setSentRange(r)}
-              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${sentRange === r ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
+              className={`px-2.5 py-0.5 rounded-full text-[11px] font-medium transition-colors ${sentRange === r ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
             >
               {r === 'All' ? 'All' : r === 'Low' ? '0-40' : r === 'Mid' ? '40-70' : '70+'}
             </button>
@@ -936,7 +949,7 @@ function HeroPollsView({
         <div className="flex-1 min-w-0 overflow-y-auto">
           <table className="w-full table-fixed">
             <thead className="sticky top-0 bg-white z-10">
-              <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+              <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
                 <th className="py-2 pl-5 w-[36px]" />
                 <th className="py-2 px-2 text-left">Poll</th>
                 <th className="py-2 px-2 text-left w-[56px]">Cat</th>
@@ -952,7 +965,7 @@ function HeroPollsView({
                 <tr
                   key={p.id}
                   onClick={() => setSelectedPollId(p.id)}
-                  className={`border-b border-gray-50 cursor-pointer transition-colors ${selected?.id === p.id ? 'bg-blue-50/40' : 'hover:bg-gray-50/50'}`}
+                  className={`border-b border-gray-50 cursor-pointer transition-colors ${selected?.id === p.id ? 'bg-blue-50/40 dark:bg-blue-950/30' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'}`}
                 >
                   <td className="py-2 pl-5">
                     <button
@@ -963,7 +976,7 @@ function HeroPollsView({
                       <Star className={`h-3.5 w-3.5 ${starred[p.id] ? 'fill-yellow-400 text-yellow-400' : 'text-gray-200 hover:text-gray-400'}`} />
                     </button>
                   </td>
-                  <td className="py-2 px-2"><div className="text-[13px] font-medium text-gray-900 truncate">{p.question}</div></td>
+                  <td className="py-2 px-2"><div className="text-[13px] font-medium text-gray-900 dark:text-gray-100 truncate">{p.question}</div></td>
                   <td className="py-2 px-2"><CategoryPill cat={p.category} /></td>
                   <td className="py-2 px-2"><SentimentBar value={p.sentiment} /></td>
                   <td className="py-2 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
@@ -977,11 +990,11 @@ function HeroPollsView({
         </div>
 
         {selected && (
-          <div className="w-[340px] flex-shrink-0 border-l border-gray-100 bg-gray-50/30 overflow-y-auto">
+          <div className="w-[340px] flex-shrink-0 border-l border-gray-100 dark:border-zinc-800 bg-gray-50/30 dark:bg-zinc-800/20 overflow-y-auto">
             <div className="p-5 space-y-4">
               <div>
-                <h2 className="text-[13px] font-semibold text-gray-900 leading-snug">{selected.question}</h2>
-                <button type="button" onClick={() => setSelectedPollId(null)} className="text-[11px] text-gray-400 hover:text-gray-600 mt-1 bg-transparent border-0 cursor-pointer p-0">
+                <h2 className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 leading-snug">{selected.question}</h2>
+                <button type="button" onClick={() => setSelectedPollId(null)} className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 mt-1 bg-transparent border-0 cursor-pointer p-0">
                   Close
                 </button>
               </div>
@@ -1057,13 +1070,13 @@ function HeroAnalyticsView({
       <DashboardPageHeader title="Analytics">
         <div className="flex items-center gap-3">
           <TimePills value={timeRange} onChange={setTimeRange} />
-          <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white">
+          <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-800">
             {(['polls', 'voices'] as const).map((v) => (
               <button
                 key={v}
                 type="button"
                 onClick={() => setView(v)}
-                className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors capitalize ${view === v ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
+                className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors capitalize ${view === v ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
               >
                 {v}
               </button>
@@ -1091,10 +1104,10 @@ function HeroAnalyticsView({
         {view === 'polls' ? (
           <div>
             <SectionHeader label="Polls — Ranked by Velocity" />
-            <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+            <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
               <table className="w-full table-fixed">
                 <thead>
-                  <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                  <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
                     <th className="py-2 px-4 text-left">Poll</th>
                     <th className="py-2 px-2 w-[56px]">Cat</th>
                     <th className="py-2 px-2 w-[100px]">Sentiment</th>
@@ -1106,8 +1119,8 @@ function HeroAnalyticsView({
                 </thead>
                 <tbody>
                   {sortedPolls.map((p) => (
-                    <tr key={p.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
-                      <td className="py-2.5 px-4"><div className="text-[13px] font-medium text-gray-900 truncate">{p.question}</div></td>
+                    <tr key={p.id} className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 transition-colors">
+                      <td className="py-2.5 px-4"><div className="text-[13px] font-medium text-gray-900 dark:text-gray-100 truncate">{p.question}</div></td>
                       <td className="py-2.5 px-2"><CategoryPill cat={p.category} /></td>
                       <td className="py-2.5 px-2"><SentimentBar value={p.sentiment} /></td>
                       <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{p.voices.toLocaleString()}</td>
@@ -1141,7 +1154,7 @@ function HeroAnalyticsView({
 function HeroBreakdownCard({ title, data, max }: { title: string; data: Record<string, number>; max: number }) {
   const entries = Object.entries(data).sort((a, b) => b[1] - a[1])
   return (
-    <div className="rounded-[12px] border border-gray-100 p-4 min-w-0">
+    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 min-w-0">
       <h3 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-3">{title}</h3>
       <div className="space-y-2">
         {entries.map(([label, count], i) => (
@@ -1176,13 +1189,13 @@ function HeroAlertsView({
     <>
       <DashboardPageHeader title="Alerts">
         <div className="flex items-center gap-3">
-          <div className="flex items-center gap-0.5 rounded-full border border-gray-200 p-0.5 bg-white">
+          <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-800">
             {(['events', 'rules'] as const).map((t) => (
               <button
                 key={t}
                 type="button"
                 onClick={() => setTab(t)}
-                className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors capitalize ${tab === t ? 'bg-gray-900 text-white' : 'text-gray-400 hover:text-gray-600'}`}
+                className={`px-3 py-0.5 rounded-full text-[11px] font-medium transition-colors capitalize ${tab === t ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-400 hover:text-gray-600 dark:hover:text-gray-300'}`}
               >
                 {t}
               </button>
@@ -1192,7 +1205,7 @@ function HeroAlertsView({
           <button
             type="button"
             onClick={onNewRule}
-            className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
+            className="flex items-center gap-1.5 px-3 py-[7px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
           >
             <Plus size={14} />New Rule
           </button>
@@ -1205,7 +1218,7 @@ function HeroAlertsView({
             {active.length > 0 && (
               <div>
                 <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Active ({active.length})</div>
-                <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
                   {active.map((evt, i) => (
                     <HeroAlertRow key={evt.id} event={evt} border={i > 0} />
                   ))}
@@ -1215,7 +1228,7 @@ function HeroAlertsView({
             {resolved.length > 0 && (
               <div>
                 <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] mb-2">Resolved ({resolved.length})</div>
-                <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+                <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
                   {resolved.map((evt, i) => (
                     <HeroAlertRow key={evt.id} event={evt} border={i > 0} dimmed />
                   ))}
@@ -1224,10 +1237,10 @@ function HeroAlertsView({
             )}
           </>
         ) : (
-          <div className="rounded-[12px] border border-gray-100 overflow-hidden">
+          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
             <table className="w-full">
               <thead>
-                <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100">
+                <tr className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.06em] border-b border-gray-100 dark:border-zinc-800">
                   <th className="py-2 px-4 text-left">Type</th>
                   <th className="py-2 px-2 text-left">Monitor</th>
                   <th className="py-2 px-2 text-right">Threshold</th>
@@ -1236,8 +1249,8 @@ function HeroAlertsView({
               </thead>
               <tbody>
                 {rules.map((r) => (
-                  <tr key={r.id} className="border-b border-gray-50 last:border-0 hover:bg-gray-50/50 transition-colors">
-                    <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900">{HERO_ALERT_LABEL[r.type]}</td>
+                  <tr key={r.id} className="border-b border-gray-50 dark:border-zinc-800/50 last:border-0 hover:bg-gray-50/50 transition-colors">
+                    <td className="py-2.5 px-4 text-[13px] font-medium text-gray-900 dark:text-gray-100">{HERO_ALERT_LABEL[r.type]}</td>
                     <td className="py-2.5 px-2 text-[13px] text-gray-500">{r.monitor}</td>
                     <td className="py-2.5 px-2 text-right text-[12px] text-gray-400 tabular-nums">{r.threshold}</td>
                     <td className="py-2.5 px-2 text-right text-[12px] text-gray-400">{timeAgoMock(r.created)}</td>
@@ -1255,11 +1268,11 @@ function HeroAlertsView({
 function HeroAlertRow({ event, border, dimmed }: { event: MockAlertEvent; border: boolean; dimmed?: boolean }) {
   const isVelocity = event.type === 'velocity_spike'
   return (
-    <div className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${border ? 'border-t border-gray-100' : ''} transition-colors ${
-      dimmed ? 'opacity-50' : isVelocity ? 'bg-red-50/30 hover:bg-red-50/50' : 'hover:bg-gray-50/50'
+    <div className={`flex items-center gap-3 px-4 py-2.5 text-[13px] ${border ? 'border-t border-gray-100 dark:border-zinc-800' : ''} transition-colors ${
+      dimmed ? 'opacity-50' : isVelocity ? 'bg-red-50/30 dark:bg-red-950/20 hover:bg-red-50/50 dark:hover:bg-red-950/30' : 'hover:bg-gray-50/50 dark:hover:bg-zinc-800/30'
     }`}>
       <span className={`w-2 h-2 rounded-full flex-shrink-0 ${isVelocity && !dimmed ? 'animate-pulse' : ''} ${HERO_ALERT_DOT[event.type] ?? 'bg-gray-400'}`} />
-      <span className="font-medium text-gray-900">{HERO_ALERT_LABEL[event.type]}</span>
+      <span className="font-medium text-gray-900 dark:text-gray-100">{HERO_ALERT_LABEL[event.type]}</span>
       <span className="text-gray-500 truncate flex-1">{event.monitor} — {event.summary}</span>
       <span className="text-[10px] font-mono text-gray-300 flex-shrink-0">{event.time}</span>
     </div>
@@ -1293,10 +1306,10 @@ function HeroExportView({ polls }: { polls: { id: string; title: string }[] }) {
       <DashboardPageHeader title="Export" />
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-5">
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-[12px] border border-gray-100 p-4 space-y-4">
+          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-4">
             <div className="flex items-center gap-2">
               <FileDown size={14} className="text-gray-400" />
-              <span className="text-[13px] font-semibold text-gray-900">Quick Export</span>
+              <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Quick Export</span>
             </div>
             <div className="space-y-2">
               <div className="flex items-center justify-between">
@@ -1304,12 +1317,12 @@ function HeroExportView({ polls }: { polls: { id: string; title: string }[] }) {
                 <button
                   type="button"
                   onClick={toggleAll}
-                  className="text-[11px] text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-0 cursor-pointer"
+                  className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors bg-transparent border-0 cursor-pointer"
                 >
                   {selected.size === polls.length ? 'Deselect all' : 'Select all'}
                 </button>
               </div>
-              <div className="rounded-[10px] border border-gray-200 p-2.5 space-y-1.5">
+              <div className="rounded-[10px] border border-gray-200 dark:border-zinc-700 p-2.5 space-y-1.5">
                 {polls.map((p) => {
                   const checked = selected.has(p.id)
                   return (
@@ -1334,14 +1347,14 @@ function HeroExportView({ polls }: { polls: { id: string; title: string }[] }) {
             </div>
             <div className="space-y-1.5">
               <span className="text-[13px] text-gray-700">Format</span>
-              <div className="flex items-center gap-0.5 rounded-[10px] border border-gray-200 p-0.5 bg-white">
+              <div className="flex items-center gap-0.5 rounded-[10px] border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-800">
                 {(['csv', 'json', 'pdf'] as const).map((f) => (
                   <button
                     key={f}
                     type="button"
                     onClick={() => setFormat(f)}
                     className={`flex-1 py-[6px] rounded-[8px] text-[12px] font-medium uppercase transition-colors cursor-pointer border-0 ${
-                      format === f ? 'bg-gray-900 text-white' : 'bg-transparent text-gray-500 hover:bg-gray-50'
+                      format === f ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'bg-transparent text-gray-500 hover:bg-gray-50'
                     }`}
                   >
                     {f}
@@ -1351,22 +1364,22 @@ function HeroExportView({ polls }: { polls: { id: string; title: string }[] }) {
             </div>
             <button
               type="button"
-              className="w-full flex items-center justify-center gap-1.5 py-[8px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
+              className="w-full flex items-center justify-center gap-1.5 py-[8px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97]"
             >
               <FileDown size={14} />
               Download {selected.size > 0 ? `${selected.size} poll${selected.size > 1 ? 's' : ''} · ` : ''}<span className="uppercase text-[10px] opacity-60">{format}</span>
             </button>
           </div>
 
-          <div className="rounded-[12px] border border-gray-100 p-4 space-y-4">
+          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-4">
             <div className="flex items-center gap-2">
               <Calendar size={14} className="text-gray-400" />
-              <span className="text-[13px] font-semibold text-gray-900">Scheduled Reports</span>
+              <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Scheduled Reports</span>
             </div>
             {schedules.map((s) => (
-              <div key={s.id} className="flex items-center justify-between rounded-[10px] border border-gray-200 p-3">
+              <div key={s.id} className="flex items-center justify-between rounded-[10px] border border-gray-200 dark:border-zinc-700 p-3">
                 <div className="min-w-0">
-                  <p className="text-[13px] font-medium text-gray-900 truncate">{s.label}</p>
+                  <p className="text-[13px] font-medium text-gray-900 dark:text-gray-100 truncate">{s.label}</p>
                   <p className="text-[11px] text-gray-400">{s.detail}</p>
                 </div>
                 <button
@@ -1386,46 +1399,46 @@ function HeroExportView({ polls }: { polls: { id: string; title: string }[] }) {
           </div>
         </div>
 
-        <div className="rounded-[12px] border border-gray-100 p-4">
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4">
           <div className="flex items-center gap-2 mb-3">
             <FileText size={14} className="text-gray-400" />
-            <span className="text-[13px] font-semibold text-gray-900">PDF Report Preview</span>
+            <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">PDF Report Preview</span>
           </div>
-          <div className="relative mx-auto max-w-2xl rounded-[10px] border border-gray-200 bg-white overflow-hidden">
+          <div className="relative mx-auto max-w-2xl rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white overflow-hidden">
             <div className="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
               <span className="text-[64px] font-bold text-red-500/[0.04] -rotate-12 tracking-widest">CONFIDENTIAL</span>
             </div>
             <div className="relative p-5 space-y-3">
-              <div className="flex items-start justify-between border-b border-gray-100 pb-3">
+              <div className="flex items-start justify-between border-b border-gray-100 dark:border-zinc-800 pb-3">
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <div className="w-6 h-6 rounded-[8px] bg-blue-700 flex items-center justify-center">
                       <span className="text-[9px] font-bold text-white">AR</span>
                     </div>
-                    <span className="text-[13px] font-semibold text-gray-900">Saut</span>
-                    <span className="text-[10px] text-gray-400 border border-gray-200 rounded-full px-2 py-0.5">Enterprise</span>
+                    <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Saut</span>
+                    <span className="text-[10px] text-gray-400 border border-gray-200 dark:border-zinc-700 rounded-full px-2 py-0.5">Enterprise</span>
                   </div>
-                  <h2 className="text-[14px] font-semibold text-gray-900 mt-2">Weekly Sentiment Report</h2>
+                  <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 mt-2">Weekly Sentiment Report</h2>
                   <p className="text-[11px] text-gray-400">Atlas Research — Global</p>
                 </div>
                 <div className="text-right text-[11px] text-gray-400"><p>This week</p></div>
               </div>
               <div className="grid grid-cols-4 gap-2">
                 {[{ l: 'Monitors', v: '4' }, { l: 'Polls', v: '8' }, { l: 'Voices', v: '13.2k' }, { l: 'Alerts', v: '2' }].map((s) => (
-                  <div key={s.l} className="rounded-[8px] border border-gray-200 p-2 text-center">
-                    <p className="text-[13px] font-semibold text-gray-900 tabular-nums">{s.v}</p>
+                  <div key={s.l} className="rounded-[8px] border border-gray-200 dark:border-zinc-700 p-2 text-center">
+                    <p className="text-[13px] font-semibold text-gray-900 dark:text-gray-100 tabular-nums">{s.v}</p>
                     <p className="text-[9px] text-gray-400 uppercase tracking-[0.06em]">{s.l}</p>
                   </div>
                 ))}
               </div>
-              <div className="h-14 rounded-[8px] border border-gray-200 bg-gray-50 flex items-end gap-1 p-2">
+              <div className="h-14 rounded-[8px] border border-gray-200 dark:border-zinc-700 bg-gray-50 flex items-end gap-1 p-2">
                 {[38, 42, 45, 40, 52, 56, 54].map((v, i) => (
                   <div key={i} className="flex-1">
                     <div className="w-full rounded-sm bg-blue-500/80" style={{ height: `${v}%` }} />
                   </div>
                 ))}
               </div>
-              <div className="flex items-center justify-between border-t border-gray-100 pt-2 text-[10px] text-gray-400">
+              <div className="flex items-center justify-between border-t border-gray-100 dark:border-zinc-800 pt-2 text-[10px] text-gray-400">
                 <span>© Saut</span>
                 <span>Page 1 of 3</span>
               </div>
@@ -1474,35 +1487,35 @@ function HeroApiView() {
       <DashboardPageHeader title="API Keys">
         <button
           type="button"
-          className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors cursor-pointer bg-white"
+          className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] border border-gray-200 dark:border-zinc-700 text-[12px] font-medium text-gray-600 dark:text-gray-300 hover:bg-gray-50 dark:hover:bg-zinc-800 transition-colors cursor-pointer bg-white dark:bg-zinc-800"
         >
           <ExternalLink size={13} /> Docs
         </button>
       </DashboardPageHeader>
 
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
-        <div className="rounded-[12px] border border-gray-100 p-4 space-y-4">
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-4">
           <div>
             <div className="flex items-center gap-2">
-              <span className="text-[13px] font-semibold text-gray-900">Your API Keys</span>
+              <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Your API Keys</span>
               <span className="text-[10px] font-medium px-2 py-0.5 rounded-full bg-gray-100 text-gray-400">Coming soon</span>
             </div>
             <p className="text-[11px] text-gray-400 mt-1">Preview — demo content only.</p>
           </div>
 
-          <div className="rounded-[10px] border border-gray-200 p-3 space-y-3">
+          <div className="rounded-[10px] border border-gray-200 dark:border-zinc-700 p-3 space-y-3">
             <div className="flex items-center gap-2">
-              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 text-blue-600">Live</span>
-              <span className="text-[13px] font-medium text-gray-900">Production Key</span>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-50 dark:bg-blue-950/40 text-blue-600 dark:text-blue-300">Live</span>
+              <span className="text-[13px] font-medium text-gray-900 dark:text-gray-100">Production Key</span>
             </div>
             <div className="flex items-center gap-2">
-              <code className="flex-1 rounded-[8px] border border-gray-200 bg-gray-50 px-3 py-1.5 text-[12px] font-mono truncate text-gray-700">
+              <code className="flex-1 rounded-[8px] border border-gray-200 dark:border-zinc-700 bg-gray-50 px-3 py-1.5 text-[12px] font-mono truncate text-gray-700">
                 {API_KEY}
               </code>
               <button
                 type="button"
                 onClick={() => copy(API_KEY, 'key')}
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-gray-200 bg-white text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-gray-200 dark:border-zinc-700 bg-white text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer"
               >
                 <Copy size={12} />
                 {copied === 'key' ? 'Copied' : 'Copy'}
@@ -1513,16 +1526,16 @@ function HeroApiView() {
               <span>Last used <span className="text-gray-600">2 min ago</span></span>
               <span>Rate <span className="text-gray-600">Unlimited</span></span>
             </div>
-            <div className="flex items-center gap-2 pt-2 border-t border-gray-100">
+            <div className="flex items-center gap-2 pt-2 border-t border-gray-100 dark:border-zinc-800">
               <button
                 type="button"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-gray-200 bg-white text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97] cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-gray-200 dark:border-zinc-700 bg-white text-[11px] font-medium text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97] cursor-pointer"
               >
                 <RefreshCw size={12} />Regenerate
               </button>
               <button
                 type="button"
-                className="flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-gray-200 bg-white text-[11px] font-medium text-red-500 hover:bg-red-50 transition-colors active:scale-[0.97] cursor-pointer"
+                className="flex items-center gap-1 px-2.5 py-1.5 rounded-[8px] border border-gray-200 dark:border-zinc-700 bg-white dark:bg-zinc-800 text-[11px] font-medium text-red-500 dark:text-red-400 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors active:scale-[0.97] cursor-pointer"
               >
                 <Trash2 size={12} />Revoke
               </button>
@@ -1532,17 +1545,17 @@ function HeroApiView() {
           <div className="rounded-[10px] border border-dashed border-gray-200 p-3">
             <div className="flex gap-2 items-end">
               <div className="flex-1 space-y-1">
-                <span className="text-[13px] font-medium text-gray-900">Key Name</span>
+                <span className="text-[13px] font-medium text-gray-900 dark:text-gray-100">Key Name</span>
                 <input
                   placeholder="e.g. staging-server"
                   value={keyName}
                   onChange={(e) => setKeyName(e.target.value)}
-                  className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+                  className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
                 />
               </div>
               <button
                 type="button"
-                className="flex items-center gap-1.5 px-4 py-[8px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] shrink-0 cursor-pointer"
+                className="flex items-center gap-1.5 px-4 py-[8px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] shrink-0 cursor-pointer"
               >
                 <Plus size={14} />Generate
               </button>
@@ -1550,9 +1563,9 @@ function HeroApiView() {
           </div>
         </div>
 
-        <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-3">
           <div>
-            <span className="text-[13px] font-semibold text-gray-900">Quick Test</span>
+            <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Quick Test</span>
             <p className="text-[11px] text-gray-400">Try the API.</p>
           </div>
           <div>
@@ -1561,12 +1574,12 @@ function HeroApiView() {
               <button
                 type="button"
                 onClick={() => copy(CURL, 'curl')}
-                className="text-[11px] text-gray-400 hover:text-gray-600 bg-transparent border-0 cursor-pointer transition-colors"
+                className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 bg-transparent border-0 cursor-pointer transition-colors"
               >
                 {copied === 'curl' ? 'Copied' : 'Copy'}
               </button>
             </div>
-            <div className="rounded-[8px] border border-gray-200 bg-gray-50 p-3 overflow-x-auto">
+            <div className="rounded-[8px] border border-gray-200 dark:border-zinc-700 bg-gray-50 p-3 overflow-x-auto">
               <pre className="text-[12px] font-mono text-gray-700 whitespace-pre leading-relaxed">{CURL}</pre>
             </div>
           </div>
@@ -1575,7 +1588,7 @@ function HeroApiView() {
               <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Response</span>
               <span className="text-[10px] font-mono text-emerald-600 bg-emerald-50 px-2 py-0.5 rounded-full">200 OK</span>
             </div>
-            <div className="rounded-[8px] border border-gray-200 bg-gray-50 p-3 overflow-x-auto max-h-48">
+            <div className="rounded-[8px] border border-gray-200 dark:border-zinc-700 bg-gray-50 p-3 overflow-x-auto max-h-48">
               <pre className="text-[12px] font-mono text-gray-700 whitespace-pre leading-relaxed">{RESP}</pre>
             </div>
           </div>
@@ -1626,40 +1639,40 @@ function HeroSettingsView() {
       <DashboardPageHeader title="Settings" />
       <div className="flex-1 overflow-y-auto px-6 py-4 space-y-4">
         <div className="grid gap-4 lg:grid-cols-2">
-          <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-3">
             <div className="flex items-center justify-between">
-              <span className="text-[13px] font-semibold text-gray-900">Organization</span>
+              <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Organization</span>
               <button
                 type="button"
                 onClick={() => setEditingOrg((v) => !v)}
-                className="flex items-center gap-1 px-2 py-1 rounded-[8px] border border-gray-200 bg-white text-[11px] text-gray-500 hover:bg-gray-50 transition-colors active:scale-[0.97] cursor-pointer"
+                className="flex items-center gap-1 px-2 py-1 rounded-[8px] border border-gray-200 dark:border-zinc-700 bg-white text-[11px] text-gray-500 hover:bg-gray-50 transition-colors active:scale-[0.97] cursor-pointer"
               >
                 <Pencil size={11} />
                 {editingOrg ? 'Done' : 'Edit'}
               </button>
             </div>
-            <div className="flex items-center gap-3 pb-2 border-b border-gray-100">
+            <div className="flex items-center gap-3 pb-2 border-b border-gray-100 dark:border-zinc-800">
               <div className="relative w-12 h-12 rounded-[12px] bg-blue-700 flex items-center justify-center overflow-hidden shadow-sm">
                 <span className="text-[16px] font-bold text-white tracking-tight">AR</span>
               </div>
               <div className="flex-1 min-w-0">
-                <p className="text-[13px] font-medium text-gray-900">Workspace icon</p>
+                <p className="text-[13px] font-medium text-gray-900 dark:text-gray-100">Workspace icon</p>
                 <p className="text-[11px] text-gray-400">Shown in the sidebar and reports</p>
               </div>
             </div>
             <div className="grid grid-cols-[72px_1fr] gap-y-2.5 gap-x-3 text-[13px]">
               <span className="text-gray-400">Name</span>
               {editingOrg
-                ? <input defaultValue="Atlas Research" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
-                : <span className="font-medium text-gray-900">Atlas Research</span>}
+                ? <input defaultValue="Atlas Research" className="rounded-[10px] border border-gray-200 dark:border-zinc-700 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
+                : <span className="font-medium text-gray-900 dark:text-gray-100">Atlas Research</span>}
               <span className="text-gray-400">Domain</span>
               {editingOrg
-                ? <input defaultValue="atlasresearch.com" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
-                : <span className="font-medium text-gray-900">atlasresearch.com</span>}
+                ? <input defaultValue="atlasresearch.com" className="rounded-[10px] border border-gray-200 dark:border-zinc-700 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
+                : <span className="font-medium text-gray-900 dark:text-gray-100">atlasresearch.com</span>}
               <span className="text-gray-400">Country</span>
               {editingOrg
-                ? <input defaultValue="United Kingdom" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
-                : <span className="font-medium text-gray-900">United Kingdom</span>}
+                ? <input defaultValue="United Kingdom" className="rounded-[10px] border border-gray-200 dark:border-zinc-700 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
+                : <span className="font-medium text-gray-900 dark:text-gray-100">United Kingdom</span>}
               <span className="text-gray-400">Regions</span>
               <div className="flex gap-1.5">
                 {['Global', 'EU', 'US'].map((r) => (
@@ -1669,9 +1682,9 @@ function HeroSettingsView() {
             </div>
           </div>
 
-          <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-3">
             <div>
-              <span className="text-[13px] font-semibold text-gray-900">Tracked Topics</span>
+              <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Tracked Topics</span>
               <p className="text-[11px] text-gray-400">{topics.length} topics monitored</p>
             </div>
             <div className="flex flex-wrap gap-1.5">
@@ -1688,55 +1701,55 @@ function HeroSettingsView() {
                 </span>
               ))}
             </div>
-            <div className="flex gap-2 pt-1 border-t border-gray-100">
+            <div className="flex gap-2 pt-1 border-t border-gray-100 dark:border-zinc-800">
               <input
                 placeholder="New topic…"
                 value={newTopic}
                 onChange={(e) => setNewTopic(e.target.value)}
                 onKeyDown={(e) => e.key === 'Enter' && addTopic()}
-                className="flex-1 rounded-[10px] border border-gray-200 px-2.5 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+                className="flex-1 rounded-[10px] border border-gray-200 dark:border-zinc-700 px-2.5 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
               />
               <button
                 type="button"
                 onClick={addTopic}
                 disabled={!newTopic.trim()}
-                className="flex items-center gap-1 px-3 py-[6px] rounded-[10px] border border-gray-200 bg-white text-[12px] font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 transition-colors active:scale-[0.97] cursor-pointer"
+                className="flex items-center gap-1 px-3 py-[6px] rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white text-[12px] font-medium text-gray-600 hover:bg-gray-50 disabled:opacity-40 transition-colors active:scale-[0.97] cursor-pointer"
               >
                 <Plus size={13} />Add
               </button>
             </div>
           </div>
 
-          <div className="rounded-[12px] border border-gray-100 p-4 space-y-3">
+          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-3">
             <div className="flex items-center gap-2">
               <Users size={14} className="text-gray-400" />
-              <span className="text-[13px] font-semibold text-gray-900">Team</span>
+              <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Team</span>
               <span className="text-[11px] text-gray-400">{team.length}</span>
             </div>
             {team.map((m) => (
-              <div key={m.email} className="flex items-center justify-between rounded-[10px] border border-gray-200 p-2.5">
+              <div key={m.email} className="flex items-center justify-between rounded-[10px] border border-gray-200 dark:border-zinc-700 p-2.5">
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-6 h-6 rounded-full bg-gray-100 flex items-center justify-center text-[10px] font-medium text-gray-500 uppercase shrink-0">
                     {m.email[0]}
                   </div>
-                  <span className="text-[13px] text-gray-900 truncate">{m.email}</span>
+                  <span className="text-[13px] text-gray-900 dark:text-gray-100 truncate">{m.email}</span>
                 </div>
-                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0 ${m.role === 'admin' ? 'bg-gray-900 text-white' : 'bg-gray-100 text-gray-500'}`}>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold shrink-0 ${m.role === 'admin' ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'bg-gray-100 text-gray-500'}`}>
                   {m.role}
                 </span>
               </div>
             ))}
-            <div className="pt-1 border-t border-gray-100 space-y-2">
+            <div className="pt-1 border-t border-gray-100 dark:border-zinc-800 space-y-2">
               <span className="text-[13px] text-gray-700">Invite</span>
               <div className="flex gap-2">
                 <input
                   placeholder="email@example.com"
                   type="email"
-                  className="flex-1 rounded-[10px] border border-gray-200 px-2.5 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+                  className="flex-1 rounded-[10px] border border-gray-200 dark:border-zinc-700 px-2.5 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
                 />
                 <button
                   type="button"
-                  className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-colors active:scale-[0.97] shrink-0 cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-[6px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-colors active:scale-[0.97] shrink-0 cursor-pointer"
                 >
                   <Plus size={14} />Invite
                 </button>
@@ -1744,16 +1757,16 @@ function HeroSettingsView() {
             </div>
           </div>
 
-          <div className="rounded-[12px] border border-gray-100 p-4 space-y-1">
+          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-1">
             <div className="flex items-center gap-2 mb-2">
               <Bell size={14} className="text-gray-400" />
-              <span className="text-[13px] font-semibold text-gray-900">Notifications</span>
+              <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Notifications</span>
             </div>
             {notifs.map((n, i) => (
               <div key={n.id}>
                 <div className="flex items-center justify-between py-2.5">
                   <div className="pr-3 min-w-0">
-                    <p className="text-[13px] font-medium text-gray-900 truncate">{n.label}</p>
+                    <p className="text-[13px] font-medium text-gray-900 dark:text-gray-100 truncate">{n.label}</p>
                     <p className="text-[11px] text-gray-400">{n.desc}</p>
                   </div>
                   <button
@@ -1769,16 +1782,16 @@ function HeroSettingsView() {
                     />
                   </button>
                 </div>
-                {i < notifs.length - 1 && <div className="border-b border-gray-100" />}
+                {i < notifs.length - 1 && <div className="border-b border-gray-100 dark:border-zinc-800" />}
               </div>
             ))}
           </div>
         </div>
 
-        <div className="rounded-[12px] border border-gray-100 p-4">
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4">
           <div className="flex items-center gap-2 mb-3">
             <CreditCard size={14} className="text-gray-400" />
-            <span className="text-[13px] font-semibold text-gray-900">Billing</span>
+            <span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Billing</span>
           </div>
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2.5">
@@ -1787,7 +1800,7 @@ function HeroSettingsView() {
             </div>
             <button
               type="button"
-              className="flex items-center gap-1 px-3 py-[6px] rounded-[10px] border border-gray-200 bg-white text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97] cursor-pointer"
+              className="flex items-center gap-1 px-3 py-[6px] rounded-[10px] border border-gray-200 dark:border-zinc-700 bg-white text-[12px] font-medium text-gray-600 hover:bg-gray-50 transition-colors active:scale-[0.97] cursor-pointer"
             >
               <CreditCard size={13} />Manage
             </button>
@@ -1840,15 +1853,15 @@ function HeroCreateModal({
         role="dialog"
         aria-modal="true"
         aria-label={title}
-        className="w-full max-w-md rounded-[16px] bg-white border border-gray-200 shadow-xl overflow-hidden"
+        className="w-full max-w-md rounded-[16px] bg-white border border-gray-200 dark:border-zinc-700 shadow-xl overflow-hidden"
         style={{ transformOrigin: 'center' }}
       >
         <div className="flex items-center justify-between px-5 pt-4 pb-2">
-          <h2 className="text-[14px] font-semibold text-gray-900">{title}</h2>
+          <h2 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">{title}</h2>
           <button
             type="button"
             onClick={onClose}
-            className="text-gray-400 hover:text-gray-700 transition-colors bg-transparent border-0 cursor-pointer p-1 -m-1"
+            className="text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 transition-colors bg-transparent border-0 cursor-pointer p-1 -m-1"
             aria-label="Close"
           >
             <XIcon size={14} />
@@ -1861,18 +1874,18 @@ function HeroCreateModal({
           {type === 'new-rule' && <HeroNewRuleForm monitors={monitors} />}
         </div>
 
-        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 bg-gray-50/40">
+        <div className="flex items-center justify-end gap-2 px-5 py-3 border-t border-gray-100 dark:border-zinc-800 bg-gray-50/40 dark:bg-zinc-800/30">
           <button
             type="button"
             onClick={onClose}
-            className="px-3 py-[7px] rounded-[10px] text-[13px] font-medium text-gray-500 hover:text-gray-700 hover:bg-gray-100 transition-colors bg-transparent border-0 cursor-pointer"
+            className="px-3 py-[7px] rounded-[10px] text-[13px] font-medium text-gray-500 dark:text-gray-400 hover:text-gray-700 dark:hover:text-gray-200 hover:bg-gray-100 dark:hover:bg-zinc-800 transition-colors bg-transparent border-0 cursor-pointer"
           >
             Cancel
           </button>
           <button
             type="button"
             onClick={onClose}
-            className="flex items-center gap-1.5 px-3.5 py-[7px] rounded-[10px] bg-gray-900 text-white text-[13px] font-medium hover:bg-gray-800 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
+            className="flex items-center gap-1.5 px-3.5 py-[7px] rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[13px] font-medium hover:bg-gray-800 dark:hover:bg-gray-100 transition-[transform,background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.97] cursor-pointer border-0"
           >
             <Plus size={13} />
             {type === 'new-monitor' ? 'Create monitor' : type === 'new-poll' ? 'Publish' : 'Create rule'}
@@ -1899,7 +1912,7 @@ function HeroNewMonitorForm() {
         <input
           placeholder="e.g. Generative AI in education"
           defaultValue="Generative AI in education"
-          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+          className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
         />
       </div>
       <div className="space-y-1.5">
@@ -1908,7 +1921,7 @@ function HeroNewMonitorForm() {
           placeholder="What should this monitor track?"
           defaultValue="Track sentiment from students, educators, and policy voices on classroom AI use, academic integrity, and personalization."
           rows={2}
-          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors resize-none"
+          className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors resize-none"
         />
       </div>
       <div className="space-y-1.5">
@@ -1921,7 +1934,7 @@ function HeroNewMonitorForm() {
                 key={p}
                 type="button"
                 onClick={() => toggle(p)}
-                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors border cursor-pointer ${on ? 'bg-gray-900 text-white border-gray-900' : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'}`}
+                className={`px-2.5 py-1 rounded-full text-[11px] font-medium transition-colors border cursor-pointer ${on ? 'bg-gray-900 dark:bg-white text-white dark:text-black border-gray-900' : 'bg-white text-gray-500 border-gray-200 hover:bg-gray-50'}`}
               >
                 {p}
               </button>
@@ -1933,7 +1946,7 @@ function HeroNewMonitorForm() {
         <HeroFormLabel>Regions</HeroFormLabel>
         <input
           defaultValue="Global, EU, US"
-          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+          className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
         />
       </div>
     </>
@@ -1949,7 +1962,7 @@ function HeroNewPollForm({ monitors }: { monitors: MockMonitor[] }) {
         <textarea
           defaultValue="Should governments require safety audits for frontier AI models?"
           rows={2}
-          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors resize-none"
+          className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors resize-none"
         />
       </div>
       <div className="space-y-1.5">
@@ -1960,13 +1973,13 @@ function HeroNewPollForm({ monitors }: { monitors: MockMonitor[] }) {
               <input
                 value={o}
                 onChange={(e) => setOptions((p) => p.map((x, j) => j === i ? e.target.value : x))}
-                className="flex-1 rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+                className="flex-1 rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
               />
               {options.length > 2 && (
                 <button
                   type="button"
                   onClick={() => setOptions((p) => p.filter((_, j) => j !== i))}
-                  className="text-gray-300 hover:text-gray-500 transition-colors bg-transparent border-0 cursor-pointer p-1"
+                  className="text-gray-300 hover:text-gray-500 dark:hover:text-gray-400 transition-colors bg-transparent border-0 cursor-pointer p-1"
                 >
                   <XIcon size={13} />
                 </button>
@@ -1977,7 +1990,7 @@ function HeroNewPollForm({ monitors }: { monitors: MockMonitor[] }) {
         <button
           type="button"
           onClick={() => setOptions((p) => [...p, ''])}
-          className="text-[11px] text-gray-400 hover:text-gray-600 transition-colors bg-transparent border-0 cursor-pointer"
+          className="text-[11px] text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors bg-transparent border-0 cursor-pointer"
         >
           + Add option
         </button>
@@ -1987,14 +2000,14 @@ function HeroNewPollForm({ monitors }: { monitors: MockMonitor[] }) {
           <HeroFormLabel>Category</HeroFormLabel>
           <input
             defaultValue="TECH"
-            className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+            className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
           />
         </div>
         <div className="space-y-1.5">
           <HeroFormLabel>Monitor</HeroFormLabel>
           <select
             defaultValue={monitors[0]?.id}
-            className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors bg-white"
+            className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 dark:focus:border-zinc-500 transition-colors bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
           >
             {monitors.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
           </select>
@@ -2011,7 +2024,7 @@ function HeroNewRuleForm({ monitors }: { monitors: MockMonitor[] }) {
         <HeroFormLabel>Trigger type</HeroFormLabel>
         <select
           defaultValue="velocity_spike"
-          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors bg-white"
+          className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 dark:focus:border-zinc-500 transition-colors bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
         >
           <option value="velocity_spike">Velocity spike</option>
           <option value="sentiment_flip">Sentiment flip</option>
@@ -2022,7 +2035,7 @@ function HeroNewRuleForm({ monitors }: { monitors: MockMonitor[] }) {
         <HeroFormLabel>Monitor</HeroFormLabel>
         <select
           defaultValue={monitors[0]?.id}
-          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors bg-white"
+          className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 dark:focus:border-zinc-500 transition-colors bg-white dark:bg-zinc-800 text-gray-900 dark:text-gray-100"
         >
           <option value="">All monitors</option>
           {monitors.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}
@@ -2032,18 +2045,18 @@ function HeroNewRuleForm({ monitors }: { monitors: MockMonitor[] }) {
         <HeroFormLabel>Threshold</HeroFormLabel>
         <input
           defaultValue="2.0× baseline"
-          className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
+          className="w-full rounded-[10px] border border-gray-200 dark:border-zinc-700 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
         />
       </div>
       <div className="space-y-1.5">
         <HeroFormLabel>Channel</HeroFormLabel>
-        <div className="flex items-center gap-0.5 rounded-[10px] border border-gray-200 p-0.5 bg-white">
+        <div className="flex items-center gap-0.5 rounded-[10px] border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-800">
           {['Email', 'Webhook', 'Both'].map((c, i) => (
             <button
               key={c}
               type="button"
               className={`flex-1 py-[6px] rounded-[8px] text-[12px] font-medium transition-colors cursor-pointer border-0 ${
-                i === 0 ? 'bg-gray-900 text-white' : 'bg-transparent text-gray-500 hover:bg-gray-50'
+                i === 0 ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'bg-transparent text-gray-500 hover:bg-gray-50'
               }`}
             >
               {c}
@@ -2426,7 +2439,7 @@ function MonitorSnippet() {
                     animate={{ opacity: 1, y: 0 }}
                     exit={reduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
                     transition={{ duration: 0.18, ease: TAB_EASE }}
-                    className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-5 py-4 bg-gray-50/40 dark:bg-zinc-900/40"
+                    className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-5 py-4 bg-gray-50/40 dark:bg-zinc-800/30 dark:bg-zinc-900/40"
                   >
                     <div className="flex items-start justify-between gap-3 mb-2">
                       <div className="min-w-0">
@@ -3132,7 +3145,7 @@ function ExportSnippet() {
               <div className="rounded-[10px] border border-gray-200 dark:border-zinc-700 p-2.5 space-y-2">
                 {DEMO_POLLS.map(p => (
                   <label key={p.id} className="flex items-center gap-2.5 cursor-pointer group">
-                    <input type="checkbox" checked={selected.has(p.id)} onChange={() => togglePoll(p.id)} className="w-4 h-4 rounded border-gray-300 dark:border-zinc-600 text-gray-900 focus:ring-gray-500" />
+                    <input type="checkbox" checked={selected.has(p.id)} onChange={() => togglePoll(p.id)} className="w-4 h-4 rounded border-gray-300 dark:border-zinc-600 text-gray-900 dark:text-gray-100 focus:ring-gray-500" />
                     <span className="text-[13px] text-gray-600 dark:text-gray-300 group-hover:text-gray-900 dark:group-hover:text-gray-100 transition-[color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]">{p.question}</span>
                   </label>
                 ))}
@@ -3245,7 +3258,7 @@ function DemoSection({ num, heading, description, mobile, px, mockup, subs, onOp
         <div style={{ display: 'flex', flexDirection: mobile ? 'column' : 'row', gap: mobile ? 16 : 40 }}>
           <div style={{ width: mobile ? '100%' : 500, paddingLeft: mobile ? 0 : 30, flexShrink: 0 }}>
             <Link href={`#section-${num}`} className="no-underline group">
-              <span className="text-[12px] font-medium tracking-[0.06em] uppercase text-gray-400 group-hover:text-gray-600 dark:group-hover:text-gray-300 transition-colors" style={{ fontFamily: MONO }}>{num}</span>
+              <span className="text-[12px] font-medium tracking-[0.06em] uppercase text-gray-400 group-hover:text-gray-600 dark:hover:text-gray-300 dark:group-hover:text-gray-300 transition-colors" style={{ fontFamily: MONO }}>{num}</span>
             </Link>
             <h2 className="text-black dark:text-white" style={{ fontSize: mobile ? 32 : 48, fontWeight: 600, lineHeight: mobile ? '36px' : '48px', letterSpacing: mobile ? '-0.7px' : '-1.06px', fontFamily: FONT, margin: '12px 0 0' }}>
               {heading}
@@ -3557,8 +3570,8 @@ function SpecVisual({ specKey }: { specKey: string }) {
             </p>
             <div className="flex items-center gap-2 pt-1.5">
               <span className="text-[10px] font-medium px-2 py-[2px] rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100">+3.2 7d</span>
-              <span className="text-[10px] font-medium px-2 py-[2px] rounded-full bg-gray-100 text-gray-500 border border-gray-200">4 platforms</span>
-              <span className="text-[10px] font-medium px-2 py-[2px] rounded-full bg-gray-100 text-gray-500 border border-gray-200">1,842 voices</span>
+              <span className="text-[10px] font-medium px-2 py-[2px] rounded-full bg-gray-100 text-gray-500 border border-gray-200 dark:border-zinc-700">4 platforms</span>
+              <span className="text-[10px] font-medium px-2 py-[2px] rounded-full bg-gray-100 text-gray-500 border border-gray-200 dark:border-zinc-700">1,842 voices</span>
             </div>
           </div>
         </div>
