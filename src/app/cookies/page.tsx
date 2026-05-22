@@ -5,7 +5,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Cookie Policy',
   description: 'Saut Cookie Policy. Learn what cookies we use, why, and how to manage them.',
-  alternates: { canonical: 'https://saut.app/cookies' },
+  alternates: { canonical: 'https://www.saut.app/cookies' },
 }
 
 const h2 = 'text-[22px] font-semibold text-text mt-12 mb-4'

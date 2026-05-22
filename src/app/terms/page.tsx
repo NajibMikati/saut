@@ -5,7 +5,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Terms of Service',
   description: 'Terms of Service for the Saut platform. Read the legally binding agreement governing your use of Saut.',
-  alternates: { canonical: 'https://saut.app/terms' },
+  alternates: { canonical: 'https://www.saut.app/terms' },
 }
 
 const h2 = 'text-[22px] font-semibold text-text mt-12 mb-4'

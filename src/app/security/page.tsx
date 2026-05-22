@@ -5,7 +5,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Security',
   description: 'How Saut protects your data. Infrastructure security, encryption, access controls, compliance, and responsible disclosure.',
-  alternates: { canonical: 'https://saut.app/security' },
+  alternates: { canonical: 'https://www.saut.app/security' },
 }
 
 const h2 = 'text-[22px] font-semibold text-text mt-12 mb-4'

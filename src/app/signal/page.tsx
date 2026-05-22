@@ -3,10 +3,43 @@ import Link from 'next/link'
 import { MinimalNav } from '@/components/layout/MinimalNav'
 import { DISPATCHES } from './dispatches'
 
+const SITE_URL = 'https://www.saut.app'
+const PAGE_URL = `${SITE_URL}/signal`
+
 export const metadata: Metadata = {
-  title: 'The Signal — Saut',
+  title: 'The Signal',
   description: 'Latest dispatches from Saut: product updates, research notes, and platform announcements.',
-  alternates: { canonical: 'https://saut.app/signal' },
+  alternates: { canonical: PAGE_URL },
+  openGraph: {
+    title: 'The Signal — Saut',
+    description: 'Latest dispatches from Saut: product updates, research notes, and platform announcements.',
+    url: PAGE_URL,
+    siteName: 'Saut',
+    type: 'website',
+  },
+}
+
+const PAGE_JSONLD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'CollectionPage',
+      '@id': `${PAGE_URL}#webpage`,
+      url: PAGE_URL,
+      name: 'The Signal — Saut',
+      description: 'Latest dispatches from Saut: product updates, research notes, and platform announcements.',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      inLanguage: 'en-US',
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${PAGE_URL}#breadcrumbs`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Saut',   item: SITE_URL },
+        { '@type': 'ListItem', position: 2, name: 'Signal', item: PAGE_URL },
+      ],
+    },
+  ],
 }
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
@@ -14,6 +47,10 @@ const MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
 export default function SignalIndexPage() {
   return (
     <div className="bg-bg min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(PAGE_JSONLD) }}
+      />
       <MinimalNav />
       <main className="mx-auto max-w-[1080px] px-5 pt-14 pb-32">
         <div className="flex items-baseline gap-3 flex-wrap mb-12">

@@ -47,6 +47,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
+    site: '@sautapp',
+    creator: '@sautapp',
     title: 'Saut — Real-Time Public Opinion Intelligence',
     description: 'AI-powered sentiment intelligence across social platforms and news sources.',
     images: ['/og-home.png'],
@@ -72,8 +74,75 @@ export const metadata: Metadata = {
   },
   other: {
     'application-name': 'Saut',
+    'apple-mobile-web-app-title': 'Saut',
+    'msapplication-TileColor': '#FFFFFF',
+    // Help Google pick the brand label in SERP. The "site name" feature
+    // is algorithmic, but a well-formed WebSite JSON-LD (in <body> via
+    // the script tag below) plus consistent OG `siteName` is what
+    // Google looks for. See https://developers.google.com/search/docs/appearance/site-names
   },
   verification: {},
+}
+
+// Global JSON-LD for site identity. Renders on EVERY page so Google
+// sees the canonical brand name "Saut" (not "saut.app") and the org
+// metadata regardless of which URL the crawler lands on. Page-level
+// scripts can add their own WebPage / BreadcrumbList nodes that
+// reference these via @id.
+const SITE_JSONLD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebSite',
+      '@id': `${SITE_URL}/#website`,
+      name: 'Saut',
+      alternateName: ['Saut App', 'SAUT'],
+      url: SITE_URL,
+      description: 'Real-time public opinion intelligence powered by AI.',
+      publisher: { '@id': `${SITE_URL}/#organization` },
+      inLanguage: 'en-US',
+      potentialAction: {
+        '@type': 'SearchAction',
+        target: {
+          '@type': 'EntryPoint',
+          urlTemplate: `${SITE_URL}/poll/{search_term_string}`,
+        },
+        'query-input': 'required name=search_term_string',
+      },
+    },
+    {
+      '@type': 'Organization',
+      '@id': `${SITE_URL}/#organization`,
+      name: 'Saut',
+      legalName: 'Saut',
+      url: SITE_URL,
+      logo: {
+        '@type': 'ImageObject',
+        url: `${SITE_URL}/logo-black@3x.png`,
+        width: 512,
+        height: 512,
+      },
+      image: `${SITE_URL}/logo-black@3x.png`,
+      description: 'Real-time public opinion intelligence',
+      contactPoint: [
+        {
+          '@type': 'ContactPoint',
+          email: 'sales@saut.app',
+          contactType: 'sales',
+          areaServed: 'Worldwide',
+          availableLanguage: ['English'],
+        },
+        {
+          '@type': 'ContactPoint',
+          email: 'press@saut.app',
+          contactType: 'press',
+          areaServed: 'Worldwide',
+          availableLanguage: ['English'],
+        },
+      ],
+      sameAs: [],
+    },
+  ],
 }
 
 export default function RootLayout({
@@ -128,6 +197,13 @@ export default function RootLayout({
             dangerouslySetInnerHTML={{
               __html: `(function(){function s(){try{document.documentElement.classList.toggle('dark',window.matchMedia('(prefers-color-scheme:dark)').matches)}catch(e){}}s();try{var m=window.matchMedia('(prefers-color-scheme:dark)');if(m.addEventListener)m.addEventListener('change',s);else if(m.addListener)m.addListener(s)}catch(e){}window.addEventListener('pageshow',function(e){if(e.persisted)s()});document.addEventListener('visibilitychange',function(){if(!document.hidden)s()})})()`,
             }}
+          />
+          {/* Site-wide JSON-LD (WebSite + Organization). Loaded on every
+              route so the brand name "Saut" is reinforced regardless of
+              which page Google crawls first. */}
+          <script
+            type="application/ld+json"
+            dangerouslySetInnerHTML={{ __html: JSON.stringify(SITE_JSONLD) }}
           />
         </head>
         <body className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} antialiased flex flex-col min-h-screen`}>

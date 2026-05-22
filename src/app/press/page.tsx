@@ -1,10 +1,44 @@
 import type { Metadata } from 'next'
 import { MinimalNav } from '@/components/layout/MinimalNav'
 
+const SITE_URL = 'https://www.saut.app'
+const PAGE_URL = `${SITE_URL}/press`
+
 export const metadata: Metadata = {
-  title: 'Press — Saut',
+  title: 'Press',
   description: 'Saut press releases, company announcements, and media coverage.',
-  alternates: { canonical: 'https://saut.app/press' },
+  alternates: { canonical: PAGE_URL },
+  openGraph: {
+    title: 'Press — Saut',
+    description: 'Saut press releases, company announcements, and media coverage.',
+    url: PAGE_URL,
+    siteName: 'Saut',
+    type: 'website',
+  },
+}
+
+const PAGE_JSONLD = {
+  '@context': 'https://schema.org',
+  '@graph': [
+    {
+      '@type': 'WebPage',
+      '@id': `${PAGE_URL}#webpage`,
+      url: PAGE_URL,
+      name: 'Press — Saut',
+      description: 'Saut press releases, company announcements, and media coverage.',
+      isPartOf: { '@id': `${SITE_URL}/#website` },
+      about: { '@id': `${SITE_URL}/#organization` },
+      inLanguage: 'en-US',
+    },
+    {
+      '@type': 'BreadcrumbList',
+      '@id': `${PAGE_URL}#breadcrumbs`,
+      itemListElement: [
+        { '@type': 'ListItem', position: 1, name: 'Saut',  item: SITE_URL },
+        { '@type': 'ListItem', position: 2, name: 'Press', item: PAGE_URL },
+      ],
+    },
+  ],
 }
 
 const MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
@@ -12,6 +46,10 @@ const MONO = 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace'
 export default function PressPage() {
   return (
     <div className="bg-bg min-h-screen">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(PAGE_JSONLD) }}
+      />
       <MinimalNav />
       <main className="mx-auto max-w-[1080px] px-5 pt-14 pb-32">
         <div className="flex items-baseline gap-3 flex-wrap mb-16">

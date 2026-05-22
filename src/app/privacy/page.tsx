@@ -5,7 +5,7 @@ import Link from 'next/link'
 export const metadata: Metadata = {
   title: 'Privacy Policy',
   description: 'Saut Privacy Policy. Learn how we collect, use, and protect your data when you use the Saut platform.',
-  alternates: { canonical: 'https://saut.app/privacy' },
+  alternates: { canonical: 'https://www.saut.app/privacy' },
 }
 
 const h2 = 'text-[22px] font-semibold text-text mt-12 mb-4'

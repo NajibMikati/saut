@@ -18,7 +18,7 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   return {
     title: `${item.title} — Saut`,
     description: item.summary,
-    alternates: { canonical: `https://saut.app/signal/${slug}` },
+    alternates: { canonical: `https://www.saut.app/signal/${slug}` },
   }
 }
 
