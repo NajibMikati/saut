@@ -100,11 +100,17 @@ function ScaledMockup({ children }: { children: React.ReactNode }) {
 
   return (
     <MockupDesktopCtx.Provider value={true}>
-      <div ref={containerRef} className="w-full relative">
+      {/* `max-w-full` + `overflow: clip` on every level of the stack
+          so the 1060px-wide mockup inside can never bleed horizontally
+          on mobile. iOS Safari rubber-bands if a single ancestor lets
+          its child poke out, so we belt-and-brace this aggressively. */}
+      <div ref={containerRef} className="w-full max-w-full relative" style={{ overflow: 'clip' }}>
         <div
           style={{
+            width: '100%',
+            maxWidth: '100%',
             height: scaledH,
-            overflow: 'hidden',
+            overflow: 'clip',
             WebkitMaskImage: fadeMask,
             maskImage: fadeMask,
             WebkitMaskRepeat: 'no-repeat',
@@ -121,12 +127,16 @@ function ScaledMockup({ children }: { children: React.ReactNode }) {
             // tree so tap targets inside the desktop-shaped mockup don't
             // confuse mobile users. Real CTAs (nav, signup, signal links,
             // CTA section) sit outside ScaledMockup and stay tappable.
+            // `touch-action: pan-y` blocks any horizontal pan gesture
+            // from reaching this subtree, so dragging the scaled mockup
+            // never moves the page left/right.
             style={{
               width: MOCKUP_W,
               transform: `scale(${scale})`,
               transformOrigin: 'top left',
               pointerEvents: 'none',
               userSelect: 'none',
+              touchAction: 'pan-y',
             }}
           >
             {children}
@@ -4056,7 +4066,14 @@ export function EnterpriseClient() {
   }
 
   return (
-    <div className="bg-white dark:bg-[#09090B] text-black dark:text-white" style={{ overflow: 'hidden' }}>
+    <div
+      className="bg-white dark:bg-[#09090B] text-black dark:text-white"
+      // `clip` (stricter than `hidden`) hard-locks the page to its own
+      // width on every device, so no descendant — including the wide
+      // mockup canvases — can induce horizontal scroll/rubber-banding
+      // on iOS Safari.
+      style={{ overflowX: 'clip', maxWidth: '100vw' }}
+    >
       <Nav />
 
       <main style={{
@@ -4064,6 +4081,7 @@ export function EnterpriseClient() {
         maxWidth: DESIGN_WIDTH,
         margin: '0 auto',
         zoom,
+        overflowX: 'clip',
       }}>
         <Hero />
         <IntroSection />
