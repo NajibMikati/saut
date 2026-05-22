@@ -2325,17 +2325,11 @@ function MockupFrame({ children, className = '' }: { children: React.ReactNode; 
   )
 }
 
-/* All section mockups share a fixed frame height that sits a touch
-   shorter than the hero — enough so the hero remains the focal
-   surface but the section previews still feel substantial. Tab swaps
-   never resize the surface; content overflows to a contained scroll. */
-const SNIPPET_H = 540
+/* All section mockups size naturally to their content. No fixed
+   height, no aspect-ratio cage — the frame is exactly as tall as
+   what's inside it. */
 function SnippetShell({ children }: { children: React.ReactNode }) {
-  return (
-    <div className="flex flex-col w-full" style={{ height: SNIPPET_H }}>
-      {children}
-    </div>
-  )
+  return <div className="flex flex-col w-full">{children}</div>
 }
 
 /* Interactive Atlas Research extension of /dashboard/monitors/[id].
@@ -2851,7 +2845,7 @@ function AlertsSnippet() {
     <MockupFrame>
       {/* `relative` so the New-Rule dialog can be positioned absolutely
           inside this frame instead of escaping to the document. */}
-      <div className="relative w-full flex flex-col" style={{ height: SNIPPET_H }}>
+      <div className="relative w-full flex flex-col">
         {/* Header — mirrors the real PageHeader (sticky, blurred). */}
         <div className="flex items-center justify-between gap-4 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0 shrink-0">
           <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Alerts</h1>
