@@ -51,12 +51,13 @@ function useScreen() {
 }
 
 const MOCKUP_W = 1060
-// On mobile we shrink the mockup until its rendered height is ~50% of
-// the viewport. The full mockup is visible (no fade-off-right). This
-// is the Emil-style "half-screen preview" pattern: a polished, fully
-// contained card the eye can parse at a glance, sitting above the
-// section copy.
-const MOBILE_TARGET_VH = 0.5
+// On mobile we render the mockup at this fraction of its design width
+// relative to the viewport. Smaller value = more aggressive peek (right
+// side is cropped/faded sooner). 0.6 ≈ Linear-style preview — the
+// mockup appears larger than the viewport so the right edge trails
+// off behind a fade mask, which makes the preview feel substantial
+// without forcing horizontal scroll.
+const MOBILE_PEEK_VISIBLE = 0.6
 
 function ScaledMockup({ children }: { children: React.ReactNode }) {
   const { mobile } = useScreen()
@@ -64,7 +65,6 @@ function ScaledMockup({ children }: { children: React.ReactNode }) {
   const innerRef = useRef<HTMLDivElement>(null)
   const [cw, setCw] = useState(MOCKUP_W)
   const [ih, setIh] = useState(580)
-  const [vh, setVh] = useState(800)
 
   useEffect(() => {
     if (!mobile) return
@@ -84,40 +84,33 @@ function ScaledMockup({ children }: { children: React.ReactNode }) {
     return () => ro.disconnect()
   }, [mobile])
 
-  useEffect(() => {
-    if (!mobile) return
-    const onResize = () => setVh(window.innerHeight)
-    onResize()
-    window.addEventListener('resize', onResize)
-    window.addEventListener('orientationchange', onResize)
-    return () => {
-      window.removeEventListener('resize', onResize)
-      window.removeEventListener('orientationchange', onResize)
-    }
-  }, [mobile])
-
   if (!mobile) return <>{children}</>
 
-  // Two constraints: (1) the mockup must fit fully within the container
-  // width — no horizontal overflow, no fade mask. (2) its rendered
-  // height should sit at roughly MOBILE_TARGET_VH of the viewport so
-  // it never crowds the section copy. We pick the smaller of the two
-  // resulting scales so both invariants hold.
-  const fitScale = cw > 0 ? cw / MOCKUP_W : 1
-  const heightCap = vh * MOBILE_TARGET_VH
-  const heightScale = ih > 0 ? heightCap / ih : 1
-  const scale = Math.min(fitScale, heightScale)
-  const scaledW = MOCKUP_W * scale
+  // The mockup is rendered larger than the viewport so the right edge
+  // visibly trails off. We do NOT allow horizontal scrolling — the viewport
+  // is `overflow:hidden` and the right side fades out via a CSS mask.
+  // Height is locked to whatever the visible portion would be at this scale.
+  const scale = cw > 0 ? cw / (MOCKUP_W * MOBILE_PEEK_VISIBLE) : 1
   const scaledH = ih * scale
+
+  // Linear-style fade: opaque for ~55% of the width, then a smooth ramp to
+  // fully transparent. The mask is applied to the wrapper (not the inner
+  // mockup) so the underlying transform scaling stays perfectly crisp.
+  const fadeMask = 'linear-gradient(to right, #000 0%, #000 55%, rgba(0,0,0,0.6) 78%, rgba(0,0,0,0) 100%)'
 
   return (
     <MockupDesktopCtx.Provider value={true}>
-      <div ref={containerRef} className="w-full relative flex justify-center">
+      <div ref={containerRef} className="w-full relative">
         <div
           style={{
-            width: scaledW,
             height: scaledH,
             overflow: 'hidden',
+            WebkitMaskImage: fadeMask,
+            maskImage: fadeMask,
+            WebkitMaskRepeat: 'no-repeat',
+            maskRepeat: 'no-repeat',
+            WebkitMaskSize: '100% 100%',
+            maskSize: '100% 100%',
           }}
         >
           <div
@@ -410,7 +403,7 @@ function HeroProductMockup() {
 
   return (
     <div
-      className="rounded-[16px] overflow-hidden border border-stone-200/60 dark:border-zinc-800/80 bg-[#FAFAF9] dark:bg-[#0F0F12]"
+      className="rounded-[16px] overflow-hidden border border-stone-200/60 dark:border-zinc-800/60 bg-[#FAFAF9] dark:bg-zinc-950"
       style={{
         boxShadow: '0 1px 3px rgba(0,0,0,0.05), 0 8px 24px -8px rgba(0,0,0,0.08)',
       }}
@@ -568,10 +561,9 @@ function HeroProductMockup() {
           {/* Main content — white card with rounded corners, same as the
               real /dashboard layout */}
           <main
-            className={`flex-1 min-w-0 bg-white dark:bg-zinc-900 rounded-[16px] overflow-hidden flex flex-col ${
+            className={`flex-1 min-w-0 bg-white dark:bg-zinc-900 rounded-[16px] overflow-hidden flex flex-col shadow-[0_0_0_1px_rgba(0,0,0,0.03),0_2px_8px_rgba(0,0,0,0.04)] dark:shadow-[0_0_0_1px_rgba(255,255,255,0.04),0_2px_8px_rgba(0,0,0,0.4)] ${
               mobile ? 'm-2' : 'my-2 mr-2'
             }`}
-            style={{ boxShadow: '0 0 0 1px rgba(0,0,0,0.03), 0 2px 8px rgba(0,0,0,0.04)' }}
           >
             <motion.div
               key={activeView}
