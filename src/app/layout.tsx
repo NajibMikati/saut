@@ -2,9 +2,9 @@ import type { Metadata } from 'next'
 import { ClerkProvider } from '@clerk/nextjs'
 import { dark } from '@clerk/themes'
 import { Geist, Geist_Mono, Noto_Sans_Arabic } from 'next/font/google'
-import { Analytics } from '@vercel/analytics/next'
-import { SpeedInsights } from '@vercel/speed-insights/next'
 import { ConditionalFooter } from '@/components/layout/ConditionalFooter'
+import { CookieConsent } from '@/components/layout/CookieConsent'
+import { GatedAnalytics } from '@/components/layout/GatedAnalytics'
 import './globals.css'
 
 const geistSans = Geist({
@@ -209,8 +209,8 @@ export default function RootLayout({
         <body className={`${geistSans.variable} ${geistMono.variable} ${notoArabic.variable} antialiased flex flex-col min-h-screen`}>
           {children}
           <ConditionalFooter />
-          <Analytics />
-          <SpeedInsights />
+          <CookieConsent />
+          <GatedAnalytics />
         </body>
       </html>
     </ClerkProvider>
