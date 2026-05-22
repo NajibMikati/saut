@@ -2320,9 +2320,17 @@ function MockupFrame({ children, className = '' }: { children: React.ReactNode; 
   )
 }
 
-/* All section mockups share the same fixed frame height so tab swaps
-   never resize the surface. Content overflows to a contained scroll. */
-const SNIPPET_H = 540
+/* All section mockups share the hero frame's aspect ratio so tab
+   swaps never resize the surface, and the frames feel continuous
+   with the hero. Content overflows to a contained scroll. */
+function SnippetShell({ children }: { children: React.ReactNode }) {
+  const { mobile } = useScreen()
+  return (
+    <div className="flex flex-col w-full" style={{ aspectRatio: mobile ? '4 / 3' : '1320 / 760' }}>
+      {children}
+    </div>
+  )
+}
 
 /* Interactive Atlas Research extension of /dashboard/monitors/[id].
    Tabs swap content within the mockup; nothing navigates out. */
@@ -2340,7 +2348,7 @@ function MonitorSnippet() {
 
   return (
     <MockupFrame>
-      <div className="flex flex-col" style={{ height: SNIPPET_H }}>
+      <SnippetShell>
         <div className="shrink-0 flex items-center gap-3 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0">
           {/* cosmetic back arrow — non-functional by design (mockup) */}
           <span aria-hidden="true" className="text-gray-300 dark:text-gray-600 shrink-0">
@@ -2539,7 +2547,7 @@ function MonitorSnippet() {
             </div>
           )}
         </div>
-      </div>
+      </SnippetShell>
     </MockupFrame>
   )
 }
@@ -2636,7 +2644,7 @@ function VoicesSnippet() {
   return (
     <div className="relative">
       <MockupFrame>
-        <div className="flex flex-col" style={{ height: SNIPPET_H }}>
+        <SnippetShell>
         <div className="shrink-0 px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
           <div className="flex items-center gap-3 mb-2.5">
             <span aria-hidden="true" className="text-gray-300 dark:text-gray-600 shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
@@ -2794,7 +2802,7 @@ function VoicesSnippet() {
           </motion.div>
         </AnimatePresence>
         </div>
-        </div>
+        </SnippetShell>
       </MockupFrame>
       <AnimatePresence>
         {tab === 'voices' && (
@@ -2881,7 +2889,7 @@ function InsightsSnippet() {
 
   return (
     <MockupFrame>
-      <div className="flex flex-col" style={{ height: SNIPPET_H }}>
+      <SnippetShell>
       <div className="shrink-0 px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
         <div className="flex items-center gap-3 mb-2.5">
           <span aria-hidden="true" className="text-gray-300 dark:text-gray-600 shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
@@ -3060,7 +3068,7 @@ function InsightsSnippet() {
         </motion.div>
       </AnimatePresence>
       </div>
-      </div>
+      </SnippetShell>
     </MockupFrame>
   )
 }
@@ -3081,6 +3089,7 @@ function AlertsSnippet() {
   const [ruleThreshold, setRuleThreshold] = useState('')
   const [openEvent, setOpenEvent] = useState<number | null>(null)
   const reduceMotion = useReducedMotion()
+  const { mobile } = useScreen()
   const TAB_EASE: [number, number, number, number] = [0.23, 1, 0.32, 1]
   const DIALOG_EASE: [number, number, number, number] = [0.32, 0.72, 0, 1]
 
@@ -3113,7 +3122,7 @@ function AlertsSnippet() {
     <MockupFrame>
       {/* `relative` so the New-Rule dialog can be positioned absolutely
           inside this frame instead of escaping to the document. */}
-      <div className="relative flex flex-col" style={{ height: SNIPPET_H }}>
+      <div className="relative w-full flex flex-col" style={{ aspectRatio: mobile ? '4 / 3' : '1320 / 760' }}>
         {/* Header — mirrors the real PageHeader (sticky, blurred). */}
         <div className="flex items-center justify-between gap-4 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0 shrink-0">
           <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Alerts</h1>
@@ -3377,7 +3386,7 @@ function ExportSnippet() {
 
   return (
     <MockupFrame>
-      <div className="flex flex-col" style={{ height: SNIPPET_H }}>
+      <SnippetShell>
       <div className="shrink-0 flex items-center justify-between gap-4 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0">
         <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Export</h1>
       </div>
@@ -3491,7 +3500,7 @@ function ExportSnippet() {
           </div>
         </div>
       </div>
-      </div>
+      </SnippetShell>
     </MockupFrame>
   )
 }
