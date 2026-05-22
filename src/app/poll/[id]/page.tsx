@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: PollPageProps): Promise<Metad
   const leading = options[0]
   const voiceCount = voices.length
   const platforms = [...new Set(voices.map(v => v.platform.toLowerCase()))]
-  const platNames = platforms.map(p => p === 'x' ? 'X' : p === 'reddit' ? 'Reddit' : p === 'hackernews' ? 'HN' : p).join(', ')
+  const platNames = platforms.map(p => p === 'x' ? 'X' : p === 'reddit' ? 'Reddit' : p).join(', ')
 
   const desc = leading
     ? `${leading.percentage}% say "${leading.name}". ${voiceCount} voices from ${platNames || 'social media'}.`

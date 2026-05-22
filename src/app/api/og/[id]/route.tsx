@@ -38,7 +38,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const voiceCount = voices?.length ?? 0
   const platforms = [...new Set((voices ?? []).map(v => v.platform?.toLowerCase()))]
     .filter(Boolean)
-    .map(p => p === 'x' ? 'X' : p === 'reddit' ? 'Reddit' : p === 'hackernews' ? 'HN' : p === 'youtube' ? 'YouTube' : p)
+    .map(p => p === 'x' ? 'X' : p === 'reddit' ? 'Reddit' : p === 'youtube' ? 'YouTube' : p)
     .slice(0, 3)
   const platformStr = platforms.length ? platforms.join(', ') : 'social media'
 

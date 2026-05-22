@@ -92,8 +92,6 @@ const PLATFORM_META: Record<string, { label: string; icon: string; bg: string; c
   x: { label: 'X', icon: 'X', bg: '#000000', color: '#FFFFFF', logoKey: 'X' },
   reddit: { label: 'Reddit', icon: 'R', bg: '#FF4500', color: '#FFFFFF', logoKey: 'Reddit' },
   news: { label: 'News', icon: 'N', bg: '#4A90D9', color: '#fff' },
-  hackernews: { label: 'HN', icon: 'Y', bg: '#FF6600', color: '#fff' },
-  telegram: { label: 'TG', icon: 'T', bg: '#0088CC', color: '#fff' },
 }
 
 const STANCE_STYLES: Record<string, { color: string; bg: string; border: string }> = {

@@ -2774,7 +2774,7 @@ function VoicesSnippet() {
                   { name: 'X',         voices: 412, top: '@ceo_no_filter',         color: '#000000', usesLogo: true  },
                   { name: 'Reddit',    voices: 268, top: 'u/manager_in_chicago',   color: '#FF4500', usesLogo: true  },
                   { name: 'News',      voices: 122, top: 'Bloomberg',              color: '#2563EB', usesLogo: false },
-                  { name: 'Forums',    voices:  89, top: 'Hacker News',            color: '#8B5CF6', usesLogo: false },
+                  { name: 'Substack',  voices:  89, top: '@noahpinion',            color: '#FF6719', usesLogo: false },
                 ].map(p => (
                   <div key={p.name} className="flex items-center justify-between rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3">
                     <div className="flex items-center gap-2.5">

@@ -9,7 +9,7 @@ import { Share2, Link2, ImageDown, ArrowLeft } from 'lucide-react'
 import { SiX } from 'react-icons/si'
 import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
 import { FaXTwitter } from 'react-icons/fa6'
-import { FaRedditAlien, FaYoutube, FaTelegram } from 'react-icons/fa'
+import { FaRedditAlien, FaYoutube } from 'react-icons/fa'
 
 import { PollVoices } from '@/components/poll/PollVoices'
 import { PollSources } from '@/components/poll/PollSources'
@@ -41,7 +41,6 @@ const PLAT_ICONS: Record<string, { icon: React.ComponentType<{ className?: strin
   x: { icon: FaXTwitter, color: '' },
   reddit: { icon: FaRedditAlien, color: '#FF4500' },
   youtube: { icon: FaYoutube, color: '#FF0000' },
-  telegram: { icon: FaTelegram, color: '#229ED9' },
 }
 
 function relativeTime(d: string): string {

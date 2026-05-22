@@ -2,7 +2,7 @@
 
 import { useState, useMemo } from 'react'
 import { FaXTwitter } from 'react-icons/fa6'
-import { FaRedditAlien, FaYoutube, FaTelegram } from 'react-icons/fa'
+import { FaRedditAlien, FaYoutube } from 'react-icons/fa'
 import { SiBluesky } from 'react-icons/si'
 import { Heart } from 'lucide-react'
 import { isRTL } from '@/lib/utils'
@@ -19,7 +19,6 @@ const PLATFORM_META: Record<string, { icon: React.ComponentType<{ className?: st
   x: { icon: FaXTwitter, color: '', label: 'X' },
   reddit: { icon: FaRedditAlien, color: '#FF4500', label: 'Reddit' },
   youtube: { icon: FaYoutube, color: '#FF0000', label: 'YouTube' },
-  telegram: { icon: FaTelegram, color: '#229ED9', label: 'Telegram' },
   bluesky: { icon: SiBluesky, color: '#0085FF', label: 'Bluesky' },
 }
 
