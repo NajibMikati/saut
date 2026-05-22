@@ -287,49 +287,49 @@ const HERO_ALERT_LABEL: Record<string, string> = {
 }
 
 const HERO_MONITORS: MockMonitor[] = [
-  { id: 'mon-1', title: 'Digital Government & E-Services', color: '#10B981', pollCount: 5, voices: 1432, sentiment: 62, delta: 3.2, velocity: 1.8, platforms: ['X', 'Reddit', 'News'], spark: [56, 58, 57, 59, 60, 59, 61, 60, 62, 61, 62, 62] },
-  { id: 'mon-2', title: 'MITAI Policy & Tech Partnerships', color: '#8B5CF6', pollCount: 6, voices: 2207, sentiment: 49, delta: -1.9, velocity: 2.4, platforms: ['X', 'Reddit', 'Forums'], spark: [52, 51, 52, 50, 51, 49, 50, 49, 50, 49, 48, 49] },
-  { id: 'mon-3', title: 'Institutional Trust & Rule of Law', color: '#EF4444', pollCount: 4, voices: 1654, sentiment: 24, delta: -6.1, velocity: 3.1, platforms: ['Reddit', 'X', 'News', 'Forums'], spark: [32, 31, 30, 29, 28, 27, 26, 25, 24, 24, 23, 24] },
-  { id: 'mon-4', title: 'Economic Reform & IMF', color: '#F59E0B', pollCount: 3, voices: 891, sentiment: 41, delta: -2.3, velocity: 1.2, platforms: ['News', 'X'], spark: [44, 43, 44, 42, 43, 42, 41, 42, 41, 41, 40, 41] },
+  { id: 'mon-1', title: 'AI governance & frontier policy', color: '#10B981', pollCount: 5, voices: 1432, sentiment: 62, delta: 3.2, velocity: 1.8, platforms: ['X', 'Reddit', 'News'], spark: [56, 58, 57, 59, 60, 59, 61, 60, 62, 61, 62, 62] },
+  { id: 'mon-2', title: 'Climate & energy transition', color: '#8B5CF6', pollCount: 6, voices: 2207, sentiment: 49, delta: -1.9, velocity: 2.4, platforms: ['X', 'Reddit', 'Forums'], spark: [52, 51, 52, 50, 51, 49, 50, 49, 50, 49, 48, 49] },
+  { id: 'mon-3', title: 'Online speech & platform policy', color: '#EF4444', pollCount: 4, voices: 1654, sentiment: 24, delta: -6.1, velocity: 3.1, platforms: ['Reddit', 'X', 'News', 'Forums'], spark: [32, 31, 30, 29, 28, 27, 26, 25, 24, 24, 23, 24] },
+  { id: 'mon-4', title: 'Labor markets & automation', color: '#F59E0B', pollCount: 3, voices: 891, sentiment: 41, delta: -2.3, velocity: 1.2, platforms: ['News', 'X'], spark: [44, 43, 44, 42, 43, 42, 41, 42, 41, 41, 40, 41] },
 ]
 
 const HERO_POLLS: MockPoll[] = [
-  { id: 'mp-001', question: 'Should Lebanon implement a national biometric ID system?', category: 'TECH', region: 'Lebanon', sentiment: 62, voices: 1247, velocity: 1.8, delta: 3, starred: true, created: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(), status: 'active', options: [{ name: 'Yes, fully', pct: 48, color: '#22c55e' }, { name: 'With privacy guarantees', pct: 38, color: '#eab308' }, { name: 'Oppose', pct: 14, color: '#ef4444' }], spark: [54, 55, 57, 56, 58, 60, 59, 61, 60, 62, 61, 62] },
-  { id: 'mp-002', question: 'Do you trust Lebanese public institutions?', category: 'GOV', region: 'Lebanon', sentiment: 28, voices: 2103, velocity: 2.9, delta: -14, starred: true, created: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(), status: 'active', options: [{ name: 'Yes', pct: 19, color: '#22c55e' }, { name: 'Somewhat', pct: 27, color: '#eab308' }, { name: 'No', pct: 54, color: '#ef4444' }], spark: [42, 40, 38, 36, 34, 32, 30, 30, 29, 28, 28, 28] },
-  { id: 'mp-003', question: 'Should Lebanon accept IMF reform conditions?', category: 'ECON', region: 'Lebanon', sentiment: 56, voices: 1891, velocity: 1.6, delta: -3, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 30).toISOString(), status: 'active', options: [{ name: 'Yes, with oversight', pct: 44, color: '#22c55e' }, { name: 'Renegotiate', pct: 33, color: '#eab308' }, { name: 'Reject', pct: 23, color: '#ef4444' }], spark: [59, 58, 60, 59, 58, 57, 58, 57, 56, 57, 56, 56] },
-  { id: 'mp-004', question: 'Has the government made real progress on electricity reform?', category: 'INFRA', region: 'Lebanon', sentiment: 31, voices: 3412, velocity: 2.2, delta: -2, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(), status: 'active', options: [{ name: 'Real progress', pct: 22, color: '#22c55e' }, { name: 'Some progress', pct: 31, color: '#eab308' }, { name: 'No progress', pct: 47, color: '#ef4444' }], spark: [36, 35, 34, 33, 33, 32, 32, 31, 32, 31, 31, 31] },
-  { id: 'mp-005', question: 'Should the telecom sector be privatized?', category: 'TECH', region: 'Lebanon', sentiment: 64, voices: 987, velocity: 1.4, delta: 2, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(), status: 'active', options: [{ name: 'Yes, fully', pct: 41, color: '#22c55e' }, { name: 'Partial', pct: 36, color: '#eab308' }, { name: 'Keep public', pct: 23, color: '#ef4444' }], spark: [58, 59, 60, 61, 62, 63, 62, 64, 63, 64, 64, 64] },
-  { id: 'mp-006', question: 'Is the Lebanese judiciary operating independently?', category: 'GOV', region: 'Lebanon', sentiment: 19, voices: 1654, velocity: 2.1, delta: -6, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(), status: 'active', options: [{ name: 'Yes', pct: 12, color: '#22c55e' }, { name: 'Sometimes', pct: 22, color: '#eab308' }, { name: 'No', pct: 66, color: '#ef4444' }], spark: [28, 26, 25, 24, 22, 21, 20, 20, 19, 19, 19, 19] },
-  { id: 'mp-007', question: 'Should Lebanon build a unified digital land registry?', category: 'TECH', region: 'Lebanon', sentiment: 71, voices: 823, velocity: 1.1, delta: 1, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(), status: 'active', options: [{ name: 'Yes, urgent', pct: 58, color: '#22c55e' }, { name: 'Eventually', pct: 28, color: '#eab308' }, { name: 'No need', pct: 14, color: '#ef4444' }], spark: [66, 67, 68, 69, 69, 70, 70, 71, 71, 71, 71, 71] },
-  { id: 'mp-008', question: 'Do you support decentralizing municipal services?', category: 'POL', region: 'Lebanon', sentiment: 58, voices: 1156, velocity: 1.3, delta: 0, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 56).toISOString(), status: 'active', options: [{ name: 'Yes', pct: 47, color: '#22c55e' }, { name: 'Partial', pct: 31, color: '#eab308' }, { name: 'No', pct: 22, color: '#ef4444' }], spark: [56, 57, 58, 58, 57, 58, 58, 58, 58, 58, 58, 58] },
+  { id: 'mp-001', question: 'Should governments require safety audits for frontier AI models?', category: 'TECH', region: 'Global', sentiment: 62, voices: 1247, velocity: 1.8, delta: 3, starred: true, created: new Date(Date.now() - 1000 * 60 * 60 * 18).toISOString(), status: 'active', options: [{ name: 'Yes, mandatory', pct: 48, color: '#22c55e' }, { name: 'Voluntary standards', pct: 38, color: '#eab308' }, { name: 'Oppose', pct: 14, color: '#ef4444' }], spark: [54, 55, 57, 56, 58, 60, 59, 61, 60, 62, 61, 62] },
+  { id: 'mp-002', question: 'Has remote work been a net positive for the economy?', category: 'ECON', region: 'Global', sentiment: 28, voices: 2103, velocity: 2.9, delta: -14, starred: true, created: new Date(Date.now() - 1000 * 60 * 60 * 6).toISOString(), status: 'active', options: [{ name: 'Yes', pct: 19, color: '#22c55e' }, { name: 'Mixed', pct: 27, color: '#eab308' }, { name: 'No', pct: 54, color: '#ef4444' }], spark: [42, 40, 38, 36, 34, 32, 30, 30, 29, 28, 28, 28] },
+  { id: 'mp-003', question: 'Should social media platforms be liable for algorithmic harm?', category: 'TECH', region: 'Global', sentiment: 56, voices: 1891, velocity: 1.6, delta: -3, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 30).toISOString(), status: 'active', options: [{ name: 'Yes, with carve-outs', pct: 44, color: '#22c55e' }, { name: 'Case by case', pct: 33, color: '#eab308' }, { name: 'No', pct: 23, color: '#ef4444' }], spark: [59, 58, 60, 59, 58, 57, 58, 57, 56, 57, 56, 56] },
+  { id: 'mp-004', question: 'Is nuclear power essential to reaching net-zero by 2050?', category: 'CLIMATE', region: 'Global', sentiment: 31, voices: 3412, velocity: 2.2, delta: -2, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 4).toISOString(), status: 'active', options: [{ name: 'Essential', pct: 22, color: '#22c55e' }, { name: 'Helpful, not essential', pct: 31, color: '#eab308' }, { name: 'Not essential', pct: 47, color: '#ef4444' }], spark: [36, 35, 34, 33, 33, 32, 32, 31, 32, 31, 31, 31] },
+  { id: 'mp-005', question: 'Should AI-generated content carry a mandatory watermark?', category: 'TECH', region: 'Global', sentiment: 64, voices: 987, velocity: 1.4, delta: 2, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 48).toISOString(), status: 'active', options: [{ name: 'Yes, by law', pct: 41, color: '#22c55e' }, { name: 'Industry standard', pct: 36, color: '#eab308' }, { name: 'No mandate', pct: 23, color: '#ef4444' }], spark: [58, 59, 60, 61, 62, 63, 62, 64, 63, 64, 64, 64] },
+  { id: 'mp-006', question: 'Are sovereign wealth funds being managed transparently?', category: 'ECON', region: 'Global', sentiment: 19, voices: 1654, velocity: 2.1, delta: -6, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 12).toISOString(), status: 'active', options: [{ name: 'Yes', pct: 12, color: '#22c55e' }, { name: 'Some are', pct: 22, color: '#eab308' }, { name: 'No', pct: 66, color: '#ef4444' }], spark: [28, 26, 25, 24, 22, 21, 20, 20, 19, 19, 19, 19] },
+  { id: 'mp-007', question: 'Should governments cap residential rent increases?', category: 'POL', region: 'Global', sentiment: 71, voices: 823, velocity: 1.1, delta: 1, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 72).toISOString(), status: 'active', options: [{ name: 'Yes, hard cap', pct: 58, color: '#22c55e' }, { name: 'Indexed to inflation', pct: 28, color: '#eab308' }, { name: 'No cap', pct: 14, color: '#ef4444' }], spark: [66, 67, 68, 69, 69, 70, 70, 71, 71, 71, 71, 71] },
+  { id: 'mp-008', question: 'Is universal basic income a viable response to automation?', category: 'ECON', region: 'Global', sentiment: 58, voices: 1156, velocity: 1.3, delta: 0, starred: false, created: new Date(Date.now() - 1000 * 60 * 60 * 56).toISOString(), status: 'active', options: [{ name: 'Yes', pct: 47, color: '#22c55e' }, { name: 'Pilot first', pct: 31, color: '#eab308' }, { name: 'No', pct: 22, color: '#ef4444' }], spark: [56, 57, 58, 58, 57, 58, 58, 58, 58, 58, 58, 58] },
 ]
 
 const HERO_VOICES: MockVoice[] = [
-  { id: 'v-1', platform: 'X', source: '@beirut_observer', time: '12m ago', text: 'A digital ID would finally end the paper trail nightmare. Estonia did it 20 years ago — what are we waiting for?', stance: 'Supportive', topic: 'Should Lebanon implement a national biometric ID system?' },
-  { id: 'v-2', platform: 'Reddit', source: 'u/lebanonpolicy', time: '38m ago', text: 'لا يوجد إطار قانوني لحماية البيانات الشخصية. أي نظام بيومتري بدون قانون خصوصية هو كارثة محتملة.', stance: 'Critical', topic: 'Should Lebanon implement a national biometric ID system?' },
-  { id: 'v-3', platform: 'News', source: 'Annahar Opinion', time: '1h ago', text: 'The judiciary has lost any pretense of independence after the latest political appointments. Citizens have stopped expecting fair rulings.', stance: 'Critical', topic: 'Is the Lebanese judiciary operating independently?' },
-  { id: 'v-4', platform: 'X', source: '@reform_lb', time: '2h ago', text: 'Electricity 24/7 should not be a campaign promise in 2026. The continued failure is a choice by those in power.', stance: 'Critical', topic: 'Has the government made real progress on electricity reform?' },
-  { id: 'v-5', platform: 'Reddit', source: 'u/diasporavoice', time: '3h ago', text: 'IMF conditions hurt in the short term but without them we just keep printing money. The pain has to come from somewhere.', stance: 'Supportive', topic: 'Should Lebanon accept IMF reform conditions?' },
-  { id: 'v-6', platform: 'X', source: '@tech_for_lebanon', time: '4h ago', text: 'A unified land registry would unlock billions in dormant property value. This is the single highest-ROI digital project for the country.', stance: 'Supportive', topic: 'Should Lebanon build a unified digital land registry?' },
-  { id: 'v-7', platform: 'Forums', source: 'civicforum.lb / nadia', time: '5h ago', text: 'Privatizing telecom without breaking the political cartel just transfers the rent to private hands. Sequence matters.', stance: 'Neutral', topic: 'Should the telecom sector be privatized?' },
-  { id: 'v-8', platform: 'Reddit', source: 'u/municipal_engineer', time: '7h ago', text: 'Decentralization works in theory but our municipalities are even more captured than the center. We need capacity first.', stance: 'Divided', topic: 'Do you support decentralizing municipal services?' },
+  { id: 'v-1', platform: 'X', source: '@frontier_ai', time: '12m ago', text: 'Frontier model evals before release is the absolute minimum. The industry already runs them — codifying it just makes the floor visible.', stance: 'Supportive', topic: 'Should governments require safety audits for frontier AI models?' },
+  { id: 'v-2', platform: 'Reddit', source: 'u/policymatters', time: '38m ago', text: 'Mandatory pre-deployment audits without a defined methodology are just security theater. Show me the test suite first, then I will support it.', stance: 'Critical', topic: 'Should governments require safety audits for frontier AI models?' },
+  { id: 'v-3', platform: 'News', source: 'The Economist Opinion', time: '1h ago', text: 'Five years on, the remote-work productivity question still has no consensus answer. The data points in every direction depending on the industry.', stance: 'Neutral', topic: 'Has remote work been a net positive for the economy?' },
+  { id: 'v-4', platform: 'X', source: '@climate_realist', time: '2h ago', text: 'Every credible net-zero pathway from the IEA includes a doubling of nuclear capacity. Pretending otherwise is fantasy.', stance: 'Supportive', topic: 'Is nuclear power essential to reaching net-zero by 2050?' },
+  { id: 'v-5', platform: 'Reddit', source: 'u/housing_data', time: '3h ago', text: 'Rent caps look great in year one and disastrous in year ten. Supply elasticity is what matters — caps actively suppress it.', stance: 'Critical', topic: 'Should governments cap residential rent increases?' },
+  { id: 'v-6', platform: 'X', source: '@platform_policy', time: '4h ago', text: 'Section 230-style liability shields were written for 1996. The algorithmic amplification problem did not exist yet. Time to update the rules.', stance: 'Supportive', topic: 'Should social media platforms be liable for algorithmic harm?' },
+  { id: 'v-7', platform: 'Forums', source: 'policyforum.org / sarah', time: '5h ago', text: 'A watermark mandate without an international standards body is just regulatory virtue signaling. Models trained outside the jurisdiction will ignore it.', stance: 'Neutral', topic: 'Should AI-generated content carry a mandatory watermark?' },
+  { id: 'v-8', platform: 'Reddit', source: 'u/labor_econ', time: '7h ago', text: 'UBI pilots have produced encouraging short-term results but almost zero evidence on labor-supply effects at scale. We need a 10-year RCT, not another 2-year one.', stance: 'Divided', topic: 'Is universal basic income a viable response to automation?' },
 ]
 
 const HERO_ALERT_EVENTS: MockAlertEvent[] = [
-  { id: 'a-1', type: 'velocity_spike', monitor: 'Institutional Trust & Rule of Law', summary: 'Voice volume up 3.1× on judicial independence in the last 4h', time: '38m ago', status: 'active' },
-  { id: 'a-2', type: 'polarization_shift', monitor: 'MITAI Policy & Tech Partnerships', summary: 'Telecom privatization split is now 52/48 — was 71/29 last week', time: '2h ago', status: 'active' },
-  { id: 'a-3', type: 'sentiment_flip', monitor: 'Digital Government & E-Services', summary: 'Biometric ID flipped from net-critical to net-supportive (+11 pts)', time: '1d ago', status: 'resolved' },
-  { id: 'a-4', type: 'velocity_spike', monitor: 'Economic Reform & IMF', summary: 'Voice volume up 2.4× after cabinet statement', time: '2d ago', status: 'resolved' },
+  { id: 'a-1', type: 'velocity_spike', monitor: 'Online speech & platform policy', summary: 'Voice volume up 3.1× on algorithmic-liability bill in the last 4h', time: '38m ago', status: 'active' },
+  { id: 'a-2', type: 'polarization_shift', monitor: 'Climate & energy transition', summary: 'Nuclear-essential split is now 52/48 — was 71/29 last week', time: '2h ago', status: 'active' },
+  { id: 'a-3', type: 'sentiment_flip', monitor: 'AI governance & frontier policy', summary: 'Watermark mandate flipped from net-critical to net-supportive (+11 pts)', time: '1d ago', status: 'resolved' },
+  { id: 'a-4', type: 'velocity_spike', monitor: 'Labor markets & automation', summary: 'Voice volume up 2.4× after central-bank automation report', time: '2d ago', status: 'resolved' },
 ]
 
 const HERO_ALERT_RULES: MockAlertRule[] = [
-  { id: 'r-1', type: 'velocity_spike', monitor: 'Institutional Trust & Rule of Law', threshold: '2.0× baseline', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 4).toISOString() },
-  { id: 'r-2', type: 'polarization_shift', monitor: 'MITAI Policy & Tech Partnerships', threshold: '≥10pt swing', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 9).toISOString() },
-  { id: 'r-3', type: 'sentiment_flip', monitor: 'Digital Government & E-Services', threshold: 'cross 50%', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() },
+  { id: 'r-1', type: 'velocity_spike', monitor: 'Online speech & platform policy', threshold: '2.0× baseline', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 4).toISOString() },
+  { id: 'r-2', type: 'polarization_shift', monitor: 'Climate & energy transition', threshold: '≥10pt swing', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 9).toISOString() },
+  { id: 'r-3', type: 'sentiment_flip', monitor: 'AI governance & frontier policy', threshold: 'cross 50%', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 14).toISOString() },
   { id: 'r-4', type: 'velocity_spike', monitor: 'All monitors', threshold: '2.5× baseline', created: new Date(Date.now() - 1000 * 60 * 60 * 24 * 21).toISOString() },
 ]
 
-const HERO_CATEGORY_BREAKDOWN: Record<string, number> = { TECH: 3, GOV: 2, INFRA: 1, ECON: 1, POL: 1 }
+const HERO_CATEGORY_BREAKDOWN: Record<string, number> = { TECH: 3, ECON: 3, CLIMATE: 1, POL: 1 }
 const HERO_PLATFORM_BREAKDOWN: Record<string, number> = { Reddit: 18, X: 14, News: 8, Forums: 5, YouTube: 2 }
 const HERO_STANCE_BREAKDOWN: Record<string, number> = { Critical: 24, Supportive: 12, Neutral: 10, Divided: 9, Mixed: 2 }
 
@@ -421,11 +421,11 @@ function HeroProductMockup() {
                   aria-expanded={modal === 'workspace'}
                 >
                   <div className="w-7 h-7 rounded-[10px] bg-blue-700 flex items-center justify-center shadow-sm flex-shrink-0">
-                    <span className="text-[10px] font-bold text-white tracking-tight">CL</span>
+                    <span className="text-[10px] font-bold text-white tracking-tight">AR</span>
                   </div>
                   <div className="flex-1 min-w-0 text-left">
-                    <div className="text-[13px] font-semibold text-gray-900 truncate">Civic Lab</div>
-                    <div className="text-[10px] text-gray-400 -mt-0.5">Enterprise · Lebanon</div>
+                    <div className="text-[13px] font-semibold text-gray-900 truncate">Atlas Research</div>
+                    <div className="text-[10px] text-gray-400 -mt-0.5">Enterprise · Global</div>
                   </div>
                   <ChevronDown size={12} className="text-gray-400 flex-shrink-0" />
                 </button>
@@ -1392,13 +1392,13 @@ function HeroExportView({ polls }: { polls: { id: string; title: string }[] }) {
                 <div>
                   <div className="flex items-center gap-2 mb-1">
                     <div className="w-6 h-6 rounded-[8px] bg-blue-700 flex items-center justify-center">
-                      <span className="text-[9px] font-bold text-white">CL</span>
+                      <span className="text-[9px] font-bold text-white">AR</span>
                     </div>
                     <span className="text-[13px] font-semibold text-gray-900">Saut</span>
                     <span className="text-[10px] text-gray-400 border border-gray-200 rounded-full px-2 py-0.5">Enterprise</span>
                   </div>
                   <h2 className="text-[14px] font-semibold text-gray-900 mt-2">Weekly Sentiment Report</h2>
-                  <p className="text-[11px] text-gray-400">Civic Lab — Lebanon</p>
+                  <p className="text-[11px] text-gray-400">Atlas Research — Global</p>
                 </div>
                 <div className="text-right text-[11px] text-gray-400"><p>This week</p></div>
               </div>
@@ -1443,12 +1443,12 @@ function HeroApiView() {
   "data": [
     {
       "id": "poll_9f2a1b3c",
-      "topic": "Trust in Lebanese public institutions",
+      "topic": "Mandatory safety audits for frontier AI models",
       "status": "active",
       "results": [
-        { "option": "High trust",     "percentage": 18.4, "delta_24h": -1.2 },
-        { "option": "Moderate trust", "percentage": 34.7, "delta_24h":  0.8 },
-        { "option": "Low trust",      "percentage": 46.9, "delta_24h":  0.4 }
+        { "option": "Yes, mandatory",      "percentage": 48.2, "delta_24h":  1.4 },
+        { "option": "Voluntary standards", "percentage": 37.6, "delta_24h": -0.6 },
+        { "option": "Oppose",              "percentage": 14.2, "delta_24h": -0.8 }
       ],
       "total_posts": 1240
     }
@@ -1589,10 +1589,10 @@ function HeroApiView() {
 function HeroSettingsView() {
   const [editingOrg, setEditingOrg] = useState(false)
   const [topics, setTopics] = useState([
-    'Digital identity & e-government services',
-    'Institutional trust & rule of law',
-    'Infrastructure & public services',
-    'Economic & fiscal reform',
+    'AI governance & frontier policy',
+    'Climate & energy transition',
+    'Online speech & platform policy',
+    'Labor markets & automation',
   ])
   const [newTopic, setNewTopic] = useState('')
   const [notifs, setNotifs] = useState([
@@ -1602,8 +1602,8 @@ function HeroSettingsView() {
   ])
 
   const team = [
-    { email: 'kamal@civiclab.org',  role: 'admin' as const },
-    { email: 'rania@civiclab.org',  role: 'viewer' as const },
+    { email: 'kamal@atlasresearch.com',  role: 'admin' as const },
+    { email: 'rania@atlasresearch.com',  role: 'viewer' as const },
   ]
 
   function addTopic() {
@@ -1632,7 +1632,7 @@ function HeroSettingsView() {
             </div>
             <div className="flex items-center gap-3 pb-2 border-b border-gray-100">
               <div className="relative w-12 h-12 rounded-[12px] bg-blue-700 flex items-center justify-center overflow-hidden shadow-sm">
-                <span className="text-[16px] font-bold text-white tracking-tight">CL</span>
+                <span className="text-[16px] font-bold text-white tracking-tight">AR</span>
               </div>
               <div className="flex-1 min-w-0">
                 <p className="text-[13px] font-medium text-gray-900">Workspace icon</p>
@@ -1642,19 +1642,19 @@ function HeroSettingsView() {
             <div className="grid grid-cols-[72px_1fr] gap-y-2.5 gap-x-3 text-[13px]">
               <span className="text-gray-400">Name</span>
               {editingOrg
-                ? <input defaultValue="Civic Lab" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
-                : <span className="font-medium text-gray-900">Civic Lab</span>}
+                ? <input defaultValue="Atlas Research" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
+                : <span className="font-medium text-gray-900">Atlas Research</span>}
               <span className="text-gray-400">Domain</span>
               {editingOrg
-                ? <input defaultValue="civiclab.org" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
-                : <span className="font-medium text-gray-900">civiclab.org</span>}
+                ? <input defaultValue="atlasresearch.com" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
+                : <span className="font-medium text-gray-900">atlasresearch.com</span>}
               <span className="text-gray-400">Country</span>
               {editingOrg
-                ? <input defaultValue="Lebanon" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
-                : <span className="font-medium text-gray-900">Lebanon</span>}
+                ? <input defaultValue="United Kingdom" className="rounded-[10px] border border-gray-200 px-2.5 py-1 text-[13px] outline-none focus:border-gray-400 transition-colors" />
+                : <span className="font-medium text-gray-900">United Kingdom</span>}
               <span className="text-gray-400">Regions</span>
               <div className="flex gap-1.5">
-                {['Middle East', 'Diaspora'].map((r) => (
+                {['Global', 'EU', 'US'].map((r) => (
                   <span key={r} className="rounded-full bg-gray-100 px-2 py-0.5 text-[10px] font-medium text-gray-500">{r}</span>
                 ))}
               </div>
@@ -1874,8 +1874,8 @@ function HeroNewMonitorForm() {
       <div className="space-y-1.5">
         <HeroFormLabel>Title</HeroFormLabel>
         <input
-          placeholder="e.g. Diaspora engagement"
-          defaultValue="Diaspora engagement"
+          placeholder="e.g. Generative AI in education"
+          defaultValue="Generative AI in education"
           className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
         />
       </div>
@@ -1883,7 +1883,7 @@ function HeroNewMonitorForm() {
         <HeroFormLabel>Description</HeroFormLabel>
         <textarea
           placeholder="What should this monitor track?"
-          defaultValue="Track sentiment from Lebanese diaspora communities on remittances, return, and dual-citizen civic engagement."
+          defaultValue="Track sentiment from students, educators, and policy voices on classroom AI use, academic integrity, and personalization."
           rows={2}
           className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors resize-none"
         />
@@ -1909,7 +1909,7 @@ function HeroNewMonitorForm() {
       <div className="space-y-1.5">
         <HeroFormLabel>Regions</HeroFormLabel>
         <input
-          defaultValue="Lebanon, Middle East, Diaspora"
+          defaultValue="Global, EU, US"
           className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
         />
       </div>
@@ -1918,13 +1918,13 @@ function HeroNewMonitorForm() {
 }
 
 function HeroNewPollForm({ monitors }: { monitors: MockMonitor[] }) {
-  const [options, setOptions] = useState(['Yes — accept', 'Renegotiate', 'Reject'])
+  const [options, setOptions] = useState(['Yes, mandatory', 'Voluntary standards', 'Oppose'])
   return (
     <>
       <div className="space-y-1.5">
         <HeroFormLabel>Question</HeroFormLabel>
         <textarea
-          defaultValue="Should Lebanon accept the proposed IMF reform package?"
+          defaultValue="Should governments require safety audits for frontier AI models?"
           rows={2}
           className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors resize-none"
         />
@@ -1963,14 +1963,14 @@ function HeroNewPollForm({ monitors }: { monitors: MockMonitor[] }) {
         <div className="space-y-1.5">
           <HeroFormLabel>Category</HeroFormLabel>
           <input
-            defaultValue="ECON"
+            defaultValue="TECH"
             className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors"
           />
         </div>
         <div className="space-y-1.5">
           <HeroFormLabel>Monitor</HeroFormLabel>
           <select
-            defaultValue={monitors[3]?.id ?? monitors[0]?.id}
+            defaultValue={monitors[0]?.id}
             className="w-full rounded-[10px] border border-gray-200 px-3 py-1.5 text-[13px] outline-none focus:border-gray-400 transition-colors bg-white"
           >
             {monitors.map((m) => <option key={m.id} value={m.id}>{m.title}</option>)}

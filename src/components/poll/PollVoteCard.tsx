@@ -45,7 +45,7 @@ export function PollVoteCard({
               key={opt.name}
               onClick={() => { if (!hasVoted) onSelect(opt.name) }}
               disabled={hasVoted}
-              className="w-full text-left rounded-lg px-3 py-2.5 transition-all duration-150 border"
+              className="w-full text-left rounded-lg px-3 py-2.5 transition-[background-color,border-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] border active:enabled:scale-[0.99]"
               style={{
                 borderColor: sel ? c : 'var(--saut-border)',
                 borderWidth: sel ? 2 : 1,
@@ -65,11 +65,11 @@ export function PollVoteCard({
               </div>
               <div className="mt-1.5 h-1.5 rounded-full overflow-hidden bg-bg-tertiary">
                 <div
-                  className="h-full rounded-full transition-all ease-out"
+                  className="h-full rounded-full"
                   style={{
                     width: barsReady ? `${pct}%` : '0%',
-                    transitionDuration: '600ms',
-                    transitionDelay: `${i * 100}ms`,
+                    transition: 'width 600ms cubic-bezier(0.23, 1, 0.32, 1)',
+                    transitionDelay: `${i * 60}ms`,
                     backgroundColor: i === 0 ? '#2563eb' : `${c}80`,
                   }}
                 />
@@ -84,11 +84,12 @@ export function PollVoteCard({
           <motion.button
             onClick={onVote}
             disabled={isVoting}
-            className="mt-3 w-full h-11 rounded-lg text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer"
+            className="mt-3 w-full h-11 rounded-lg text-sm font-semibold text-white hover:opacity-90 disabled:opacity-50 cursor-pointer transition-[opacity,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:enabled:scale-[0.98]"
             style={{ backgroundColor: '#242627' }}
             initial={{ opacity: 0, y: 4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0 }}
+            exit={{ opacity: 0, y: 2 }}
+            transition={{ duration: 0.18, ease: [0.23, 1, 0.32, 1] }}
           >
             {isVoting ? 'Voting\u2026' : 'Cast Your Vote'}
           </motion.button>

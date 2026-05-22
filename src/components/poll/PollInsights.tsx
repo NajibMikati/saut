@@ -101,7 +101,7 @@ function SentimentBars({ options, width, height }: {
                 <rect
                   x={0} y={barY} width={barW} height={barH} rx={4}
                   fill={opt.color} opacity={0.85}
-                  className="transition-all duration-300"
+                  className="transition-[width,opacity] duration-300 ease-[cubic-bezier(0.23,1,0.32,1)]"
                   onMouseMove={(e) => {
                     const pt = localPoint(e)
                     if (pt) showTooltip({ tooltipData: opt, tooltipLeft: pt.x, tooltipTop: pt.y - 12 })

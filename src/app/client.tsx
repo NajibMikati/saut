@@ -274,12 +274,12 @@ function TrendingCarousel({ items, options, voiceMeta }: {
       <div className="flex items-center justify-between mb-3">
         <h2 className="text-[18px] font-bold text-text">Trending</h2>
         <div className="flex items-center gap-1">
-          <button onClick={() => scroll(-1)} className="rounded-full border border-border p-1.5 hover:bg-card-hover transition-colors cursor-pointer">
+          <button onClick={() => scroll(-1)} className="rounded-full border border-border p-1.5 hover:bg-card-hover transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] cursor-pointer">
             <svg className="h-3.5 w-3.5 text-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M15 19l-7-7 7-7" />
             </svg>
           </button>
-          <button onClick={() => scroll(1)} className="rounded-full border border-border p-1.5 hover:bg-card-hover transition-colors cursor-pointer">
+          <button onClick={() => scroll(1)} className="rounded-full border border-border p-1.5 hover:bg-card-hover transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] active:scale-[0.94] cursor-pointer">
             <svg className="h-3.5 w-3.5 text-text" fill="none" viewBox="0 0 24 24" stroke="currentColor" strokeWidth={2.5}>
               <path strokeLinecap="round" strokeLinejoin="round" d="M9 5l7 7-7 7" />
             </svg>
@@ -298,7 +298,7 @@ function TrendingCarousel({ items, options, voiceMeta }: {
             <Link
               key={poll.id}
               href={`/poll/${poll.id}`}
-              className="snap-start shrink-0 w-[300px] rounded-xl border border-border bg-card hover:border-text/20 transition-all p-4 flex flex-col"
+              className="snap-start shrink-0 w-[300px] rounded-xl border border-border bg-card hover:border-text/20 transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] p-4 flex flex-col"
             >
               <div className="flex items-center gap-2 mb-2">
                 <TopicIconBox icon={icon} category={poll.category} size={28} />
@@ -391,7 +391,7 @@ function PollCard({ poll, opts, voiceMeta, idx }: { poll: Poll; opts: PollOption
   return (
     <Link href={`/poll/${poll.id}`}>
       <motion.div
-        className="overflow-hidden rounded-xl bg-card border border-border hover:border-text/20 transition-all h-full flex flex-col"
+        className="overflow-hidden rounded-xl bg-card border border-border hover:border-text/20 transition-colors duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] h-full flex flex-col"
         initial={{ opacity: 0, y: 6 }}
         animate={{ opacity: 1, y: 0 }}
         transition={{ duration: 0.2, delay: idx * 0.02 }}

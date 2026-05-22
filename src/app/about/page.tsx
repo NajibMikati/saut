@@ -27,7 +27,7 @@ function ValueItem({ title, children }: { title: string; children: React.ReactNo
           className={`h-4 w-4 text-text-secondary shrink-0 transition-transform duration-200 ${open ? 'rotate-180' : ''}`}
         />
       </button>
-      <div className={`overflow-hidden transition-all duration-200 ${open ? 'max-h-[600px] mt-2' : 'max-h-0'}`}>
+      <div className={`overflow-hidden transition-[max-height,margin-top] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] ${open ? 'max-h-[600px] mt-2' : 'max-h-0'}`}>
         <div className={`${body} space-y-4`}>{children}</div>
       </div>
     </li>

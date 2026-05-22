@@ -170,7 +170,7 @@ export function Navbar({
               </button>
             </SignInButton>
             <SignUpButton mode="modal" forceRedirectUrl="/">
-              <button className="rounded-full bg-black px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-medium text-white transition-colors hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/90 cursor-pointer whitespace-nowrap">
+              <button className="rounded-full bg-black px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-medium text-white transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-black/80 active:scale-[0.97] dark:bg-white dark:text-black dark:hover:bg-white/90 cursor-pointer whitespace-nowrap">
                 Sign up
               </button>
             </SignUpButton>
@@ -179,7 +179,7 @@ export function Navbar({
           <SignedIn>
             <Link
               href="/create"
-              className="rounded-full bg-black px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-medium text-white transition-colors hover:bg-black/80 dark:bg-white dark:text-black dark:hover:bg-white/90 whitespace-nowrap"
+              className="rounded-full bg-black px-3 py-1.5 text-xs sm:px-4 sm:py-2 sm:text-sm font-medium text-white transition-[background-color,transform] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] hover:bg-black/80 active:scale-[0.97] dark:bg-white dark:text-black dark:hover:bg-white/90 whitespace-nowrap inline-block"
             >
               Create
             </Link>

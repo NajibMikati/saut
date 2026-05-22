@@ -242,7 +242,7 @@ export function PollDetailClient({
 
       {/* ═══ STICKY HEADER ═══ */}
       <div
-        className="fixed top-0 left-0 right-0 z-40 bg-bg border-b border-border transition-all duration-200"
+        className="fixed top-0 left-0 right-0 z-40 bg-bg border-b border-border transition-[opacity,transform] duration-200 ease-[cubic-bezier(0.23,1,0.32,1)] will-change-[opacity,transform]"
         style={{ opacity: heroVisible ? 0 : 1, pointerEvents: heroVisible ? 'none' : 'auto', transform: heroVisible ? 'translateY(-4px)' : 'translateY(0)' }}
       >
         <div className="mx-auto max-w-6xl px-4 lg:px-6 h-[52px] flex items-center justify-between">
