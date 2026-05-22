@@ -10,6 +10,63 @@ import {
   SheetTitle,
 } from '@/components/ui/sheet'
 
+/* ─── Platform marks ──────────────────────────────────────────────── */
+
+const PLATFORM_BRAND: Record<string, { bg: string; color: string }> = {
+  X:       { bg: '#000000', color: '#FFFFFF' },
+  Twitter: { bg: '#000000', color: '#FFFFFF' },
+  Reddit:  { bg: '#FF4500', color: '#FFFFFF' },
+}
+
+export function PlatformLogo({
+  platform,
+  size = 12,
+  className = '',
+}: {
+  platform: string
+  size?: number
+  className?: string
+}) {
+  if (platform === 'X' || platform === 'Twitter') {
+    return (
+      <svg viewBox="0 0 1200 1227" fill="currentColor" aria-hidden="true" className={className} width={size} height={size}>
+        <path d="M714.163 519.284 1160.89 0h-105.86L667.137 450.887 357.328 0H0l468.492 681.821L0 1226.37h105.866l409.625-476.151 327.181 476.151H1200L714.137 519.284h.026Zm-145 168.544-47.468-67.894L144.011 79.694h162.604l304.797 435.991 47.468 67.894 396.2 566.721H892.476L569.165 687.854v-.026Z" />
+      </svg>
+    )
+  }
+  if (platform === 'Reddit') {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className} width={size} height={size}>
+        <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0Zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 2.62 12.23c0-.968.786-1.754 1.754-1.754.477 0 .898.182 1.207.49 1.207-.855 2.878-1.418 4.715-1.488l.901-4.237a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.948.617a1.245 1.245 0 0 1 1.246-1.165ZM7.563 14.704c0-.838.687-1.524 1.524-1.524.837 0 1.524.686 1.524 1.524 0 .837-.687 1.523-1.524 1.523-.837.003-1.524-.685-1.524-1.523Zm6.054 3.124c-.461.467-1.395.503-1.669.503-.274 0-1.208-.036-1.668-.503a.181.181 0 0 1 0-.257.181.181 0 0 1 .258 0c.29.291.911.395 1.41.395.499 0 1.121-.104 1.411-.395a.181.181 0 0 1 .258 0c.07.07.07.187 0 .257Zm-.598-1.6c-.838 0-1.524-.687-1.524-1.524 0-.838.686-1.524 1.524-1.524.837 0 1.523.686 1.523 1.524 0 .837-.686 1.523-1.523 1.523Z" />
+      </svg>
+    )
+  }
+  return null
+}
+
+export function PlatformAvatar({
+  platform,
+  size = 22,
+  className = '',
+}: {
+  platform: string
+  size?: number
+  className?: string
+}) {
+  const meta = PLATFORM_BRAND[platform]
+  if (!meta) return null
+  const logoSize = Math.round(size * 0.46)
+  return (
+    <span
+      className={`flex items-center justify-center rounded-full shrink-0 ${className}`}
+      style={{ backgroundColor: meta.bg, color: meta.color, width: size, height: size }}
+      aria-label={platform}
+    >
+      <PlatformLogo platform={platform} size={logoSize} />
+    </span>
+  )
+}
+
 /* ─── Helpers ─────────────────────────────────────────────────────── */
 
 export function getSentimentLabel(score: number): { label: string; color: string } {
@@ -333,12 +390,14 @@ export interface Voice {
 export function VoiceCard({ voice, onClick }: { voice: Voice; onClick?: () => void }) {
   const rtl = isRTL(voice.text)
   const lang = rtl ? 'ar' : 'en'
+  const hasLogo = voice.platform === 'X' || voice.platform === 'Twitter' || voice.platform === 'Reddit'
   return (
     <div
-      className={`py-3 border-b border-gray-100 last:border-0 ${onClick ? 'cursor-pointer hover:bg-gray-50/50 -mx-2 px-2 rounded-lg transition-colors' : ''}`}
+      className={`py-3 border-b border-gray-100 last:border-0 ${onClick ? 'cursor-pointer hover:bg-gray-50/50 -mx-2 px-2 rounded-lg transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)]' : ''}`}
       onClick={onClick}
     >
       <div className="flex items-center gap-1.5 mb-1 min-w-0">
+        {hasLogo && <PlatformAvatar platform={voice.platform} size={16} />}
         <span className="text-[11px] font-semibold text-gray-800 shrink-0">{voice.platform}</span>
         <span className="text-[11px] text-gray-300 shrink-0">·</span>
         <span className="text-[11px] text-gray-400 truncate min-w-0">{voice.source}</span>
@@ -466,11 +525,12 @@ export function VoiceDetailSheet({
 
         <div className="px-5 py-4 space-y-4">
           {/* Author + platform header */}
-          <div className="flex items-center gap-1.5 text-[12px]">
+          <div className="flex items-center gap-2 text-[12px]">
+            <PlatformAvatar platform={voice.platform} size={22} />
             <span className="font-semibold text-gray-800">{voice.platform}</span>
             <span className="text-gray-300">&middot;</span>
-            <span className="text-gray-500">{voice.author}</span>
-            <span className="ml-auto text-[10px] font-mono text-gray-300">{voice.time}</span>
+            <span className="text-gray-500 truncate">{voice.author}</span>
+            <span className="ml-auto text-[10px] font-mono text-gray-300 shrink-0">{voice.time}</span>
           </div>
 
           {/* Dissection — always show, loading state if generating */}
@@ -528,7 +588,10 @@ export function VoiceDetailSheet({
                 </span>
               </Row>
               <Row label="Platform">
-                <span className="text-gray-700 font-medium">{voice.platform}</span>
+                <span className="flex items-center gap-1.5 text-gray-700 font-medium">
+                  <PlatformLogo platform={voice.platform} size={12} />
+                  {voice.platform}
+                </span>
               </Row>
               <Row label="Topic">
                 <span className="text-gray-700 font-medium line-clamp-2">{voice.topic}</span>

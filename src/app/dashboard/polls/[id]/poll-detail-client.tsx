@@ -6,6 +6,7 @@ import { ArrowLeft, ExternalLink, MessageSquareText, Users, BarChart3, Newspaper
 import {
   SentimentBar, DeltaBadge, CategoryPill, SectionHeader,
   VoiceDetailSheet, type VoiceDetail,
+  PlatformLogo,
 } from '@/components/dashboard/ui'
 import { isRTL, formatHandle } from '@/lib/utils'
 
@@ -87,9 +88,9 @@ const TABS = [
 
 type TabId = typeof TABS[number]['id']
 
-const PLATFORM_META: Record<string, { label: string; icon: string; bg: string; color: string }> = {
-  x: { label: 'X', icon: '𝕏', bg: '#E7E7E7', color: '#000' },
-  reddit: { label: 'Reddit', icon: 'r/', bg: '#FF4500', color: '#fff' },
+const PLATFORM_META: Record<string, { label: string; icon: string; bg: string; color: string; logoKey?: 'X' | 'Reddit' }> = {
+  x: { label: 'X', icon: 'X', bg: '#000000', color: '#FFFFFF', logoKey: 'X' },
+  reddit: { label: 'Reddit', icon: 'R', bg: '#FF4500', color: '#FFFFFF', logoKey: 'Reddit' },
   news: { label: 'News', icon: 'N', bg: '#4A90D9', color: '#fff' },
   hackernews: { label: 'HN', icon: 'Y', bg: '#FF6600', color: '#fff' },
   telegram: { label: 'TG', icon: 'T', bg: '#0088CC', color: '#fff' },
@@ -220,8 +221,9 @@ export function PollDetailClient({ poll, options, voices, trends, sources }: Pro
           {Object.entries(platformCounts).map(([plat, count]) => {
             const meta = PLATFORM_META[plat]
             return meta ? (
-              <span key={plat} className="flex items-center gap-1 text-[11px] font-medium tabular-nums rounded-full px-2.5 py-0.5 bg-gray-50 border border-gray-100 text-gray-600">
-                <span className="text-[9px] font-bold opacity-60">{meta.icon}</span>{count}
+              <span key={plat} className="flex items-center gap-1.5 text-[11px] font-medium tabular-nums rounded-full px-2.5 py-0.5 bg-gray-50 border border-gray-100 text-gray-600">
+                {meta.logoKey ? <PlatformLogo platform={meta.logoKey} size={10} /> : <span className="text-[9px] font-bold opacity-60">{meta.icon}</span>}
+                {count}
               </span>
             ) : null
           })}
@@ -477,8 +479,8 @@ function VoicesTab({ voices, summaryMap, stanceFilter, setStanceFilter, stanceCo
             >
               <div className="flex items-start gap-3">
                 {meta && (
-                  <span className="flex items-center justify-center h-7 w-7 rounded-full text-[9px] font-bold shrink-0 mt-0.5" style={{ backgroundColor: meta.bg, color: meta.color }}>
-                    {meta.icon}
+                  <span className="flex items-center justify-center h-7 w-7 rounded-full shrink-0 mt-0.5" style={{ backgroundColor: meta.bg, color: meta.color }}>
+                    {meta.logoKey ? <PlatformLogo platform={meta.logoKey} size={13} /> : <span className="text-[9px] font-bold">{meta.icon}</span>}
                   </span>
                 )}
 
@@ -611,8 +613,8 @@ function BreakdownTab({ options, voices }: { options: PollOption[]; voices: Voic
               return (
                 <div key={plat} className="flex items-center gap-2.5">
                   {meta && (
-                    <span className="flex items-center justify-center h-7 w-7 rounded-full text-[9px] font-bold" style={{ backgroundColor: meta.bg, color: meta.color }}>
-                      {meta.icon}
+                    <span className="flex items-center justify-center h-7 w-7 rounded-full" style={{ backgroundColor: meta.bg, color: meta.color }}>
+                      {meta.logoKey ? <PlatformLogo platform={meta.logoKey} size={13} /> : <span className="text-[9px] font-bold">{meta.icon}</span>}
                     </span>
                   )}
                   <div>

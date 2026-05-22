@@ -2320,6 +2320,10 @@ function MockupFrame({ children, className = '' }: { children: React.ReactNode; 
   )
 }
 
+/* All section mockups share the same fixed frame height so tab swaps
+   never resize the surface. Content overflows to a contained scroll. */
+const SNIPPET_H = 540
+
 /* Interactive Atlas Research extension of /dashboard/monitors/[id].
    Tabs swap content within the mockup; nothing navigates out. */
 function MonitorSnippet() {
@@ -2336,8 +2340,8 @@ function MonitorSnippet() {
 
   return (
     <MockupFrame>
-      <div className="flex flex-col h-full">
-        <div className="sticky top-0 z-10 flex items-center gap-3 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0">
+      <div className="flex flex-col" style={{ height: SNIPPET_H }}>
+        <div className="shrink-0 flex items-center gap-3 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0">
           {/* cosmetic back arrow — non-functional by design (mockup) */}
           <span aria-hidden="true" className="text-gray-300 dark:text-gray-600 shrink-0">
             <svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg>
@@ -2348,7 +2352,7 @@ function MonitorSnippet() {
           <div className="ml-auto shrink-0"><TimePills value={timeRange} onChange={setTimeRange} /></div>
         </div>
 
-        <div className={`grid ${mobile ? 'grid-cols-2' : 'grid-cols-4'} gap-3 px-6 py-3`}>
+        <div className={`shrink-0 grid ${mobile ? 'grid-cols-2' : 'grid-cols-4'} gap-3 px-6 py-3`}>
           {[
             { l: 'Polls Tracked', v: String(MONITOR_POLLS.length) },
             { l: 'Total Voices', v: totalVoices.toLocaleString() },
@@ -2363,7 +2367,7 @@ function MonitorSnippet() {
         </div>
 
         {/* Tab strip — clickable, swaps the main pane below */}
-        <div className="flex items-center gap-0 px-6 border-b border-gray-100 dark:border-zinc-800 overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+        <div className="shrink-0 flex items-center gap-0 px-6 border-b border-gray-100 dark:border-zinc-800 overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
           {(['polls', 'voices', 'sources', 'insights'] as const).map((t) => {
             const active = tab === t
             return (
@@ -2455,15 +2459,19 @@ function MonitorSnippet() {
                     <SectionHeader label="Platform breakdown" />
                     <div className="space-y-3">
                       {[
-                        { name: 'X',       voices: 1240, pct: 53, color: '#0f172a' },
-                        { name: 'Reddit',  voices: 612,  pct: 26, color: '#FF4500' },
-                        { name: 'News',    voices: 332,  pct: 14, color: '#2563EB' },
-                        { name: 'Forums',  voices: 166,  pct:  7, color: '#8B5CF6' },
+                        { name: 'X',       voices: 1240, pct: 53, color: '#0f172a', usesLogo: true  },
+                        { name: 'Reddit',  voices: 612,  pct: 26, color: '#FF4500', usesLogo: true  },
+                        { name: 'News',    voices: 332,  pct: 14, color: '#2563EB', usesLogo: false },
+                        { name: 'Forums',  voices: 166,  pct:  7, color: '#8B5CF6', usesLogo: false },
                       ].map(p => (
                         <div key={p.name} className="rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3">
-                          <div className="flex items-center justify-between mb-1.5">
+                          <div className="flex items-center justify-between mb-2">
                             <div className="flex items-center gap-2.5">
-                              <span className="w-1.5 h-1.5 rounded-full" style={{ background: p.color }} />
+                              {p.usesLogo ? (
+                                <PlatformAvatar platform={p.name} size={22} />
+                              ) : (
+                                <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0" style={{ background: p.color }}>{p.name[0]}</span>
+                              )}
                               <span className="text-[13px] font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
                             </div>
                             <div className="flex items-center gap-3 text-[11px] text-gray-400 tabular-nums">
@@ -2536,9 +2544,64 @@ function MonitorSnippet() {
   )
 }
 
-const PLATFORM_META: Record<string, { label: string; icon: string; bg: string; color: string }> = {
-  X: { label: 'X', icon: '𝕏', bg: '#E7E7E7', color: '#000' },
-  Reddit: { label: 'Reddit', icon: 'r/', bg: '#FF4500', color: '#fff' },
+const PLATFORM_META: Record<string, { label: string; bg: string; color: string }> = {
+  X:      { label: 'X',      bg: '#000000', color: '#FFFFFF' },
+  Reddit: { label: 'Reddit', bg: '#FF4500', color: '#FFFFFF' },
+}
+
+/* Real platform marks. The X mark is the post-2023 logo; the Reddit
+   mark is the simplified Snoo silhouette. Both render in currentColor
+   so they inherit the surrounding token. */
+function PlatformLogo({
+  platform,
+  size = 12,
+  className = '',
+}: {
+  platform: string
+  size?: number
+  className?: string
+}) {
+  if (platform === 'X' || platform === 'Twitter') {
+    return (
+      <svg viewBox="0 0 1200 1227" fill="currentColor" aria-hidden="true" className={className} width={size} height={size}>
+        <path d="M714.163 519.284 1160.89 0h-105.86L667.137 450.887 357.328 0H0l468.492 681.821L0 1226.37h105.866l409.625-476.151 327.181 476.151H1200L714.137 519.284h.026Zm-145 168.544-47.468-67.894L144.011 79.694h162.604l304.797 435.991 47.468 67.894 396.2 566.721H892.476L569.165 687.854v-.026Z" />
+      </svg>
+    )
+  }
+  if (platform === 'Reddit') {
+    return (
+      <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" className={className} width={size} height={size}>
+        <path d="M12 0C5.373 0 0 5.373 0 12s5.373 12 12 12 12-5.373 12-12S18.627 0 12 0Zm5.01 4.744c.688 0 1.25.561 1.25 1.249a1.25 1.25 0 0 1-2.498.056l-2.597-.547-.8 3.747c1.824.07 3.48.632 4.674 1.488.308-.309.73-.491 1.207-.491.968 0 1.754.786 1.754 1.754 0 .716-.435 1.333-1.01 1.614a3.111 3.111 0 0 1 .042.52c0 2.694-3.13 4.87-7.004 4.87-3.874 0-7.004-2.176-7.004-4.87 0-.183.015-.366.043-.534A1.748 1.748 0 0 1 2.62 12.23c0-.968.786-1.754 1.754-1.754.477 0 .898.182 1.207.49 1.207-.855 2.878-1.418 4.715-1.488l.901-4.237a.342.342 0 0 1 .14-.197.35.35 0 0 1 .238-.042l2.948.617a1.245 1.245 0 0 1 1.246-1.165ZM7.563 14.704c0-.838.687-1.524 1.524-1.524.837 0 1.524.686 1.524 1.524 0 .837-.687 1.523-1.524 1.523-.837.003-1.524-.685-1.524-1.523Zm6.054 3.124c-.461.467-1.395.503-1.669.503-.274 0-1.208-.036-1.668-.503a.181.181 0 0 1 0-.257.181.181 0 0 1 .258 0c.29.291.911.395 1.41.395.499 0 1.121-.104 1.411-.395a.181.181 0 0 1 .258 0c.07.07.07.187 0 .257Zm-.598-1.6c-.838 0-1.524-.687-1.524-1.524 0-.838.686-1.524 1.524-1.524.837 0 1.523.686 1.523 1.524 0 .837-.686 1.523-1.523 1.523Z" />
+      </svg>
+    )
+  }
+  return null
+}
+
+/* Avatar-shaped chip that hosts a real platform logo. Mirrors what the
+   real product shows in the voice feed sidebar (square mark in the
+   brand colour). */
+function PlatformAvatar({
+  platform,
+  size = 28,
+  className = '',
+}: {
+  platform: string
+  size?: number
+  className?: string
+}) {
+  const meta = PLATFORM_META[platform]
+  if (!meta) return null
+  const logoSize = Math.round(size * 0.46)
+  return (
+    <span
+      className={`flex items-center justify-center rounded-full shrink-0 ${className}`}
+      style={{ backgroundColor: meta.bg, color: meta.color, width: size, height: size }}
+      aria-label={meta.label}
+    >
+      <PlatformLogo platform={platform} size={logoSize} />
+    </span>
+  )
 }
 
 const STANCE_STYLES: Record<string, { color: string; bg: string; border: string }> = {
@@ -2573,7 +2636,8 @@ function VoicesSnippet() {
   return (
     <div className="relative">
       <MockupFrame>
-        <div className="px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
+        <div className="flex flex-col" style={{ height: SNIPPET_H }}>
+        <div className="shrink-0 px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
           <div className="flex items-center gap-3 mb-2.5">
             <span aria-hidden="true" className="text-gray-300 dark:text-gray-600 shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
             <CategoryPill cat={leadPoll.category} />
@@ -2590,7 +2654,7 @@ function VoicesSnippet() {
           </div>
         </div>
         {/* Tab strip — clickable, swaps the content below. */}
-        <div className="flex items-center gap-0 px-6 border-b border-gray-100 dark:border-zinc-800 overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+        <div className="shrink-0 flex items-center gap-0 px-6 border-b border-gray-100 dark:border-zinc-800 overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
           {(['insights', 'voices', 'breakdown', 'sources'] as const).map((t) => {
             const active = tab === t
             return (
@@ -2610,6 +2674,7 @@ function VoicesSnippet() {
             )
           })}
         </div>
+        <div className="flex-1 min-h-0 overflow-y-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
         <AnimatePresence mode="wait">
           <motion.div
             key={tab}
@@ -2630,14 +2695,13 @@ function VoicesSnippet() {
                 </div>
                 <div className="divide-y divide-gray-100 dark:divide-zinc-800">
                   {filtered.map((v, i) => {
-                    const meta = PLATFORM_META[v.platform]
                     const sStyle = STANCE_STYLES[v.stance] ?? STANCE_STYLES.Neutral!
                     const globalIdx = voices.indexOf(v)
                     const sm = summaries[globalIdx]
                     return (
                       <div key={i} onClick={() => setSelected(globalIdx)} className={`py-3.5 cursor-pointer hover:bg-gray-50/50 dark:hover:bg-zinc-800/30 -mx-2 px-2 rounded-lg transition-[background-color] duration-150 ease-[cubic-bezier(0.23,1,0.32,1)] group ${globalIdx === selected ? 'bg-gray-50/60 dark:bg-zinc-800/40' : ''}`}>
                         <div className="flex items-start gap-3">
-                          {meta && <span className="flex items-center justify-center h-7 w-7 rounded-full text-[9px] font-bold shrink-0 mt-0.5" style={{ backgroundColor: meta.bg, color: meta.color }}>{meta.icon}</span>}
+                          <PlatformAvatar platform={v.platform} size={28} className="mt-0.5" />
                           <div className="min-w-0 flex-1">
                             <div className="flex items-center gap-1.5 mb-1 flex-wrap">
                               <span className="text-[12px] font-semibold text-gray-800 dark:text-gray-200 truncate">{v.source}</span>
@@ -2707,14 +2771,18 @@ function VoicesSnippet() {
               <div className="space-y-3">
                 <SectionHeader label="Where this conversation is happening" />
                 {[
-                  { name: 'X',         voices: 412, top: '@ceo_no_filter',         color: '#0f172a' },
-                  { name: 'Reddit',    voices: 268, top: 'u/manager_in_chicago',   color: '#FF4500' },
-                  { name: 'News',      voices: 122, top: 'Bloomberg',              color: '#2563EB' },
-                  { name: 'Forums',    voices:  89, top: 'Hacker News',            color: '#8B5CF6' },
+                  { name: 'X',         voices: 412, top: '@ceo_no_filter',         color: '#000000', usesLogo: true  },
+                  { name: 'Reddit',    voices: 268, top: 'u/manager_in_chicago',   color: '#FF4500', usesLogo: true  },
+                  { name: 'News',      voices: 122, top: 'Bloomberg',              color: '#2563EB', usesLogo: false },
+                  { name: 'Forums',    voices:  89, top: 'Hacker News',            color: '#8B5CF6', usesLogo: false },
                 ].map(p => (
                   <div key={p.name} className="flex items-center justify-between rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-3">
                     <div className="flex items-center gap-2.5">
-                      <span className="w-1.5 h-1.5 rounded-full" style={{ background: p.color }} />
+                      {p.usesLogo ? (
+                        <PlatformAvatar platform={p.name} size={22} />
+                      ) : (
+                        <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0" style={{ background: p.color }}>{p.name[0]}</span>
+                      )}
                       <span className="text-[13px] font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
                       <span className="text-[11px] text-gray-400">· top: {p.top}</span>
                     </div>
@@ -2725,6 +2793,8 @@ function VoicesSnippet() {
             )}
           </motion.div>
         </AnimatePresence>
+        </div>
+        </div>
       </MockupFrame>
       <AnimatePresence>
         {tab === 'voices' && (
@@ -2739,8 +2809,11 @@ function VoicesSnippet() {
           >
             <div className="px-5 pt-5 pb-3 border-b border-gray-100 dark:border-zinc-800"><div className="text-[14px] font-semibold text-gray-900 dark:text-gray-100">Voice Detail</div></div>
             <div className="px-5 py-4 space-y-4">
-              <div className="flex items-center gap-1.5 text-[12px]">
-                <span className="font-semibold text-gray-800 dark:text-gray-200">{sel.platform}</span><span className="text-gray-300 dark:text-gray-600">&middot;</span><span className="text-gray-500 dark:text-gray-400">{sel.source}</span>
+              <div className="flex items-center gap-2 text-[12px]">
+                <PlatformAvatar platform={sel.platform} size={22} />
+                <span className="font-semibold text-gray-800 dark:text-gray-200">{sel.platform}</span>
+                <span className="text-gray-300 dark:text-gray-600">&middot;</span>
+                <span className="text-gray-500 dark:text-gray-400 truncate">{sel.source}</span>
                 <span className="ml-auto text-[10px] font-mono text-gray-300 dark:text-gray-500">{sel.time}</span>
               </div>
               <div className="rounded-xl border border-gray-200 dark:border-zinc-700 p-4">
@@ -2755,7 +2828,7 @@ function VoicesSnippet() {
               <div className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-2.5">Classification</div>
               <div className="rounded-xl border border-gray-100 dark:border-zinc-800 p-3.5 space-y-2.5">
                 <div className="flex items-start justify-between gap-3 text-[12px]"><span className="text-gray-400">Stance</span><span className="px-2 py-[2px] rounded-full text-[10px] font-medium border" style={{ color: STANCE_STYLES[sel.stance]?.color, backgroundColor: STANCE_STYLES[sel.stance]?.bg, borderColor: STANCE_STYLES[sel.stance]?.border }}>{sel.stance}</span></div>
-                <div className="flex items-start justify-between gap-3 text-[12px]"><span className="text-gray-400">Platform</span><span className="text-gray-700 dark:text-gray-300 font-medium">{sel.platform}</span></div>
+                <div className="flex items-center justify-between gap-3 text-[12px]"><span className="text-gray-400">Platform</span><span className="flex items-center gap-1.5 text-gray-700 dark:text-gray-300 font-medium"><PlatformLogo platform={sel.platform} size={12} />{sel.platform}</span></div>
                 <div className="flex items-start justify-between gap-3 text-[12px]"><span className="text-gray-400">Topic</span><span className="text-gray-700 dark:text-gray-300 font-medium line-clamp-2">{sel.topic}</span></div>
               </div>
             </div>
@@ -2808,7 +2881,8 @@ function InsightsSnippet() {
 
   return (
     <MockupFrame>
-      <div className="px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
+      <div className="flex flex-col" style={{ height: SNIPPET_H }}>
+      <div className="shrink-0 px-6 py-4 border-b border-gray-100 dark:border-zinc-800">
         <div className="flex items-center gap-3 mb-2.5">
           <span aria-hidden="true" className="text-gray-300 dark:text-gray-600 shrink-0"><svg className="h-4 w-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M10.5 19.5L3 12m0 0l7.5-7.5M3 12h18" /></svg></span>
           <CategoryPill cat={leadPoll.category} />
@@ -2816,7 +2890,7 @@ function InsightsSnippet() {
         <h1 className="text-[16px] font-semibold text-gray-900 dark:text-gray-100 leading-snug max-w-[960px]">{leadPoll.question}</h1>
       </div>
       {/* Tab strip — clickable, swaps the content below. */}
-      <div className="flex items-center gap-0 px-6 border-b border-gray-100 dark:border-zinc-800 overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+      <div className="shrink-0 flex items-center gap-0 px-6 border-b border-gray-100 dark:border-zinc-800 overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
         {(['insights', 'voices', 'breakdown', 'sources'] as const).map((t) => {
           const active = tab === t
           return (
@@ -2835,6 +2909,7 @@ function InsightsSnippet() {
           )
         })}
       </div>
+      <div className="flex-1 min-h-0 overflow-y-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
       <AnimatePresence mode="wait">
         <motion.div
           key={tab}
@@ -2922,16 +2997,23 @@ function InsightsSnippet() {
           {tab === 'breakdown' && (
             <div className="space-y-4">
               <SectionHeader label="Sentiment by platform" />
-              <div className="rounded-[14px] border border-gray-100 dark:border-zinc-800 p-5 space-y-3">
+              <div className="rounded-[14px] border border-gray-100 dark:border-zinc-800 p-5 space-y-4">
                 {[
-                  { name: 'X',       supportive: 48, color: '#0f172a' },
-                  { name: 'Reddit',  supportive: 54, color: '#FF4500' },
-                  { name: 'News',    supportive: 51, color: '#2563EB' },
-                  { name: 'Forums',  supportive: 58, color: '#8B5CF6' },
+                  { name: 'X',       supportive: 48, color: '#000000', usesLogo: true  },
+                  { name: 'Reddit',  supportive: 54, color: '#FF4500', usesLogo: true  },
+                  { name: 'News',    supportive: 51, color: '#2563EB', usesLogo: false },
+                  { name: 'Forums',  supportive: 58, color: '#8B5CF6', usesLogo: false },
                 ].map(p => (
                   <div key={p.name}>
-                    <div className="flex items-center justify-between text-[12px] mb-1">
-                      <span className="font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
+                    <div className="flex items-center justify-between text-[12px] mb-1.5">
+                      <div className="flex items-center gap-2">
+                        {p.usesLogo ? (
+                          <PlatformAvatar platform={p.name} size={20} />
+                        ) : (
+                          <span className="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-bold text-white shrink-0" style={{ background: p.color }}>{p.name[0]}</span>
+                        )}
+                        <span className="font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
+                      </div>
                       <span className="text-gray-400 tabular-nums">{p.supportive}% supportive</span>
                     </div>
                     <div className="h-1.5 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
@@ -2963,8 +3045,8 @@ function InsightsSnippet() {
                 return (
                   <div key={a.handle} className="flex items-center justify-between rounded-[12px] border border-gray-100 dark:border-zinc-800 px-4 py-2.5">
                     <div className="flex items-center gap-2.5 min-w-0">
+                      <PlatformAvatar platform={a.platform} size={22} />
                       <span className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 truncate">{a.handle}</span>
-                      <span className="text-[10px] text-gray-400">· {a.platform}</span>
                     </div>
                     <div className="flex items-center gap-3 shrink-0">
                       <span className="text-[10px] font-medium px-2 py-[2px] rounded-full border" style={{ color: sStyle.color, backgroundColor: sStyle.bg, borderColor: sStyle.border }}>{a.stance}</span>
@@ -2977,6 +3059,8 @@ function InsightsSnippet() {
           )}
         </motion.div>
       </AnimatePresence>
+      </div>
+      </div>
     </MockupFrame>
   )
 }
@@ -3025,13 +3109,11 @@ function AlertsSnippet() {
     { type: 'polarization_shift', monitor: 'Climate & energy transition',        threshold: 45,  created: '4d'  },
   ]
 
-  const FRAME_H = 460
-
   return (
     <MockupFrame>
       {/* `relative` so the New-Rule dialog can be positioned absolutely
           inside this frame instead of escaping to the document. */}
-      <div className="relative flex flex-col" style={{ height: FRAME_H }}>
+      <div className="relative flex flex-col" style={{ height: SNIPPET_H }}>
         {/* Header — mirrors the real PageHeader (sticky, blurred). */}
         <div className="flex items-center justify-between gap-4 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0 shrink-0">
           <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Alerts</h1>
@@ -3295,10 +3377,11 @@ function ExportSnippet() {
 
   return (
     <MockupFrame>
-      <div className="sticky top-0 z-10 flex items-center justify-between gap-4 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0">
+      <div className="flex flex-col" style={{ height: SNIPPET_H }}>
+      <div className="shrink-0 flex items-center justify-between gap-4 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0">
         <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Export</h1>
       </div>
-      <div className="px-6 py-4 space-y-5">
+      <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 space-y-5 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
         <div className="grid gap-4 lg:grid-cols-2">
           <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-4">
             <div className="flex items-center gap-2"><span className="text-gray-400"><svg className="h-3.5 w-3.5" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3" /></svg></span><span className="text-[13px] font-semibold text-gray-900 dark:text-gray-100">Quick Export</span></div>
@@ -3408,6 +3491,7 @@ function ExportSnippet() {
           </div>
         </div>
       </div>
+      </div>
     </MockupFrame>
   )
 }
@@ -3480,6 +3564,496 @@ const DRAWER_CLOSE_MS = 0.22  // 220ms — close is snappier; release should alw
 
 type SpecData = { title: string; description: string; details: string[] }
 
+/* ─── Spec drawer visuals ────────────────────────────────────────────
+   Each spec key (1.1 → 5.3) gets a unique figure/table/chart so the
+   side drawer never reads as bullet text alone. Visuals reuse the
+   same primitives as the dashboard (SentimentBar, Sparkline, etc.)
+   so the spec page feels continuous with the product. */
+
+function SpecLineChart() {
+  // Two-series sentiment chart over 30 days (Climate vs AI governance)
+  const series = [
+    { color: '#22C55E', label: 'Climate & energy',           data: [52,53,52,54,55,53,54,55,56,57,55,56,58,57,58,59,58,60,61,60,62,61,63,64,62,63,65,64,66,67] },
+    { color: '#3B82F6', label: 'AI governance',              data: [44,43,45,46,45,47,46,48,47,49,48,50,49,51,50,52,51,53,52,54,53,55,54,56,55,57,56,58,57,59] },
+  ]
+  const W = 360
+  const H = 120
+  const yMin = 40
+  const yMax = 70
+  const toPath = (data: number[]) => {
+    const step = W / (data.length - 1)
+    return data
+      .map((v, i) => `${i === 0 ? 'M' : 'L'}${(i * step).toFixed(1)},${(H - ((v - yMin) / (yMax - yMin)) * H).toFixed(1)}`)
+      .join(' ')
+  }
+  return (
+    <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4">
+      <div className="flex items-center justify-between mb-3">
+        <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Sentiment · 30d</span>
+        <div className="flex items-center gap-3 text-[10px]">
+          {series.map(s => (
+            <span key={s.label} className="flex items-center gap-1.5 text-gray-500 dark:text-gray-400">
+              <span className="w-2 h-2 rounded-full" style={{ background: s.color }} />
+              {s.label}
+            </span>
+          ))}
+        </div>
+      </div>
+      <svg viewBox={`0 0 ${W} ${H + 16}`} className="w-full h-auto">
+        {[0.25, 0.5, 0.75].map(t => (
+          <line key={t} x1="0" x2={W} y1={H * t} y2={H * t} stroke="currentColor" strokeOpacity={0.06} />
+        ))}
+        {series.map((s, idx) => (
+          <g key={s.label}>
+            <motion.path
+              d={toPath(s.data)}
+              stroke={s.color}
+              strokeWidth={1.6}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              initial={{ pathLength: 0 }}
+              animate={{ pathLength: 1 }}
+              transition={{ duration: 0.7, ease: [0.23, 1, 0.32, 1], delay: 0.1 + idx * 0.08 }}
+            />
+          </g>
+        ))}
+        <text x="0"    y={H + 12} fontSize="9" fill="currentColor" fillOpacity={0.4}>30d ago</text>
+        <text x={W/2} y={H + 12} fontSize="9" fill="currentColor" fillOpacity={0.4} textAnchor="middle">15d</text>
+        <text x={W}    y={H + 12} fontSize="9" fill="currentColor" fillOpacity={0.4} textAnchor="end">today</text>
+      </svg>
+    </div>
+  )
+}
+
+function SpecVisual({ specKey }: { specKey: string }) {
+  const ease: [number, number, number, number] = [0.23, 1, 0.32, 1]
+
+  switch (specKey) {
+    case '1.1': {
+      const monitors = [
+        { name: 'Climate & energy transition',   polls: 4, color: '#14B8A6', sent: 52 },
+        { name: 'AI governance & frontier',      polls: 3, color: '#3B82F6', sent: 61 },
+        { name: 'Online speech & platform',      polls: 2, color: '#EF4444', sent: 38 },
+        { name: 'Labor markets & automation',    polls: 3, color: '#F59E0B', sent: 44 },
+      ]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+          {monitors.map((m, i) => (
+            <div key={m.name} className={`flex items-center gap-3 px-4 py-2.5 ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''}`}>
+              <span className="w-[7px] h-[7px] rounded-full shrink-0" style={{ background: m.color }} />
+              <span className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 truncate flex-1">{m.name}</span>
+              <span className="text-[10px] font-mono tabular-nums text-gray-400 shrink-0">{m.polls} polls</span>
+              <div className="w-16 shrink-0"><SentimentBar value={m.sent} /></div>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    case '1.2': {
+      const rows = [
+        { q: 'Is nuclear power essential to net-zero by 2050?', sent: 31, voices: 1842, spark: [33,34,32,33,32,31,31,30,31,30,31,31] },
+        { q: 'Should AI-generated content carry a watermark?',  sent: 64, voices: 1208, spark: [58,59,60,61,62,63,63,64,63,64,64,64] },
+        { q: 'Has remote work been a net positive?',            sent: 28, voices:  967, spark: [33,32,31,30,29,28,28,27,28,28,28,28] },
+      ]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+          <table className="w-full">
+            <thead>
+              <tr className="text-[9px] font-semibold text-gray-400 uppercase tracking-[0.08em] border-b border-gray-100 dark:border-zinc-800">
+                <th className="py-2 px-3 text-left">Poll</th>
+                <th className="py-2 px-2 w-[70px]">Sentiment</th>
+                <th className="py-2 px-2 text-right w-[44px]">Voices</th>
+                <th className="py-2 px-2 w-[48px]">30d</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(r => (
+                <tr key={r.q} className="border-b border-gray-50 dark:border-zinc-900 last:border-0">
+                  <td className="py-2 px-3"><div className="text-[12px] font-medium text-gray-900 dark:text-gray-100 line-clamp-1">{r.q}</div></td>
+                  <td className="py-2 px-2"><SentimentBar value={r.sent} /></td>
+                  <td className="py-2 px-2 text-right text-[11px] text-gray-400 tabular-nums">{r.voices.toLocaleString()}</td>
+                  <td className="py-2 px-2"><Sparkline data={r.spark} /></td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+    case '1.3': return <SpecLineChart />
+    case '1.4': {
+      const platforms = [
+        { name: 'X',       voices: 1240, pct: 53, color: '#000000', usesLogo: true  },
+        { name: 'Reddit',  voices:  612, pct: 26, color: '#FF4500', usesLogo: true  },
+        { name: 'News',    voices:  332, pct: 14, color: '#2563EB', usesLogo: false },
+        { name: 'Forums',  voices:  166, pct:  7, color: '#8B5CF6', usesLogo: false },
+      ]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-3">
+          {platforms.map((p, i) => (
+            <div key={p.name}>
+              <div className="flex items-center justify-between mb-1.5">
+                <div className="flex items-center gap-2">
+                  {p.usesLogo ? <PlatformAvatar platform={p.name} size={18} />
+                              : <span className="w-[18px] h-[18px] rounded-full flex items-center justify-center text-[8px] font-bold text-white shrink-0" style={{ background: p.color }}>{p.name[0]}</span>}
+                  <span className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100">{p.name}</span>
+                </div>
+                <span className="text-[10px] text-gray-400 tabular-nums">{p.voices.toLocaleString()} · {p.pct}%</span>
+              </div>
+              <div className="h-1.5 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
+                <motion.div className="h-full rounded-full" style={{ background: p.color }}
+                  initial={{ width: 0 }} animate={{ width: `${p.pct}%` }}
+                  transition={{ duration: 0.5, ease, delay: 0.1 + i * 0.06 }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    case '2.1': {
+      const voices = [
+        { platform: 'X',      handle: '@energy_brief',      text: 'IEA pathways now require tripled nuclear capacity by 2050. The math doesn\u2019t work without it.', stance: 'Supportive', time: '2m' },
+        { platform: 'Reddit', handle: 'u/grid_econ',        text: 'Hinkley Point C is 3x its original budget. No serious utility is building gigawatt reactors at those numbers.', stance: 'Critical',  time: '14m' },
+        { platform: 'X',      handle: '@smr_pathways',      text: 'SMR pilots in Ontario and Idaho are de-risking the next decade of deployment.', stance: 'Supportive', time: '32m' },
+      ]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 divide-y divide-gray-100 dark:divide-zinc-800 overflow-hidden">
+          {voices.map((v, i) => {
+            const sStyle = STANCE_STYLES[v.stance]!
+            return (
+              <div key={i} className="flex items-start gap-2.5 px-4 py-3">
+                <PlatformAvatar platform={v.platform} size={22} className="mt-0.5" />
+                <div className="min-w-0 flex-1">
+                  <div className="flex items-center gap-1.5 mb-0.5">
+                    <span className="text-[11.5px] font-semibold text-gray-800 dark:text-gray-200 truncate">{v.handle}</span>
+                    <span className="text-[10px] text-gray-300">·</span>
+                    <span className="text-[10px] text-gray-400 tabular-nums">{v.time}</span>
+                  </div>
+                  <p className="text-[11.5px] text-gray-500 dark:text-gray-400 leading-[1.5] line-clamp-2">{v.text}</p>
+                  <span className="inline-block mt-1.5 text-[9.5px] font-medium px-1.5 py-[1px] rounded-full border" style={{ color: sStyle.color, backgroundColor: sStyle.bg, borderColor: sStyle.border }}>{v.stance}</span>
+                </div>
+              </div>
+            )
+          })}
+        </div>
+      )
+    }
+    case '2.2': {
+      const stances = [
+        { name: 'All',        count: 124, active: true,  color: '#111827' },
+        { name: 'Critical',   count:  48, active: false, color: STANCE_STYLES.Critical!.color },
+        { name: 'Supportive', count:  62, active: true,  color: STANCE_STYLES.Supportive!.color },
+        { name: 'Neutral',    count:   8, active: false, color: STANCE_STYLES.Neutral!.color },
+        { name: 'Divided',    count:   6, active: false, color: STANCE_STYLES.Divided!.color },
+      ]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4">
+          <div className="flex flex-wrap gap-1.5">
+            {stances.map(s => (
+              <span
+                key={s.name}
+                className={`text-[11px] font-medium px-2.5 py-1 rounded-full border tabular-nums ${s.active ? 'ring-2 ring-offset-1 ring-gray-300 dark:ring-zinc-600' : ''}`}
+                style={{ color: s.color, backgroundColor: s.name === 'All' && s.active ? s.color : `${s.color}10`, borderColor: `${s.color}30`, ...(s.name === 'All' && s.active ? { color: '#fff' } : {}) }}
+              >
+                {s.name} {s.count}
+              </span>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-gray-400">2 active filters · 110 voices visible of 124</p>
+        </div>
+      )
+    }
+    case '2.3': {
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-3">
+          <div className="flex items-center gap-2">
+            <PlatformAvatar platform="X" size={22} />
+            <span className="text-[12px] font-semibold text-gray-800 dark:text-gray-200">@energy_brief</span>
+            <span className="ml-auto text-[10px] font-mono text-gray-300">2m</span>
+          </div>
+          <p className="text-[12px] text-gray-700 dark:text-gray-300 leading-[1.55] italic">&ldquo;IEA pathways now require tripled nuclear capacity by 2050. The math doesn&rsquo;t work without it.&rdquo;</p>
+          <div className="rounded-[10px] border border-gray-100 dark:border-zinc-800 p-3 space-y-2 text-[11.5px]">
+            <div className="flex justify-between"><span className="text-gray-400">Stance</span><span className="px-1.5 py-[1px] rounded-full text-[9.5px] font-medium border" style={{ color: STANCE_STYLES.Supportive!.color, backgroundColor: STANCE_STYLES.Supportive!.bg, borderColor: STANCE_STYLES.Supportive!.border }}>Supportive · 94%</span></div>
+            <div className="flex justify-between"><span className="text-gray-400">Platform</span><span className="flex items-center gap-1 text-gray-700 dark:text-gray-300 font-medium"><PlatformLogo platform="X" size={10} />X</span></div>
+            <div className="flex justify-between"><span className="text-gray-400">Topic</span><span className="text-gray-700 dark:text-gray-300 font-medium">Nuclear baseload</span></div>
+            <div className="flex justify-between"><span className="text-gray-400">Engagement</span><span className="text-gray-700 dark:text-gray-300 font-medium tabular-nums">2,431</span></div>
+          </div>
+        </div>
+      )
+    }
+    case '2.4': {
+      const ranked = [
+        { handle: '@ceo_no_filter',       eng: 8470, pct: 100 },
+        { handle: 'u/manager_in_chicago', eng: 5210, pct:  62 },
+        { handle: '@energy_brief',        eng: 2431, pct:  29 },
+        { handle: 'u/grid_econ',          eng: 1840, pct:  22 },
+      ]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-2.5">
+          {ranked.map((r, i) => (
+            <div key={r.handle}>
+              <div className="flex items-center justify-between mb-1">
+                <div className="flex items-center gap-1.5">
+                  <span className="text-[10px] font-mono text-gray-400 tabular-nums w-4">#{i + 1}</span>
+                  <PlatformAvatar platform={r.handle.startsWith('@') ? 'X' : 'Reddit'} size={16} />
+                  <span className="text-[11.5px] font-medium text-gray-800 dark:text-gray-200">{r.handle}</span>
+                </div>
+                <span className="text-[10px] text-gray-400 tabular-nums">{r.eng.toLocaleString()}</span>
+              </div>
+              <div className="h-1 rounded-full bg-gray-100 dark:bg-zinc-800 overflow-hidden">
+                <motion.div className="h-full rounded-full bg-gray-900 dark:bg-white"
+                  initial={{ width: 0 }} animate={{ width: `${r.pct}%` }}
+                  transition={{ duration: 0.45, ease, delay: 0.1 + i * 0.06 }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    case '3.1': {
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+          <div className="flex items-center justify-between px-4 py-2.5 bg-gray-50/50 dark:bg-zinc-900/40 border-b border-gray-100 dark:border-zinc-800">
+            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Intelligence brief</span>
+            <span className="text-[10px] font-mono text-gray-400 tabular-nums">updated 2m ago</span>
+          </div>
+          <div className="px-4 py-3.5 space-y-2.5">
+            <p className="text-[12.5px] text-gray-700 dark:text-gray-300 leading-[1.65]">
+              Nuclear support continues to rise on energy-security framing. Reddit communities skew Supportive (54%) while X is closer to 50/50. Cost-overrun threads (Vogtle, Hinkley) still dominate the critical column.
+            </p>
+            <div className="flex items-center gap-2 pt-1.5">
+              <span className="text-[10px] font-medium px-2 py-[2px] rounded-full bg-emerald-50 text-emerald-600 border border-emerald-100">+3.2 7d</span>
+              <span className="text-[10px] font-medium px-2 py-[2px] rounded-full bg-gray-100 text-gray-500 border border-gray-200">4 platforms</span>
+              <span className="text-[10px] font-medium px-2 py-[2px] rounded-full bg-gray-100 text-gray-500 border border-gray-200">1,842 voices</span>
+            </div>
+          </div>
+        </div>
+      )
+    }
+    case '3.2': {
+      const themes = [
+        { name: 'Climate urgency',     count: 280, color: '#22C55E' },
+        { name: 'Waste storage',       count: 210, color: '#EF4444' },
+        { name: 'Cost of new reactors',count: 175, color: '#EF4444' },
+        { name: 'Energy security',     count: 160, color: '#22C55E' },
+      ]
+      return (
+        <div className="grid grid-cols-2 gap-2">
+          {themes.map((t, i) => (
+            <motion.div
+              key={t.name}
+              className="rounded-[10px] border border-gray-100 dark:border-zinc-800 px-3 py-2.5"
+              initial={{ opacity: 0, y: 4 }} animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.24, ease, delay: 0.1 + i * 0.05 }}
+            >
+              <div className="flex items-center justify-between mb-0.5 min-w-0">
+                <span className="text-[12px] font-semibold text-gray-900 dark:text-gray-100 truncate">{t.name}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="text-[10px] font-mono tabular-nums text-gray-400">{t.count}</span>
+                <span className="w-1.5 h-1.5 rounded-full" style={{ background: t.color }} />
+              </div>
+            </motion.div>
+          ))}
+        </div>
+      )
+    }
+    case '3.3': {
+      const levels = ['Low', 'Moderate', 'High', 'Critical']
+      const colors = ['#22C55E', '#F59E0B', '#F97316', '#EF4444']
+      const current = 1 // Moderate
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4">
+          <div className="flex items-center justify-between mb-3">
+            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Risk level</span>
+            <span className="text-[12px] font-semibold" style={{ color: colors[current] }}>{levels[current]}</span>
+          </div>
+          <div className="grid grid-cols-4 gap-1.5">
+            {levels.map((l, i) => (
+              <div key={l} className="flex flex-col items-center gap-1">
+                <motion.div
+                  className="h-2 w-full rounded-full"
+                  style={{ background: i <= current ? colors[i] : 'rgba(0,0,0,0.06)' }}
+                  initial={{ scaleX: 0 }} animate={{ scaleX: 1 }}
+                  transition={{ duration: 0.3, ease, delay: 0.1 + i * 0.06 }}
+                />
+                <span className={`text-[9.5px] tabular-nums ${i === current ? 'text-gray-700 dark:text-gray-300 font-semibold' : 'text-gray-400'}`}>{l}</span>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-gray-500 dark:text-gray-400 leading-[1.55]">
+            Public support is rising but cost overruns and waste concerns continue to drive opposition.
+          </p>
+        </div>
+      )
+    }
+    case '4.1': {
+      const events = [
+        { type: 'Velocity spike',     monitor: 'Online speech',  dot: 'bg-red-500',    pulse: true,  time: '2m'  },
+        { type: 'Polarization shift', monitor: 'Climate & energy', dot: 'bg-amber-500',pulse: false, time: '38m' },
+        { type: 'Sentiment flip',     monitor: 'Labor markets',  dot: 'bg-blue-500',   pulse: false, time: '1h'  },
+      ]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+          {events.map((e, i) => (
+            <div key={i} className={`flex items-center gap-3 px-4 py-2.5 ${i > 0 ? 'border-t border-gray-100 dark:border-zinc-800' : ''} ${e.pulse ? 'bg-red-50/30 dark:bg-red-950/20' : ''}`}>
+              <span className={`w-2 h-2 rounded-full shrink-0 ${e.dot} ${e.pulse ? 'animate-pulse' : ''}`} />
+              <span className="text-[12px] font-medium text-gray-900 dark:text-gray-100">{e.type}</span>
+              <span className="text-[11px] text-gray-400 truncate flex-1">{e.monitor}</span>
+              <span className="text-[10px] font-mono text-gray-300 dark:text-gray-500">{e.time}</span>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    case '4.2': {
+      const rules = [
+        { type: 'Velocity spike',     monitor: 'All monitors',           threshold: '+200%' },
+        { type: 'Sentiment flip',     monitor: 'AI governance',          threshold: '±5pts' },
+        { type: 'Polarization shift', monitor: 'Climate & energy',       threshold: '0.45'  },
+      ]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+          <table className="w-full">
+            <thead>
+              <tr className="text-[9px] font-semibold text-gray-400 uppercase tracking-[0.08em] border-b border-gray-100 dark:border-zinc-800">
+                <th className="py-2 px-3 text-left">Type</th>
+                <th className="py-2 px-2 text-left">Monitor</th>
+                <th className="py-2 px-2 text-right">Threshold</th>
+              </tr>
+            </thead>
+            <tbody>
+              {rules.map((r, i) => (
+                <tr key={i} className="border-b border-gray-50 dark:border-zinc-900 last:border-0">
+                  <td className="py-2 px-3 text-[11.5px] font-medium text-gray-900 dark:text-gray-100">{r.type}</td>
+                  <td className="py-2 px-2 text-[11.5px] text-gray-500 dark:text-gray-400 truncate">{r.monitor}</td>
+                  <td className="py-2 px-2 text-right text-[11px] text-gray-400 tabular-nums">{r.threshold}</td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )
+    }
+    case '4.3': {
+      // Real-time stream: small SVG with pulse dots
+      const W = 360, H = 50
+      const pts = [40, 120, 160, 200, 260, 300, 340]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4">
+          <div className="flex items-center justify-between mb-2">
+            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Trigger stream · last 60s</span>
+            <span className="flex items-center gap-1.5 text-[10px] text-emerald-600">
+              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
+              live
+            </span>
+          </div>
+          <svg viewBox={`0 0 ${W} ${H}`} className="w-full h-auto">
+            <line x1="0" x2={W} y1={H/2} y2={H/2} stroke="currentColor" strokeOpacity={0.08} />
+            {pts.map((x, i) => (
+              <motion.circle
+                key={x}
+                cx={x} cy={H/2} r={4}
+                fill={i === 4 ? '#EF4444' : '#3B82F6'}
+                initial={{ scale: 0, opacity: 0 }} animate={{ scale: 1, opacity: 1 }}
+                transition={{ duration: 0.32, ease, delay: 0.1 + i * 0.08 }}
+              />
+            ))}
+            <text x="0"    y={H - 2} fontSize="9" fill="currentColor" fillOpacity={0.4}>-60s</text>
+            <text x={W}    y={H - 2} fontSize="9" fill="currentColor" fillOpacity={0.4} textAnchor="end">now</text>
+          </svg>
+          <div className="mt-2.5 flex items-center justify-between text-[10px] text-gray-400">
+            <span>7 events</span>
+            <span>p50 latency · 280ms</span>
+          </div>
+        </div>
+      )
+    }
+    case '5.1': {
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 p-4 space-y-3">
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Format</span>
+            <div className="flex items-center gap-0.5 rounded-full border border-gray-200 dark:border-zinc-700 p-0.5 bg-white dark:bg-zinc-900 w-fit">
+              {['CSV', 'JSON', 'PDF'].map((f, i) => (
+                <span key={f} className={`px-3 py-1 rounded-full text-[10.5px] font-medium uppercase ${i === 0 ? 'bg-gray-900 dark:bg-white text-white dark:text-black' : 'text-gray-500'}`}>{f}</span>
+              ))}
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <span className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em]">Selection</span>
+            <div className="rounded-[10px] border border-gray-200 dark:border-zinc-700 p-2.5 space-y-1.5">
+              {['Nuclear baseload', 'Algorithmic liability', 'Remote work'].map(p => (
+                <div key={p} className="flex items-center gap-2">
+                  <span className="w-3 h-3 rounded border border-gray-300 dark:border-zinc-600 bg-gray-900 dark:bg-white flex items-center justify-center"><svg className="w-2 h-2" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth={3}><polyline points="20 6 9 17 4 12" stroke="currentColor" className="text-white dark:text-black" /></svg></span>
+                  <span className="text-[12px] text-gray-700 dark:text-gray-300">{p}</span>
+                </div>
+              ))}
+            </div>
+          </div>
+          <div className="flex items-center justify-center gap-1.5 w-full py-2 rounded-[10px] bg-gray-900 dark:bg-white text-white dark:text-black text-[12px] font-medium">
+            Download 3 polls · CSV
+          </div>
+        </div>
+      )
+    }
+    case '5.2': {
+      return (
+        <div className="space-y-3">
+          <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 overflow-hidden">
+            <div className="flex items-center justify-between px-3 py-2 bg-gray-50/70 dark:bg-zinc-900/40 border-b border-gray-100 dark:border-zinc-800">
+              <span className="text-[10px] font-mono text-gray-400">GET /v1/polls</span>
+              <span className="text-[9.5px] font-mono text-emerald-500">200 · 124ms</span>
+            </div>
+            <pre className="px-3 py-3 text-[10.5px] font-mono text-gray-700 dark:text-gray-300 leading-[1.6] whitespace-pre overflow-x-auto [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+{`curl -H "Authorization: Bearer atlas_live_pk_..." \\
+  https://api.atlas.ai/v1/polls?monitor=climate
+
+{
+  "id": "mp-004",
+  "topic": "Nuclear power...",
+  "sentiment": 31,
+  "voices": 1842
+}`}
+            </pre>
+          </div>
+          <div className="flex items-center gap-2 text-[10.5px] text-gray-400">
+            <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800">REST</span>
+            <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800">Webhooks</span>
+            <span className="px-2 py-0.5 rounded-full bg-gray-100 dark:bg-zinc-800">OpenAPI</span>
+            <span className="ml-auto">1000 req/min</span>
+          </div>
+        </div>
+      )
+    }
+    case '5.3': {
+      const reports = [
+        { label: 'Weekly digest',       detail: 'PDF · Mondays 09:00 UTC',  on: true  },
+        { label: 'Daily data dump',     detail: 'JSON · Webhook',           on: false },
+        { label: 'Risk-level escalation', detail: 'Email · on change',      on: true  },
+      ]
+      return (
+        <div className="rounded-[12px] border border-gray-100 dark:border-zinc-800 divide-y divide-gray-100 dark:divide-zinc-800 overflow-hidden">
+          {reports.map(r => (
+            <div key={r.label} className="flex items-center justify-between px-4 py-2.5">
+              <div className="min-w-0">
+                <p className="text-[12.5px] font-medium text-gray-900 dark:text-gray-100 truncate">{r.label}</p>
+                <p className="text-[10.5px] text-gray-400 truncate">{r.detail}</p>
+              </div>
+              <span className={`relative inline-flex h-4 w-7 shrink-0 items-center rounded-full ${r.on ? 'bg-blue-500' : 'bg-gray-200 dark:bg-zinc-700'}`}>
+                <span className={`block size-3 rounded-full bg-white shadow-sm transform ${r.on ? 'translate-x-[14px]' : 'translate-x-0.5'}`} />
+              </span>
+            </div>
+          ))}
+        </div>
+      )
+    }
+    default:
+      return null
+  }
+}
+
 function SpecsPanel({ specKey, onClose }: { specKey: string | null; onClose: () => void }) {
   const reduceMotion = useReducedMotion()
 
@@ -3547,8 +4121,19 @@ function SpecsPanel({ specKey, onClose }: { specKey: string | null; onClose: () 
                 <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" strokeWidth={2} stroke="currentColor"><path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" /></svg>
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6">
+            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-6 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
               <p className="text-[14px] text-gray-600 dark:text-gray-300 leading-relaxed">{visible.data.description}</p>
+
+              {/* Visual figure / table / chart — every spec gets one */}
+              <motion.div
+                key={`${visible.key}-visual`}
+                initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.28, ease: [0.23, 1, 0.32, 1], delay: reduceMotion ? 0 : 0.16 }}
+              >
+                <SpecVisual specKey={visible.key} />
+              </motion.div>
+
               <div>
                 <h4 className="text-[10px] font-semibold text-gray-400 uppercase tracking-[0.08em] mb-3">Capabilities</h4>
                 <div className="space-y-2.5">
@@ -3561,7 +4146,7 @@ function SpecsPanel({ specKey, onClose }: { specKey: string | null; onClose: () 
                       transition={{
                         duration: 0.24,
                         ease: [0.23, 1, 0.32, 1],
-                        delay: reduceMotion ? 0 : 0.12 + i * 0.04, // start ~halfway into the drawer slide; 40ms stagger
+                        delay: reduceMotion ? 0 : 0.22 + i * 0.04, // start after visual; 40ms stagger
                       }}
                     >
                       <span className="mt-1.5 w-1.5 h-1.5 rounded-full bg-gray-300 dark:bg-zinc-600 shrink-0" />
