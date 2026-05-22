@@ -2844,8 +2844,12 @@ function AlertsSnippet() {
   return (
     <MockupFrame>
       {/* `relative` so the New-Rule dialog can be positioned absolutely
-          inside this frame instead of escaping to the document. */}
-      <div className="relative w-full flex flex-col">
+          inside this frame instead of escaping to the document.
+          Stable height: Alerts has two tabs (events / rules) plus
+          expandable event details, so without a lock the frame jumps
+          on every click. The body below uses overflow-y-auto so
+          longer states scroll internally instead of growing the frame. */}
+      <div className="relative w-full flex flex-col h-[460px]">
         {/* Header — mirrors the real PageHeader (sticky, blurred). */}
         <div className="flex items-center justify-between gap-4 px-6 py-3.5 bg-bg-secondary/80 backdrop-blur-sm border-b border-border min-w-0 shrink-0">
           <h1 className="text-[14px] font-semibold text-gray-900 dark:text-gray-100 truncate min-w-0">Alerts</h1>
@@ -2880,8 +2884,10 @@ function AlertsSnippet() {
           </div>
         </div>
 
-        {/* Body — mirrors `flex-1 overflow-y-auto px-6 py-4 space-y-5`. */}
-        <div className="flex-1 overflow-y-auto px-6 py-4 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
+        {/* Body — mirrors `flex-1 overflow-y-auto px-6 py-4 space-y-5`.
+            `min-h-0` is critical so flex-1 respects the parent's
+            locked height instead of letting children push past it. */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-6 py-4 [&::-webkit-scrollbar]:hidden [scrollbar-width:none]">
           <AnimatePresence mode="wait">
             <motion.div
               key={tab}
