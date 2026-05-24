@@ -95,24 +95,76 @@ export async function getCountryByName(name: string): Promise<CountryInfo | null
 /**
  * Extract country names from a poll question and resolve them.
  * Returns array of country info for mentioned countries.
+ *
+ * IMPORTANT: keys must be matched with word boundaries, not substring
+ * `includes`, because short codes ("us", "uk", "eu") otherwise collide
+ * with common English ("rUSsian", "lUKewarm", "lEUcocyte"). The actual
+ * matching happens in `extractCountriesSync` below.
+ *
+ * Aliases now include adjectival forms so we catch "Russian forces" as
+ * Russia, "Ukrainian drone" as Ukraine, "American policy" as US, etc.
+ * Order matters less now that matching is exclusive — but we still put
+ * the most specific phrases first within each country block so the
+ * dedup-by-code step keeps the canonical entry.
  */
 const KEYWORD_TO_CODE: Record<string, string> = {
-  'us': 'US', 'usa': 'US', 'united states': 'US', 'america': 'US',
-  'uk': 'GB', 'britain': 'GB', 'united kingdom': 'GB', 'england': 'GB',
-  'china': 'CN', 'russia': 'RU', 'india': 'IN', 'japan': 'JP',
-  'germany': 'DE', 'france': 'FR', 'brazil': 'BR', 'canada': 'CA',
-  'australia': 'AU', 'mexico': 'MX', 'south korea': 'KR', 'korea': 'KR',
-  'italy': 'IT', 'spain': 'ES', 'iran': 'IR', 'turkey': 'TR',
-  'saudi arabia': 'SA', 'nigeria': 'NG', 'israel': 'IL', 'ukraine': 'UA',
-  'pakistan': 'PK', 'indonesia': 'ID', 'egypt': 'EG', 'taiwan': 'TW',
-  'philippines': 'PH', 'vietnam': 'VN', 'thailand': 'TH', 'poland': 'PL',
-  'argentina': 'AR', 'colombia': 'CO', 'south africa': 'ZA', 'kenya': 'KE',
-  'palestine': 'PS', 'syria': 'SY', 'iraq': 'IQ', 'yemen': 'YE',
-  'lebanon': 'LB', 'jordan': 'JO', 'qatar': 'QA', 'kuwait': 'KW',
-  'bahrain': 'BH', 'oman': 'OM', 'uae': 'AE', 'morocco': 'MA',
-  'tunisia': 'TN', 'algeria': 'DZ', 'libya': 'LY', 'sudan': 'SD',
-  'ethiopia': 'ET', 'ghana': 'GH', 'tanzania': 'TZ',
-  'eu': 'EU', 'european union': 'EU',
+  // United States — drop the bare "us" / "usa" keyword (false positives
+  // in "russia", "discuss", etc.). Use unambiguous forms only.
+  'united states': 'US', 'america': 'US', 'american': 'US', 'u.s.': 'US', 'u.s.a.': 'US',
+  // United Kingdom — drop "uk" alone (matches "uke", "duke"). Keep
+  // proper nouns + adjective.
+  'united kingdom': 'GB', 'britain': 'GB', 'british': 'GB', 'england': 'GB', 'english': 'GB',
+  'china': 'CN', 'chinese': 'CN',
+  'russia': 'RU', 'russian': 'RU',
+  'india': 'IN', 'indian': 'IN',
+  'japan': 'JP', 'japanese': 'JP',
+  'germany': 'DE', 'german': 'DE',
+  'france': 'FR', 'french': 'FR',
+  'brazil': 'BR', 'brazilian': 'BR',
+  'canada': 'CA', 'canadian': 'CA',
+  'australia': 'AU', 'australian': 'AU',
+  'mexico': 'MX', 'mexican': 'MX',
+  'south korea': 'KR', 'korean': 'KR',
+  'italy': 'IT', 'italian': 'IT',
+  'spain': 'ES', 'spanish': 'ES',
+  'iran': 'IR', 'iranian': 'IR',
+  'turkey': 'TR', 'turkish': 'TR',
+  'saudi arabia': 'SA', 'saudi': 'SA',
+  'nigeria': 'NG', 'nigerian': 'NG',
+  'israel': 'IL', 'israeli': 'IL',
+  'ukraine': 'UA', 'ukrainian': 'UA',
+  'pakistan': 'PK', 'pakistani': 'PK',
+  'indonesia': 'ID', 'indonesian': 'ID',
+  'egypt': 'EG', 'egyptian': 'EG',
+  'taiwan': 'TW', 'taiwanese': 'TW',
+  'philippines': 'PH', 'filipino': 'PH',
+  'vietnam': 'VN', 'vietnamese': 'VN',
+  'thailand': 'TH', 'thai': 'TH',
+  'poland': 'PL', 'polish': 'PL',
+  'argentina': 'AR', 'argentine': 'AR',
+  'colombia': 'CO', 'colombian': 'CO',
+  'south africa': 'ZA', 'south african': 'ZA',
+  'kenya': 'KE', 'kenyan': 'KE',
+  'palestine': 'PS', 'palestinian': 'PS', 'gaza': 'PS',
+  'syria': 'SY', 'syrian': 'SY',
+  'iraq': 'IQ', 'iraqi': 'IQ',
+  'yemen': 'YE', 'yemeni': 'YE',
+  'lebanon': 'LB', 'lebanese': 'LB',
+  'jordan': 'JO', 'jordanian': 'JO',
+  'qatar': 'QA', 'qatari': 'QA',
+  'kuwait': 'KW', 'kuwaiti': 'KW',
+  'bahrain': 'BH', 'bahraini': 'BH',
+  'oman': 'OM', 'omani': 'OM',
+  'uae': 'AE', 'emirates': 'AE', 'emirati': 'AE',
+  'morocco': 'MA', 'moroccan': 'MA',
+  'tunisia': 'TN', 'tunisian': 'TN',
+  'algeria': 'DZ', 'algerian': 'DZ',
+  'libya': 'LY', 'libyan': 'LY',
+  'sudan': 'SD', 'sudanese': 'SD',
+  'ethiopia': 'ET', 'ethiopian': 'ET',
+  'ghana': 'GH', 'ghanaian': 'GH',
+  'tanzania': 'TZ', 'tanzanian': 'TZ',
+  'european union': 'EU',
 }
 
 const STATIC_COUNTRIES: Record<string, { name: string; flag: string }> = {
@@ -145,11 +197,23 @@ const STATIC_COUNTRIES: Record<string, { name: string; flag: string }> = {
   EU: { name: 'European Union', flag: '🇪🇺' },
 }
 
+/* Escape the special regex chars that can appear in keyword keys
+ * ("u.s." has periods; multi-word phrases have spaces but no specials).
+ * Periods are the main concern for the "u.s." / "u.s.a." aliases. */
+function escapeRegExp(s: string): string {
+  return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
 export function extractCountriesSync(text: string): { name: string; flag: string; cca2: string }[] {
   const lower = text.toLowerCase()
   const codes = new Set<string>()
+  /* Word-boundary match per keyword so "us" never matches "russia" and
+   * "uk" never matches "duke". `\b` is good enough for our keyword set
+   * since they're all latin alphabet; multi-word phrases like
+   * "south korea" still work because spaces are word boundaries. */
   for (const [kw, code] of Object.entries(KEYWORD_TO_CODE)) {
-    if (lower.includes(kw)) codes.add(code)
+    const re = new RegExp(`\\b${escapeRegExp(kw)}\\b`, 'i')
+    if (re.test(lower)) codes.add(code)
   }
   const results: { name: string; flag: string; cca2: string }[] = []
   for (const code of codes) {

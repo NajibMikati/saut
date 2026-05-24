@@ -32,7 +32,24 @@ export function PollVoteCard({
     <div className={`bg-bg-secondary border border-border rounded-xl p-5 ${className}`}>
       <div className="flex items-center justify-between mb-4">
         <span className="text-sm font-semibold text-text">{hasVoted ? 'Voted' : 'Cast Your Vote'}</span>
-        {countries[0] && <span className="text-xl leading-none">{countries[0].flag}</span>}
+        {/* Render up to 3 country flags when a poll spans multiple
+            countries (e.g. "Should Ukraine continue strikes on Russian
+            territory?" gets both UA and RU). Falls back to a single
+            globe-style stack ordering — first detected country at the
+            top of the stack so the visual reads left-to-right. */}
+        {countries.length > 0 && (
+          <span className="flex items-center gap-1 leading-none" aria-hidden="true">
+            {countries.slice(0, 3).map((c) => (
+              <span
+                key={c.cca2}
+                className="text-xl leading-none"
+                title={c.name}
+              >
+                {c.flag}
+              </span>
+            ))}
+          </span>
+        )}
       </div>
 
       <div className="flex flex-col gap-2">

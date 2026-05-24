@@ -230,11 +230,13 @@ function ChartInner({
   height,
   options,
   activeRange,
+  now,
 }: {
   width: number
   height: number
   options: Option[]
   activeRange: Range
+  now: number
 }) {
   const processedOptions = useMemo(
     () => options.map((opt) => ({ ...opt, series: downsamplePoints(opt.series, 400) })),
@@ -244,14 +246,38 @@ function ChartInner({
   const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right)
   const innerHeight = Math.max(0, height - MARGIN.top - MARGIN.bottom)
 
+  /* xDomain is range-anchored, not data-anchored.
+   *
+   * Previously we used `extent(allDates)` which set the domain to the
+   * earliest and latest snapshot in the data. That meant 1H, 6H, 1D and
+   * 1M all rendered the *same* domain when the poll only had a few
+   * hours of history — the line stretched edge-to-edge regardless of
+   * pill, only the X tick labels changed. Visually identical, which is
+   * exactly what made the timeframes feel wrong.
+   *
+   * Now: for every range except ALL, the domain is `[now - rangeMs, now]`.
+   * The line itself only renders where snapshots exist, so an empty
+   * stretch on the left of a 1M chart legitimately reads as "we don't
+   * have data going back that far yet" — which is the truth.
+   *
+   * ALL still uses data extent: it's the "show me everything" mode.
+   * Edge case: if the data extent is shorter than 1s (single snapshot),
+   * pad by 1s so we don't crash scaleTime with a zero-width domain. */
   const xDomain = useMemo<[Date, Date] | null>(() => {
     const allDates = processedOptions.flatMap((o) => o.series.map((p) => p.date))
     if (allDates.length === 0) return null
-    const e = extent(allDates) as [Date, Date]
-    if (!e[0] || !e[1]) return null
-    if (+e[0] === +e[1]) return [new Date(+e[0] - 1000), new Date(+e[1] + 1000)]
-    return e
-  }, [processedOptions])
+
+    if (activeRange === 'ALL') {
+      const e = extent(allDates) as [Date, Date]
+      if (!e[0] || !e[1]) return null
+      if (+e[0] === +e[1]) return [new Date(+e[0] - 1000), new Date(+e[1] + 1000)]
+      return e
+    }
+
+    const end = new Date(now)
+    const start = new Date(now - RANGE_MS[activeRange])
+    return [start, end]
+  }, [processedOptions, activeRange, now])
 
   const xScale = useMemo(
     () => scaleTime({ domain: xDomain ?? [new Date(0), new Date(1)], range: [0, innerWidth] }),
@@ -391,7 +417,10 @@ function ChartInner({
         <AxisBottom
           top={innerHeight}
           scale={xScale}
-          numTicks={5}
+          /* Adaptive tick count by range. Short windows get fewer ticks
+           * so labels like "1 PM" / "2 PM" don't repeat or overlap when
+           * the inner width is narrow. */
+          numTicks={activeRange === '1H' ? 4 : activeRange === '6H' ? 5 : activeRange === '1D' ? 5 : 6}
           tickFormat={(d) => format(d as Date, X_TICK_FORMATS[activeRange])}
           hideAxisLine
           hideTicks
@@ -612,6 +641,7 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
               height={height}
               options={filteredOptions}
               activeRange={activeRange}
+              now={now}
             />
           ) : null
         }

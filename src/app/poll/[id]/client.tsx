@@ -5,9 +5,8 @@ import { AnimatePresence, motion } from 'framer-motion'
 import type { Poll, PollResult } from '@/types'
 import type { SeedSource, SeedVoice } from '@/lib/seed'
 import { PollVoteCard } from '@/components/poll/PollVoteCard'
-import { Share2, Link2, ImageDown, ArrowLeft } from 'lucide-react'
-import { SiX } from 'react-icons/si'
-import { FaWhatsapp, FaInstagram } from 'react-icons/fa'
+import { ShareSheet } from '@/components/poll/ShareSheet'
+import { Share2, ArrowLeft } from 'lucide-react'
 import { FaXTwitter } from 'react-icons/fa6'
 import { FaRedditAlien, FaYoutube } from 'react-icons/fa'
 
@@ -492,48 +491,32 @@ export function PollDetailClient({
         </div>
       </div>
 
-      {/* ═══ SHARE SHEET ═══ */}
-      <AnimatePresence>
-        {showShare && (
-          <>
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowShare(false)} className="fixed inset-0 bg-black/50 z-[100]" />
-            <motion.div
-              initial={{ y: '100%' }} animate={{ y: 0 }} exit={{ y: '100%' }}
-              transition={{ type: 'spring', damping: 25, stiffness: 300 }}
-              className="fixed bottom-0 left-0 right-0 z-[101] bg-bg border-t border-border rounded-t-2xl lg:bottom-auto lg:top-1/2 lg:left-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2 lg:w-[420px] lg:rounded-2xl lg:border"
-            >
-              <div className="flex justify-center pt-3 pb-1 lg:hidden"><div className="w-10 h-1 rounded-full bg-bg-tertiary" /></div>
-              <div className="px-6 pt-3 pb-4">
-                <p className="text-xs font-medium text-text-tertiary uppercase tracking-wider">{poll.category}</p>
-                <p className="text-base font-medium text-text mt-1 leading-snug">{poll.topic}</p>
-                <div className="flex items-baseline gap-2 mt-2">
-                  <span className="text-3xl font-semibold text-text">{leading?.percentage ?? 0}%</span>
-                  <span className="text-sm text-text-tertiary">&ldquo;{leading?.name}&rdquo;</span>
-                </div>
-                {hasVoted && selectedOption && <p className="text-xs text-text-secondary mt-1">You voted: &ldquo;{selectedOption}&rdquo;</p>}
-              </div>
-              <div className="border-t border-border" />
-              <div className="px-6 py-5">
-                <p className="text-sm text-text-tertiary text-center mb-5">Share</p>
-                <div className="flex justify-between max-w-xs mx-auto">
-                  {[
-                    { l: copied ? 'Copied!' : 'Link', i: <Link2 className="w-5 h-5" />, fn: () => { navigator.clipboard.writeText(pollUrl); setCopied(true); setTimeout(() => setCopied(false), 2000) } },
-                    { l: 'Image', i: <ImageDown className="w-5 h-5" />, fn: () => window.open(`/api/og/${poll.id}`, '_blank') },
-                    { l: 'WhatsApp', i: <FaWhatsapp className="w-5 h-5" />, fn: () => window.open(`https://wa.me/?text=${encodeURIComponent(shareText + ' ' + pollUrl)}`, '_blank') },
-                    { l: 'Stories', i: <FaInstagram className="w-5 h-5" />, fn: () => { if (navigator.share) navigator.share({ title: poll.topic, url: pollUrl }); else window.open(`/api/og/${poll.id}`, '_blank') } },
-                    { l: 'X', i: <SiX className="w-[18px] h-[18px]" />, fn: () => window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(shareText)}&url=${encodeURIComponent(pollUrl)}`, '_blank') },
-                  ].map(btn => (
-                    <button key={btn.l} onClick={btn.fn} className="flex flex-col items-center gap-2 group cursor-pointer">
-                      <div className="w-12 h-12 rounded-2xl bg-bg-tertiary/50 hover:bg-bg-tertiary flex items-center justify-center text-text transition-colors">{btn.i}</div>
-                      <span className="text-[11px] text-text-tertiary">{btn.l}</span>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            </motion.div>
-          </>
-        )}
-      </AnimatePresence>
+      {/* ═══ SHARE SHEET ═══
+          Two animation variants share one open state:
+          - Mobile (<lg): bottom sheet, slides up on enter / down on exit,
+            spring-cushioned. Native-app feel.
+          - Desktop (≥lg): centered modal, scales 0.96 → 1 on enter,
+            scales/fades on exit. Previously the centred modal also used
+            `y: 100%` exit which made it slide down off the bottom from
+            the middle of the screen — the "weird fade" reported.
+          AnimatePresence is per-variant so the unrendered side
+          (display: none) isn't part of the animation graph. */}
+      <ShareSheet
+        open={showShare}
+        onClose={() => setShowShare(false)}
+        category={poll.category}
+        topic={poll.topic}
+        leadingName={leading?.name ?? ''}
+        leadingPercentage={leading?.percentage ?? 0}
+        hasVoted={hasVoted}
+        selectedOption={selectedOption}
+        copied={copied}
+        onCopy={() => { navigator.clipboard.writeText(pollUrl); setCopied(true); setTimeout(() => setCopied(false), 2000) }}
+        pollUrl={pollUrl}
+        pollId={poll.id}
+        pollTopic={poll.topic}
+        shareText={shareText}
+      />
 
       {/* ═══ STICKY MOBILE VOTE CTA ═══ */}
       <AnimatePresence>
