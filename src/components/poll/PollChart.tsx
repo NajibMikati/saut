@@ -185,11 +185,24 @@ function AnimatedLine({
             t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
         },
       })
+    } else if (drawnRef.current) {
+      /* Range/data change after the initial draw: snap the dashoffset
+       * to 0 so the line is fully visible. Without this, a path-length
+       * change would leave the stroke partially clipped by the stale
+       * stroke-dasharray value. */
+      drawApi.set({ offset: 0 })
     }
   }, [d, delay, drawApi])
 
-  // Spring on the `d` attribute so range changes spring rather than snap.
-  const pathTween = useSpring({ d, config: { tension: 200, friction: 32 } })
+  /* The previous implementation tweened the path's `d` attribute on
+   * range changes via useSpring({ d }). react-spring requires both
+   * keyframes to have the same arity (segment count), so any time
+   * the new path had a different number of moveto/lineto segments
+   * — switching pills, swapping options, the binary-collapse — it
+   * would throw "The arity of each 'output' value must be equal"
+   * and crash the whole chart. We drop the morph and snap directly
+   * to the new `d`. The stroke-dashoffset draw-in still animates,
+   * so range changes still feel intentional. */
 
   // Spring on the after-hover segment's opacity so it fades in/out smoothly
   // (120ms each way) instead of popping when the user enters/leaves.
@@ -204,7 +217,7 @@ function AnimatedLine({
     <g>
       <animated.path
         ref={pathRef}
-        d={pathTween.d as unknown as string}
+        d={d}
         fill="none"
         stroke={color}
         strokeWidth={2}
@@ -216,7 +229,7 @@ function AnimatedLine({
         clipPath={hovering ? `url(#${beforeClipId})` : undefined}
       />
       <animated.path
-        d={pathTween.d as unknown as string}
+        d={d}
         fill="none"
         stroke={color}
         strokeWidth={2}
