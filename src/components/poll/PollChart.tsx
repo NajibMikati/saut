@@ -673,20 +673,31 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
     }))
   }, [trends, optionNames])
 
-  /* Determine which range pills actually make sense given the data we
-   * have. Two checks per range:
+  /* Determine which range pills actually make sense given the data
+   * we have. Three gates per range, all of which must pass:
    *
-   *   1. the range must contain at least 2 data points (otherwise the
-   *      chart has nothing meaningful to draw), AND
-   *   2. the poll's overall data span must be at least as long as
-   *      half the range. A 5-hour-old poll has no business showing a
+   *   1. The poll's total data span must be at least as long as half
+   *      the range. A 5-hour-old poll has no business showing a
    *      "1M" pill — that view would be 99% empty space and 1% line.
    *
-   * ALL is always shown when there's any data. The data-span gate
-   * makes new polls automatically simplify to just 1H/6H/ALL until
-   * they accumulate enough history to justify wider windows. */
+   *   2. The rolling window must contain at least MIN_DENSITY
+   *      snapshots from at least one option. A step-after chart
+   *      drawn with 2-3 points looks brutal — two horizontal blocks
+   *      and a single vertical jump, nothing visually informative.
+   *      Five is the minimum for a step chart to read like a chart
+   *      instead of a diagram.
+   *
+   *   3. (implicit, pre-existing) The series must have ≥2 points so
+   *      d3-shape has something to interpolate.
+   *
+   * ALL is always shown when there's any chartable data. The pills
+   * thin out automatically — new polls show only ALL until they
+   * earn the shorter ranges, mature polls earn 6H once they're
+   * dense enough, and so on. The user's stated mental model exactly:
+   * "some will have 1 week, some will have 1 month, depending". */
   const availableRanges = useMemo(() => {
     const set = new Set<Range>()
+    const MIN_DENSITY = 5
 
     /* Compute total data span across all options. */
     const allDates = allOptions.flatMap((o) => o.series.map((p) => +p.date))
@@ -704,12 +715,10 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
         continue
       }
       const rangeMs = RANGE_MS[r]
-      /* Require data span >= half the range, AND at least 2 points
-       * inside the rolling window. */
       if (dataSpanMs < rangeMs / 2) continue
       const cutoff = now - rangeMs
       const ok = allOptions.some(
-        (o) => o.series.filter((p) => p.date.getTime() >= cutoff).length >= 2,
+        (o) => o.series.filter((p) => p.date.getTime() >= cutoff).length >= MIN_DENSITY,
       )
       if (ok) set.add(r)
     }
