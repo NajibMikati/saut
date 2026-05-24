@@ -284,9 +284,32 @@ function ChartInner({
     [xDomain, innerWidth],
   )
 
+  /* Y-axis is normally [0, 100] (it's percentage data). But when the
+   * series stays in a narrow band — e.g. a poll that's been ~50/50
+   * for weeks then jumped to 84/16 in the last hour — a 0–100 scale
+   * crushes the variation into a flat-looking line at every timeframe.
+   *
+   * For non-ALL ranges, if the data range is narrow (<25% spread), we
+   * tighten the axis to [min - pad, max + pad] so the spike is visible.
+   * For ALL we keep the standard 0–100 — it's the canonical view.
+   *
+   * Padding scales with the range so very-narrow data still gets some
+   * breathing room. We clamp to [0, 100] so the axis never lies. */
+  const yDomain = useMemo<[number, number]>(() => {
+    if (activeRange === 'ALL') return [0, 100]
+    const allValues = processedOptions.flatMap((o) => o.series.map((p) => p.value))
+    if (allValues.length < 2) return [0, 100]
+    const dMin = Math.min(...allValues)
+    const dMax = Math.max(...allValues)
+    const spread = dMax - dMin
+    if (spread > 25) return [0, 100]
+    const pad = Math.max(5, spread * 0.4)
+    return [Math.max(0, Math.floor(dMin - pad)), Math.min(100, Math.ceil(dMax + pad))]
+  }, [processedOptions, activeRange])
+
   const yScale = useMemo(
-    () => scaleLinear({ domain: [0, 100], range: [innerHeight, 0] }),
-    [innerHeight],
+    () => scaleLinear({ domain: yDomain, range: [innerHeight, 0] }),
+    [innerHeight, yDomain],
   )
 
   const [hoverX, setHoverX] = useState<number | null>(null)
@@ -401,7 +424,7 @@ function ChartInner({
           left={innerWidth}
           scale={yScale}
           numTicks={4}
-          tickFormat={(v) => `${v}%`}
+          tickFormat={(v) => `${Math.round(Number(v))}%`}
           hideAxisLine
           hideTicks
           tickLabelProps={() => ({
@@ -445,6 +468,30 @@ function ChartInner({
             afterClipId={afterClipId}
           />
         ))}
+
+        {/* Snapshot dots. Render a small circle at every individual
+         * data point so the user can SEE how many samples each
+         * timeframe contains. A 1H view with 5 snapshots will show 5
+         * dots; a 1M view with 200 snapshots will show 200 dots.
+         * Without this, a dense series and a sparse series can draw
+         * almost identical lines. We hide the dots when there are too
+         * many (>60 across all options combined) to avoid noise on the
+         * ALL view, and dim them while the user is hovering so the
+         * tooltip dots stay the focus. */}
+        {processedOptions.reduce((sum, o) => sum + o.series.length, 0) <= 60 &&
+          processedOptions.map((opt) =>
+            opt.series.map((p, idx) => (
+              <circle
+                key={`${opt.id}-dot-${idx}`}
+                cx={xScale(p.date)}
+                cy={yScale(p.value)}
+                r={2.25}
+                fill={opt.color}
+                opacity={isHovering ? 0.25 : 0.55}
+                pointerEvents="none"
+              />
+            )),
+          )}
 
         {hoverTransitions((styles, on) => {
           if (!on || hoverX == null || hoverDate == null) return null
@@ -607,6 +654,22 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
 
   if (!hasChartableData) return <OptionBars options={barOptions} />
 
+  /* Snapshot count for the active range. This is the *real* signal that
+   * tells the user "1H is showing fewer points than 1M" — without it,
+   * two visually-similar lines feel like the same data. We sum across
+   * all options so the count reflects the total density in the window. */
+  const visibleSnapshotCount = filteredOptions.reduce((sum, o) => sum + o.series.length, 0)
+  const optionCount = Math.max(1, filteredOptions.length)
+  const snapshotsPerOption = Math.round(visibleSnapshotCount / optionCount)
+  const rangeLabel: Record<Range, string> = {
+    '1H': 'last hour',
+    '6H': 'last 6 hours',
+    '1D': 'last 24 hours',
+    '1W': 'last 7 days',
+    '1M': 'last 30 days',
+    ALL: 'all time',
+  }
+
   return (
     <div>
       <div className="flex justify-end items-center gap-1 mb-3">
@@ -646,6 +709,17 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
           ) : null
         }
       </ParentSize>
+      {/* Density readout — confirms the timeframe filter is working
+          and gives visible feedback that switching pills actually
+          changed which data you're looking at. */}
+      <div className="flex items-center justify-between mt-2 px-1 text-[11px] text-text-tertiary tabular-nums">
+        <span>
+          {snapshotsPerOption} snapshot{snapshotsPerOption === 1 ? '' : 's'} · {rangeLabel[activeRange]}
+        </span>
+        <span className="text-text-faint">
+          {filteredOptions.length} option{filteredOptions.length === 1 ? '' : 's'}
+        </span>
+      </div>
     </div>
   )
 }

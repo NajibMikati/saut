@@ -3,30 +3,30 @@
 /**
  * Poll Insights — the analysis tab.
  *
- * Designed around one principle: surface the answer first, defend it
- * with charts after. The previous version was a flat list of charts
- * that buried the actual takeaway. The new layout reads top-to-bottom
- * as a story:
+ * Designed as an intelligence brief: dense, colorful, with the answer
+ * up top and the supporting data progressively below. Layout reads
+ * top-to-bottom as a story:
  *
- *   1. Hero takeaway      — "What's happening right now?"
- *   2. The Divide          — "What are the two strongest voices saying?"
- *   3. Momentum            — "Is this position hardening or eroding?"
- *   4. Where it's loud     — "Who's actually talking about this?"
- *   5. Top voices          — "Whose voices carried the conversation?"
- *   6. Source coverage     — "Which publications covered it?"
+ *   1. Hero takeaway       — leading option, point lead, 24h delta, sparkline
+ *   2. Snapshot stats      — total voices, engagement, reach, platforms, sources
+ *   3. The Divide          — strongest voice for vs against, side-by-side
+ *   4. Sentiment Distribution — colored horizontal bars per option
+ *   5. Momentum table      — 24h / 7d / 30d deltas with sparklines per row
+ *   6. Where it's loud     — voice activity over time + platform mix
+ *   7. Sentiment by Platform — colored cross-tab (X is supportive, Reddit divided, etc)
+ *   8. Top voices          — engagement-ranked feed
+ *   9. Source coverage     — publication chips
  *
- * We dropped two sections from the previous design:
- *   - "Sentiment Distribution" horizontal bar — duplicated the data
- *     already shown in the vote card and Overview chart.
- *   - "Sentiment by Platform" cross-tab — too dense to be useful at
- *     low voice counts, and visually crushed everything else.
+ * Every numerical surface uses tabular-nums so columns line up. Color
+ * palette comes from CHART_COLORS (poll options) + STANCE colors
+ * (Supportive/Critical/Neutral/Divided) + the platform brand colors.
  */
 
 import { useMemo, useCallback } from 'react'
 import { Group } from '@visx/group'
 import { scaleBand, scaleLinear, scaleTime } from '@visx/scale'
 import { AxisBottom, AxisLeft } from '@visx/axis'
-import { GridRows } from '@visx/grid'
+import { GridRows, GridColumns } from '@visx/grid'
 import { useTooltip, TooltipWithBounds } from '@visx/tooltip'
 import { localPoint } from '@visx/event'
 import { ParentSize } from '@visx/responsive'
@@ -36,21 +36,37 @@ import type { PollTrend, PollOption } from '@/types'
 import { FaXTwitter } from 'react-icons/fa6'
 import { FaRedditAlien, FaYoutube } from 'react-icons/fa'
 import { SiBluesky } from 'react-icons/si'
-import { Heart, TrendingUp, TrendingDown, Minus } from 'lucide-react'
+import { Heart, TrendingUp, TrendingDown, Minus, Users, Eye, Globe, Newspaper, Layers } from 'lucide-react'
 import { isRTL } from '@/lib/utils'
 
 const PLAT_META: Record<string, { icon: React.ComponentType<{ className?: string }>; color: string; label: string }> = {
-  x: { icon: FaXTwitter, color: '', label: 'X / Twitter' },
-  reddit: { icon: FaRedditAlien, color: '#FF4500', label: 'Reddit' },
-  youtube: { icon: FaYoutube, color: '#FF0000', label: 'YouTube' },
-  bluesky: { icon: SiBluesky, color: '#0085FF', label: 'Bluesky' },
+  x:        { icon: FaXTwitter,    color: '#000000', label: 'X / Twitter' },
+  reddit:   { icon: FaRedditAlien, color: '#FF4500', label: 'Reddit' },
+  youtube:  { icon: FaYoutube,     color: '#FF0000', label: 'YouTube' },
+  bluesky:  { icon: SiBluesky,     color: '#0085FF', label: 'Bluesky' },
 }
 
+/* Stance pill style. Each stance gets a colored pill + a colored cell
+ * background variant for the sentiment-by-platform table. */
 const STANCE_STYLE: Record<string, string> = {
   Supportive: 'bg-green-50 text-green-700 dark:bg-green-900/30 dark:text-green-400',
-  Critical: 'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400',
-  Divided: 'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
-  Neutral: 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400',
+  Critical:   'bg-red-50 text-red-700 dark:bg-red-900/30 dark:text-red-400',
+  Divided:    'bg-amber-50 text-amber-700 dark:bg-amber-900/30 dark:text-amber-400',
+  Neutral:    'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400',
+}
+
+const STANCE_TINT: Record<string, string> = {
+  Supportive: 'bg-green-50/60 dark:bg-green-900/15',
+  Critical:   'bg-red-50/60 dark:bg-red-900/15',
+  Divided:    'bg-amber-50/60 dark:bg-amber-900/15',
+  Neutral:    'bg-gray-50/60 dark:bg-gray-900/30',
+}
+
+const STANCE_BAR: Record<string, string> = {
+  Supportive: 'bg-green-500',
+  Critical:   'bg-red-500',
+  Divided:    'bg-amber-500',
+  Neutral:    'bg-gray-400',
 }
 
 interface Voice {
@@ -86,9 +102,7 @@ function computeChange(trends: PollTrend[], optionName: string, msAgo: number): 
   return latest.percentage - past.percentage
 }
 
-/* Tiny sparkline used inside the hero. Strips axes, labels, hovers —
- * just the line. We render at a fixed-ish ratio inside ParentSize so it
- * scales with the available width. */
+/* Tiny sparkline used inside the hero AND inside the momentum table. */
 function MiniSparkline({
   trends, optionName, color, width, height,
 }: { trends: PollTrend[]; optionName: string; color: string; width: number; height: number }) {
@@ -120,20 +134,28 @@ function MiniSparkline({
     .curve(curveMonotoneX)
   const d = generator(points) ?? ''
 
+  /* Soft area fill + crisp line. Area gives the sparkline visual
+   * weight without overwhelming the surrounding text — like a
+   * Bloomberg ticker. */
+  const areaPoints = points.map(p => `${xScale(p.date)},${yScale(p.value)}`).join(' ')
+  const areaPath = `M ${pad},${height - pad} L ${areaPoints.split(' ').map(p => p).join(' L ')} L ${width - pad},${height - pad} Z`
+
   return (
     <svg width={width} height={height} className="overflow-visible block">
-      <path d={d} fill="none" stroke={color} strokeWidth={2} strokeLinecap="round" strokeLinejoin="round" />
+      <path d={areaPath} fill={color} opacity={0.12} />
+      <path d={d} fill="none" stroke={color} strokeWidth={1.75} strokeLinecap="round" strokeLinejoin="round" />
       <circle
         cx={xScale(points[points.length - 1]!.date)}
         cy={yScale(points[points.length - 1]!.value)}
-        r={3}
+        r={2.75}
         fill={color}
       />
     </svg>
   )
 }
 
-/* Volume bar chart (kept from previous version, slightly slimmed). */
+/* Volume-of-voices bar chart. Slate fill keeps it neutral so the
+ * eye goes to the sentiment-coloured charts instead. */
 function VolumeBarChart({ data, width, height }: { data: { date: string; count: number }[]; width: number; height: number }) {
   const { showTooltip, hideTooltip, tooltipData, tooltipLeft, tooltipTop, tooltipOpen } =
     useTooltip<{ date: string; count: number }>()
@@ -166,8 +188,9 @@ function VolumeBarChart({ data, width, height }: { data: { date: string; count: 
               width={xScale.bandwidth()}
               height={ih - yScale(d.count)}
               rx={3}
-              fill="#94a3b8"
-              className="transition-opacity hover:opacity-80"
+              fill="#3b82f6"
+              opacity={0.85}
+              className="transition-opacity hover:opacity-100"
               onMouseMove={(e) => handleHover(e, d)}
               onMouseLeave={hideTooltip}
             />
@@ -195,8 +218,80 @@ function VolumeBarChart({ data, width, height }: { data: { date: string; count: 
   )
 }
 
-/* Inline platform pill used in the divide cards. Mirrors the colour
- * conventions used elsewhere on the poll page. */
+/* Colored horizontal bars showing share of discourse per option. The
+ * color matches the line color used in the Overview chart so the eye
+ * can connect "this is the option that's leading" between tabs. */
+function SentimentBars({ options, width, height }: {
+  options: { name: string; percentage: number; color: string }[]
+  width: number; height: number
+}) {
+  const { showTooltip, hideTooltip, tooltipData, tooltipLeft, tooltipTop, tooltipOpen } =
+    useTooltip<{ name: string; percentage: number; color: string }>()
+
+  const margin = { top: 4, right: 56, bottom: 4, left: 8 }
+  const iw = width - margin.left - margin.right
+  const ih = height - margin.top - margin.bottom
+
+  const yScale = useMemo(() => scaleBand({
+    domain: options.map(o => o.name), range: [0, ih], padding: 0.32,
+  }), [options, ih])
+
+  const xScale = useMemo(() => scaleLinear({
+    domain: [0, 100], range: [0, iw],
+  }), [iw])
+
+  if (iw <= 0 || ih <= 0) return null
+
+  return (
+    <div className="relative" style={{ outline: 'none', userSelect: 'none' }}>
+      <svg width={width} height={height}>
+        <Group top={margin.top} left={margin.left}>
+          <GridColumns scale={xScale} height={ih} stroke="var(--saut-border, rgba(0,0,0,0.06))" strokeDasharray="1,4" numTicks={5} />
+          {options.map(opt => {
+            const barY = yScale(opt.name) ?? 0
+            const barH = yScale.bandwidth()
+            const barW = xScale(opt.percentage)
+            return (
+              <Group key={opt.name}>
+                <rect x={0} y={barY} width={iw} height={barH} rx={5} fill="var(--saut-border, rgba(0,0,0,0.04))" />
+                <rect
+                  x={0} y={barY} width={barW} height={barH} rx={5}
+                  fill={opt.color}
+                  className="transition-[width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]"
+                  onMouseMove={(e) => {
+                    const pt = localPoint(e)
+                    if (pt) showTooltip({ tooltipData: opt, tooltipLeft: pt.x, tooltipTop: pt.y - 12 })
+                  }}
+                  onMouseLeave={hideTooltip}
+                />
+                <text
+                  x={barW + 8} y={barY + barH / 2}
+                  dy="0.35em" fontSize={13} fontWeight={700}
+                  fill="var(--saut-text, #000)"
+                  style={{ fontVariantNumeric: 'tabular-nums' }}
+                >
+                  {opt.percentage}%
+                </text>
+              </Group>
+            )
+          })}
+        </Group>
+      </svg>
+      {tooltipOpen && tooltipData && (
+        <TooltipWithBounds left={tooltipLeft} top={tooltipTop} unstyled applyPositionStyle className="pointer-events-none z-10">
+          <div className="bg-white dark:bg-gray-800 rounded-lg shadow-lg border border-gray-100 dark:border-gray-700 px-3 py-2">
+            <div className="flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full" style={{ backgroundColor: tooltipData.color }} />
+              <span className="text-xs text-gray-500 truncate max-w-[200px]">{tooltipData.name}</span>
+            </div>
+            <p className="text-sm font-semibold text-text mt-0.5">{tooltipData.percentage}%</p>
+          </div>
+        </TooltipWithBounds>
+      )}
+    </div>
+  )
+}
+
 function PlatformBadge({ platform }: { platform: string }) {
   const meta = PLAT_META[platform]
   const Icon = meta?.icon
@@ -204,14 +299,13 @@ function PlatformBadge({ platform }: { platform: string }) {
     return <span className="text-[11px] text-text-tertiary uppercase tracking-wider">{platform}</span>
   }
   return (
-    <span className="inline-flex items-center gap-1.5 text-[11px] text-text-tertiary uppercase tracking-wider">
-      <span style={meta.color ? { color: meta.color } : undefined}><Icon className="w-3 h-3" /></span>
-      {meta.label}
+    <span className="inline-flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider" style={{ color: meta.color }}>
+      <Icon className="w-3 h-3" />
+      <span className="text-text-secondary">{meta.label}</span>
     </span>
   )
 }
 
-/* Card showing the strongest voice on one side of the divide. */
 function DivideCard({
   side, optionName, percentage, color, voice,
 }: {
@@ -221,13 +315,22 @@ function DivideCard({
   color: string
   voice: Voice | null
 }) {
+  /* Side-tinted backgrounds — leading gets a soft tint of the option
+   * color, opposing gets a neutral surface. The contrast cues the
+   * reader before they read a single word. */
+  const tint = side === 'leading'
+    ? { backgroundColor: `${color}10`, borderColor: `${color}40` }
+    : undefined
   return (
-    <div className="rounded-xl border border-border bg-bg-secondary/40 p-4 sm:p-5 flex flex-col">
+    <div
+      className="rounded-xl border border-border bg-bg-secondary/40 p-4 sm:p-5 flex flex-col"
+      style={tint}
+    >
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-text-tertiary">
-          {side === 'leading' ? 'Leading' : 'Opposing'}
+        <span className="text-[10px] font-semibold uppercase tracking-[0.1em]" style={{ color: side === 'leading' ? color : 'var(--saut-text-tertiary)' }}>
+          {side === 'leading' ? '▲ Leading' : 'Opposing'}
         </span>
-        <span className="inline-flex items-center gap-1.5 text-[11px] font-medium text-text-tertiary tabular-nums">
+        <span className="inline-flex items-center gap-1.5 text-[12px] font-bold tabular-nums" style={{ color }}>
           <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: color }} />
           {percentage}%
         </span>
@@ -243,7 +346,7 @@ function DivideCard({
           >
             &ldquo;{voice.quote}&rdquo;
           </p>
-          <div className="flex items-center justify-between mt-auto pt-2">
+          <div className="flex items-center justify-between mt-auto pt-2 border-t border-border-subtle">
             {voice.url ? (
               <a
                 href={voice.url}
@@ -271,11 +374,27 @@ function DivideCard({
   )
 }
 
+/* Single stat tile for the snapshot row. Colored icon + tabular number. */
+function StatTile({ label, value, icon: Icon, color }: { label: string; value: string; icon: React.ComponentType<{ className?: string }>; color: string }) {
+  return (
+    <div className="rounded-lg border border-border bg-bg-secondary/40 p-3 sm:p-4 flex items-center gap-3">
+      <div
+        className="w-9 h-9 rounded-lg flex items-center justify-center shrink-0"
+        style={{ backgroundColor: `${color}15`, color }}
+      >
+        <Icon className="w-4 h-4" />
+      </div>
+      <div className="min-w-0">
+        <p className="text-[10px] font-semibold uppercase tracking-[0.08em] text-text-tertiary mb-0.5">{label}</p>
+        <p className="text-base sm:text-lg font-bold text-text tabular-nums leading-none">{value}</p>
+      </div>
+    </div>
+  )
+}
+
 export function PollInsights({ trends, options, optionNames, voices, sources, platCounts }: Props) {
   const totalVoices = voices.length
 
-  /* Sort options by current percentage so the leading option always
-   * gets pole position in derived components below. */
   const sortedOptions = useMemo(
     () => [...options].sort((a, b) => b.percentage - a.percentage),
     [options],
@@ -284,16 +403,24 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
   const opposing = sortedOptions[1]
   const leadGap = leading && opposing ? leading.percentage - opposing.percentage : null
 
-  /* 24h delta for the leading option — the headline number on the hero.
-   * If trends history is too short to compute, we fall back to "—". */
+  /* Color map — uses CHART_COLORS in the original option order so the
+   * "leading" card stays e.g. green even if the leading option happens
+   * to be the second one in the original poll definition. */
+  const optionColorByName = useMemo(() => {
+    const m = new Map<string, string>()
+    options.forEach((o, i) => {
+      m.set(o.name, CHART_COLORS[i % CHART_COLORS.length]!)
+    })
+    return m
+  }, [options])
+
   const leadingDelta24h = useMemo(() => {
     if (!leading) return null
     return computeChange(trends, leading.name, 86_400_000)
   }, [trends, leading])
 
-  /* Strongest-voice picker per side. Sort by engagement desc, take the
-   * top one. Falls back to most-recent voice if engagement isn't
-   * populated for any voice on that side (typical for fresh polls). */
+  /* Strongest-voice picker per side. Engagement-ranked, falls back to
+   * recency when no voice on the side has populated engagement. */
   const topByside = useMemo(() => {
     const byside: Record<'for' | 'against', Voice[]> = { for: [], against: [] }
     for (const v of voices) byside[v.side].push(v)
@@ -312,13 +439,26 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
     return { for: pick(byside.for), against: pick(byside.against) }
   }, [voices])
 
-  /* Map each option to a side ('for' / 'against') by index. The vote
-   * pipeline tags voices by side, so we infer that the first option is
-   * "for" and the second is "against" — same convention used in vote
-   * counting. This is a simplification and works for the binary case
-   * which is 95% of polls; multi-option polls just show the top two. */
   const leadingVoice = topByside.for
   const opposingVoice = topByside.against
+
+  /* Aggregate engagement + reach proxies for the stat tiles. */
+  const totalEngagement = useMemo(
+    () => voices.reduce((sum, v) => sum + (v.engagement ?? 0), 0),
+    [voices],
+  )
+  const voicesLast24h = useMemo(() => {
+    const cutoff = Date.now() - 86_400_000
+    return voices.filter(v => v.postedAt && new Date(v.postedAt).getTime() >= cutoff).length
+  }, [voices])
+
+  const barOptions = useMemo(() =>
+    options.map((opt, i) => ({
+      name: opt.name,
+      percentage: opt.percentage,
+      color: CHART_COLORS[i % CHART_COLORS.length]!,
+    })),
+  [options])
 
   const momentum = useMemo(() => {
     if (trends.length === 0) return []
@@ -343,6 +483,16 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
     return Object.entries(buckets).map(([date, count]) => ({ date, count })).slice(-14)
   }, [voices])
 
+  const sentimentByPlatform = useMemo(() => {
+    const result: Record<string, Record<string, number>> = {}
+    for (const v of voices) {
+      if (!result[v.platform]) result[v.platform] = {}
+      const stance = v.stance ?? 'Neutral'
+      result[v.platform]![stance] = (result[v.platform]![stance] ?? 0) + 1
+    }
+    return result
+  }, [voices])
+
   const topVoices = useMemo(() =>
     [...voices].sort((a, b) => (b.engagement ?? 0) - (a.engagement ?? 0)).slice(0, 5),
   [voices])
@@ -353,10 +503,9 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
     if (v === null) return <span className="text-text-faint">&mdash;</span>
     const cls = v > 1 ? 'text-saut-supportive' : v < -1 ? 'text-saut-critical' : 'text-text-tertiary'
     const arrow = v > 1 ? '\u25B2' : v < -1 ? '\u25BC' : ''
-    return <span className={`${cls} tabular-nums`}>{arrow} {v >= 0 ? '+' : ''}{v.toFixed(1)}</span>
+    return <span className={`${cls} tabular-nums font-semibold`}>{arrow} {v >= 0 ? '+' : ''}{v.toFixed(1)}</span>
   }
 
-  /* Direction icon + colour for the hero's 24h delta. */
   const deltaMeta = (() => {
     if (leadingDelta24h == null) return null
     if (leadingDelta24h > 1) return { Icon: TrendingUp, cls: 'text-saut-supportive', label: 'rising' }
@@ -364,43 +513,48 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
     return { Icon: Minus, cls: 'text-text-tertiary', label: 'stable' }
   })()
 
+  const leadingColor = leading ? optionColorByName.get(leading.name) ?? CHART_COLORS[0]! : CHART_COLORS[0]!
+  const opposingColor = opposing ? optionColorByName.get(opposing.name) ?? CHART_COLORS[1]! : CHART_COLORS[1]!
+
   return (
     <div className="space-y-10">
-      {/* ── HERO TAKEAWAY ─────────────────────────────────────────
-          The single most important read on the page: who's leading,
-          by how much, and which way it's moving. We let the
-          percentage breathe (5xl typography, tabular-nums) so it
-          functions as the visual anchor. */}
+      {/* ── HERO TAKEAWAY ───────────────────────────────────────── */}
       {leading && (
-        <section className="rounded-xl border border-border bg-bg-secondary/30 p-5 sm:p-6">
+        <section
+          className="rounded-xl border p-5 sm:p-6"
+          style={{ backgroundColor: `${leadingColor}08`, borderColor: `${leadingColor}30` }}
+        >
           <div className="flex flex-col sm:flex-row sm:items-end sm:justify-between gap-4">
             <div className="min-w-0">
-              <p className="text-[10px] font-semibold uppercase tracking-[0.1em] text-text-tertiary mb-2">
+              <p
+                className="text-[10px] font-semibold uppercase tracking-[0.1em] mb-2 inline-flex items-center gap-1.5"
+                style={{ color: leadingColor }}
+              >
+                <span className="w-1.5 h-1.5 rounded-full" style={{ backgroundColor: leadingColor }} />
                 Currently leading
               </p>
               <p className="text-base sm:text-lg text-text font-medium leading-snug mb-3">
                 &ldquo;{leading.name}&rdquo;
               </p>
-              <div className="flex items-baseline gap-3">
-                <span className="text-4xl sm:text-5xl font-bold text-text tabular-nums tracking-[-0.02em]">
+              <div className="flex items-baseline gap-3 flex-wrap">
+                <span className="text-4xl sm:text-5xl font-bold tabular-nums tracking-[-0.02em]" style={{ color: leadingColor }}>
                   {leading.percentage}<span className="text-2xl text-text-tertiary">%</span>
                 </span>
                 {leadGap != null && leadGap > 0 && (
-                  <span className="text-sm text-text-secondary tabular-nums">
+                  <span className="text-sm text-text-secondary tabular-nums font-medium">
                     +{leadGap}pt lead
                   </span>
                 )}
               </div>
             </div>
 
-            {/* Delta + sparkline cluster */}
             <div className="flex items-center gap-5 sm:gap-6">
               {deltaMeta && (
                 <div className="flex flex-col items-start sm:items-end">
                   <span className="text-[10px] font-semibold uppercase tracking-[0.1em] text-text-tertiary mb-1">
                     24h
                   </span>
-                  <span className={`flex items-center gap-1.5 text-sm font-semibold tabular-nums ${deltaMeta.cls}`}>
+                  <span className={`flex items-center gap-1.5 text-sm font-bold tabular-nums ${deltaMeta.cls}`}>
                     <deltaMeta.Icon className="w-4 h-4" />
                     {leadingDelta24h! >= 0 ? '+' : ''}{leadingDelta24h!.toFixed(1)}
                   </span>
@@ -413,7 +567,7 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
                       <MiniSparkline
                         trends={trends}
                         optionName={leading.name}
-                        color={CHART_COLORS[0]!}
+                        color={leadingColor}
                         width={width}
                         height={height}
                       />
@@ -423,27 +577,21 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
               )}
             </div>
           </div>
-
-          <div className="flex items-center gap-4 mt-5 pt-4 border-t border-border-subtle text-xs text-text-tertiary">
-            {totalVoices > 0 && <span className="tabular-nums">{totalVoices} {totalVoices === 1 ? 'voice' : 'voices'}</span>}
-            {publications.length > 0 && (
-              <span className="tabular-nums">
-                {publications.length} {publications.length === 1 ? 'publication' : 'publications'}
-              </span>
-            )}
-            {Object.keys(platCounts).length > 0 && (
-              <span className="tabular-nums">
-                {Object.keys(platCounts).length} {Object.keys(platCounts).length === 1 ? 'platform' : 'platforms'}
-              </span>
-            )}
-          </div>
         </section>
       )}
 
-      {/* ── THE DIVIDE ─────────────────────────────────────────────
-          Two-column view of the strongest voice on each side. This is
-          the most screenshottable element on the page — the section
-          someone would clip and share. */}
+      {/* ── SNAPSHOT STATS ──────────────────────────────────────── */}
+      <section>
+        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-2.5">
+          <StatTile label="Voices"      value={totalVoices.toString()}                            icon={Users}     color="#3b82f6" />
+          <StatTile label="Engagement"  value={fmtEng(totalEngagement)}                           icon={Heart}     color="#ec4899" />
+          <StatTile label="Last 24h"    value={voicesLast24h.toString()}                          icon={Eye}       color="#8b5cf6" />
+          <StatTile label="Platforms"   value={Object.keys(platCounts).length.toString()}        icon={Layers}    color="#f97316" />
+          <StatTile label="Sources"     value={`${sources.length}`}                               icon={Newspaper} color="#06b6d4" />
+        </div>
+      </section>
+
+      {/* ── THE DIVIDE ──────────────────────────────────────────── */}
       {(leadingVoice || opposingVoice) && leading && opposing && (
         <section>
           <h3 className="text-base font-semibold text-text mb-1">The Divide</h3>
@@ -453,36 +601,56 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
               side="leading"
               optionName={leading.name}
               percentage={leading.percentage}
-              color={CHART_COLORS[0]!}
+              color={leadingColor}
               voice={leadingVoice}
             />
             <DivideCard
               side="opposing"
               optionName={opposing.name}
               percentage={opposing.percentage}
-              color={CHART_COLORS[1]!}
+              color={opposingColor}
               voice={opposingVoice}
             />
           </div>
         </section>
       )}
 
-      {/* ── MOMENTUM ───────────────────────────────────────────────
-          Existing table — kept verbatim. The 24h column already
-          appears on the hero, but the 7d / 30d give the longer-arc
-          view that the hero can't fit. */}
+      {/* ── SENTIMENT DISTRIBUTION (restored) ───────────────────── */}
+      {barOptions.length > 0 && (
+        <section>
+          <h3 className="text-base font-semibold text-text mb-1">Sentiment Distribution</h3>
+          <p className="text-sm text-text-tertiary mb-4">Current share of discourse, colored by option</p>
+          <div className="rounded-lg border border-border bg-bg-secondary/30 p-4 sm:p-5">
+            <div className="mb-3 flex flex-wrap gap-x-4 gap-y-1">
+              {barOptions.map(opt => (
+                <span key={opt.name} className="inline-flex items-center gap-1.5">
+                  <span className="w-2 h-2 rounded-full" style={{ backgroundColor: opt.color }} />
+                  <span className="text-xs text-text-secondary truncate max-w-[200px]">{opt.name}</span>
+                </span>
+              ))}
+            </div>
+            <ParentSize debounceTime={100}>
+              {({ width }) => width > 0 ? <SentimentBars options={barOptions} width={width} height={Math.max(barOptions.length * 52, 130)} /> : null}
+            </ParentSize>
+          </div>
+        </section>
+      )}
+
+      {/* ── MOMENTUM (with sparkline per row) ───────────────────── */}
       {momentum.length > 0 && (
         <section>
-          <h3 className="text-base font-semibold text-text mb-4">Momentum</h3>
-          <div className="border border-border rounded-lg overflow-x-auto">
-            <table className="w-full text-sm" style={{ minWidth: 420 }}>
+          <h3 className="text-base font-semibold text-text mb-1">Momentum</h3>
+          <p className="text-sm text-text-tertiary mb-4">How each option moved over the last day, week, month</p>
+          <div className="border border-border rounded-lg overflow-x-auto bg-bg-secondary/30">
+            <table className="w-full text-sm" style={{ minWidth: 540 }}>
               <thead>
-                <tr className="border-b border-border-subtle text-text-tertiary text-xs">
-                  <th className="text-left px-3 sm:px-4 py-2.5 font-medium">Option</th>
-                  <th className="text-right px-2 sm:px-4 py-2.5 font-medium w-14 sm:w-16">Current</th>
-                  <th className="text-right px-2 sm:px-4 py-2.5 font-medium w-14 sm:w-20">24h</th>
-                  <th className="text-right px-2 sm:px-4 py-2.5 font-medium w-14 sm:w-20">7d</th>
-                  <th className="text-right px-2 sm:px-4 py-2.5 font-medium w-14 sm:w-20">30d</th>
+                <tr className="border-b border-border-subtle text-text-tertiary text-xs uppercase tracking-wider">
+                  <th className="text-left px-3 sm:px-4 py-3 font-semibold">Option</th>
+                  <th className="text-right px-2 sm:px-3 py-3 font-semibold w-14 sm:w-16">Now</th>
+                  <th className="text-right px-2 sm:px-3 py-3 font-semibold w-14 sm:w-20">24h</th>
+                  <th className="text-right px-2 sm:px-3 py-3 font-semibold w-14 sm:w-20">7d</th>
+                  <th className="text-right px-2 sm:px-3 py-3 font-semibold w-14 sm:w-20">30d</th>
+                  <th className="text-right px-2 sm:px-3 py-3 font-semibold w-[88px] sm:w-[120px]">Trend</th>
                 </tr>
               </thead>
               <tbody>
@@ -490,14 +658,23 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
                   <tr key={m.name} className={i > 0 ? 'border-t border-border-subtle' : ''}>
                     <td className="px-3 sm:px-4 py-3">
                       <div className="flex items-center gap-2">
-                        <span className="w-2 h-2 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
-                        <span className="text-text truncate max-w-[120px] sm:max-w-[200px]">{m.name}</span>
+                        <span className="w-2.5 h-2.5 rounded-full shrink-0" style={{ backgroundColor: m.color }} />
+                        <span className="text-text font-medium truncate max-w-[120px] sm:max-w-[200px]">{m.name}</span>
                       </div>
                     </td>
-                    <td className="px-2 sm:px-4 py-3 text-right font-semibold text-text tabular-nums">{m.current}%</td>
-                    <td className="px-2 sm:px-4 py-3 text-right text-sm">{formatChange(m.d24h)}</td>
-                    <td className="px-2 sm:px-4 py-3 text-right text-sm">{formatChange(m.d7d)}</td>
-                    <td className="px-2 sm:px-4 py-3 text-right text-sm">{formatChange(m.d30d)}</td>
+                    <td className="px-2 sm:px-3 py-3 text-right font-bold tabular-nums" style={{ color: m.color }}>{m.current}%</td>
+                    <td className="px-2 sm:px-3 py-3 text-right">{formatChange(m.d24h)}</td>
+                    <td className="px-2 sm:px-3 py-3 text-right">{formatChange(m.d7d)}</td>
+                    <td className="px-2 sm:px-3 py-3 text-right">{formatChange(m.d30d)}</td>
+                    <td className="px-2 sm:px-3 py-3">
+                      <div className="h-7 ml-auto" style={{ width: 88 }}>
+                        <ParentSize debounceTime={100}>
+                          {({ width, height }) => width > 0 ? (
+                            <MiniSparkline trends={trends} optionName={m.name} color={m.color} width={width} height={height} />
+                          ) : null}
+                        </ParentSize>
+                      </div>
+                    </td>
                   </tr>
                 ))}
               </tbody>
@@ -506,19 +683,16 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
         </section>
       )}
 
-      {/* ── WHERE IT'S LOUD ────────────────────────────────────────
-          Volume chart + platform breakdown live next to each other —
-          they answer the same "where's this conversation happening?"
-          question from two complementary angles (when vs. where). */}
+      {/* ── WHERE IT'S LOUD ─────────────────────────────────────── */}
       {(volumeData.length > 2 || Object.keys(platCounts).length > 0) && (
         <section>
           <h3 className="text-base font-semibold text-text mb-1">Where it&apos;s loud</h3>
           <p className="text-sm text-text-tertiary mb-4">Volume of voices over time and across platforms</p>
 
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
             {volumeData.length > 2 && (
               <div className="rounded-lg border border-border bg-bg-secondary/30 p-4">
-                <p className="text-xs font-medium text-text-tertiary mb-3 uppercase tracking-wider">Voice activity</p>
+                <p className="text-xs font-semibold text-text-tertiary mb-3 uppercase tracking-wider">Voice activity</p>
                 <ParentSize debounceTime={100}>
                   {({ width }) => width > 0 ? <VolumeBarChart data={volumeData} width={width} height={180} /> : null}
                 </ParentSize>
@@ -527,32 +701,34 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
 
             {Object.keys(platCounts).length > 0 && (
               <div className="rounded-lg border border-border bg-bg-secondary/30 p-4">
-                <p className="text-xs font-medium text-text-tertiary mb-3 uppercase tracking-wider">Platform mix</p>
-                <div className="space-y-2.5">
+                <p className="text-xs font-semibold text-text-tertiary mb-3 uppercase tracking-wider">Platform mix</p>
+                <div className="space-y-3">
                   {Object.entries(platCounts).sort((a, b) => b[1] - a[1]).map(([p, count]) => {
                     const meta = PLAT_META[p]
                     const Icon = meta?.icon
+                    const barColor = meta?.color || '#94a3b8'
                     const pct = totalVoices > 0 ? Math.round((count / totalVoices) * 100) : 0
                     return (
                       <div key={p} className="flex items-center gap-3">
                         <div className="flex items-center gap-2 w-[120px] shrink-0 min-w-0">
                           {Icon ? (
-                            <span style={meta?.color ? { color: meta.color } : undefined}>
+                            <span style={{ color: barColor }}>
                               <Icon className="w-3.5 h-3.5" />
                             </span>
                           ) : (
                             <span className="text-xs">{p}</span>
                           )}
-                          <span className="text-sm text-text truncate">{meta?.label ?? p}</span>
+                          <span className="text-sm text-text font-medium truncate">{meta?.label ?? p}</span>
                         </div>
-                        <div className="flex-1 h-1.5 rounded-full bg-bg-tertiary overflow-hidden">
+                        <div className="flex-1 h-2 rounded-full bg-bg-tertiary overflow-hidden">
                           <div
                             className="h-full rounded-full transition-[width] duration-500 ease-[cubic-bezier(0.23,1,0.32,1)]"
-                            style={{ width: `${pct}%`, backgroundColor: meta?.color || '#94a3b8' }}
+                            style={{ width: `${pct}%`, backgroundColor: barColor }}
                           />
                         </div>
-                        <span className="text-xs text-text-secondary tabular-nums w-12 text-right shrink-0">
-                          {count} <span className="text-text-tertiary">·{pct}%</span>
+                        <span className="text-xs tabular-nums w-[78px] text-right shrink-0">
+                          <span className="font-semibold text-text">{count}</span>
+                          <span className="text-text-tertiary"> · {pct}%</span>
                         </span>
                       </div>
                     )
@@ -564,33 +740,98 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
         </section>
       )}
 
-      {/* ── TOP VOICES ──────────────────────────────────────────────
-          Existing list, kept. Acts as a deeper read after the hero +
-          divide cards have already shown the highlights. */}
+      {/* ── SENTIMENT BY PLATFORM (restored, with stance colors) ──── */}
+      {Object.keys(sentimentByPlatform).length > 0 && (
+        <section>
+          <h3 className="text-base font-semibold text-text mb-1">Sentiment by Platform</h3>
+          <p className="text-sm text-text-tertiary mb-4">How each platform&apos;s voices break down across stances</p>
+          <div className="border border-border rounded-lg overflow-x-auto bg-bg-secondary/30">
+            <table className="w-full text-sm" style={{ minWidth: 480 }}>
+              <thead>
+                <tr className="border-b border-border-subtle text-text-tertiary text-xs uppercase tracking-wider">
+                  <th className="text-left px-4 py-3 font-semibold">Platform</th>
+                  {(['Supportive', 'Critical', 'Neutral', 'Divided'] as const).map(s => (
+                    <th key={s} className="text-right px-2 sm:px-3 py-3 font-semibold">
+                      <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full ${STANCE_STYLE[s]}`}>
+                        <span className={`w-1.5 h-1.5 rounded-full ${STANCE_BAR[s]}`} />
+                        {s}
+                      </span>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {Object.entries(sentimentByPlatform).sort((a, b) => {
+                  const totalA = Object.values(a[1]).reduce((s, v) => s + v, 0)
+                  const totalB = Object.values(b[1]).reduce((s, v) => s + v, 0)
+                  return totalB - totalA
+                }).map(([plat, stances], i) => {
+                  const meta = PLAT_META[plat]
+                  const Icon = meta?.icon
+                  const total = Object.values(stances).reduce((s, v) => s + v, 0)
+                  return (
+                    <tr key={plat} className={i > 0 ? 'border-t border-border-subtle' : ''}>
+                      <td className="px-4 py-3">
+                        <div className="flex items-center gap-2">
+                          {Icon && <span style={{ color: meta?.color ?? 'inherit' }}><Icon className="w-3.5 h-3.5" /></span>}
+                          <span className="text-text font-medium">{meta?.label ?? plat}</span>
+                          <span className="text-xs text-text-tertiary tabular-nums">({total})</span>
+                        </div>
+                      </td>
+                      {(['Supportive', 'Critical', 'Neutral', 'Divided'] as const).map(s => {
+                        const c = stances[s] ?? 0
+                        const p = total > 0 ? Math.round((c / total) * 100) : 0
+                        return (
+                          <td
+                            key={s}
+                            className={`px-2 sm:px-3 py-3 text-right tabular-nums ${c > 0 ? STANCE_TINT[s] : ''}`}
+                          >
+                            {c > 0 ? (
+                              <span>
+                                <span className="text-text font-semibold">{c}</span>
+                                <span className="text-text-tertiary text-xs"> · {p}%</span>
+                              </span>
+                            ) : (
+                              <span className="text-text-faint">—</span>
+                            )}
+                          </td>
+                        )
+                      })}
+                    </tr>
+                  )
+                })}
+              </tbody>
+            </table>
+          </div>
+        </section>
+      )}
+
+      {/* ── TOP VOICES ──────────────────────────────────────────── */}
       {topVoices.length > 0 && (
         <section>
-          <h3 className="text-base font-semibold text-text mb-4">Top voices</h3>
+          <h3 className="text-base font-semibold text-text mb-1">Top Voices</h3>
+          <p className="text-sm text-text-tertiary mb-4">The most engaged-with voices on this poll</p>
           <div className="space-y-2">
             {topVoices.map((v, idx) => {
               const meta = PLAT_META[v.platform]
               const Icon = meta?.icon
               return (
-                <div key={`${v.handle}-${idx}`} className="flex items-start gap-3 rounded-lg border border-border-subtle p-3 hover:border-text-faint transition-colors">
+                <div key={`${v.handle}-${idx}`} className="flex items-start gap-3 rounded-lg border border-border-subtle bg-bg-secondary/30 p-3 hover:border-text-faint transition-colors">
                   <div className="shrink-0 mt-0.5">
-                    {Icon && <span style={meta?.color ? { color: meta.color } : undefined}><Icon className="w-4 h-4" /></span>}
+                    {Icon && <span style={{ color: meta?.color ?? 'inherit' }}><Icon className="w-4 h-4" /></span>}
                   </div>
                   <div className="min-w-0 flex-1">
-                    <div className="flex items-center gap-2 mb-0.5">
+                    <div className="flex items-center gap-2 mb-0.5 flex-wrap">
                       {v.url ? (
-                        <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-sm text-blue-600 dark:text-blue-400 hover:underline truncate">{v.handle || v.name}</a>
+                        <a href={v.url} target="_blank" rel="noopener noreferrer" className="text-sm font-medium text-text hover:underline truncate">{v.handle || v.name}</a>
                       ) : (
-                        <span className="text-sm text-text-secondary truncate">{v.handle || v.name}</span>
+                        <span className="text-sm font-medium text-text-secondary truncate">{v.handle || v.name}</span>
                       )}
-                      {v.stance && <span className={`text-xs px-1.5 py-0.5 rounded-full ${STANCE_STYLE[v.stance] ?? STANCE_STYLE.Neutral}`}>{v.stance}</span>}
+                      {v.stance && <span className={`text-[10px] px-1.5 py-0.5 rounded-full font-medium ${STANCE_STYLE[v.stance] ?? STANCE_STYLE.Neutral}`}>{v.stance}</span>}
                     </div>
                     <p className="text-sm text-text line-clamp-2" dir={isRTL(v.quote) ? 'rtl' : 'ltr'}>{v.quote}</p>
                     {v.engagement != null && v.engagement > 0 && (
-                      <span className="flex items-center gap-1 text-xs text-text-tertiary mt-1 tabular-nums"><Heart className="w-3 h-3" />{fmtEng(v.engagement)}</span>
+                      <span className="flex items-center gap-1 text-xs text-text-tertiary mt-1.5 tabular-nums"><Heart className="w-3 h-3" />{fmtEng(v.engagement)}</span>
                     )}
                   </div>
                 </div>
@@ -600,16 +841,28 @@ export function PollInsights({ trends, options, optionNames, voices, sources, pl
         </section>
       )}
 
-      {/* ── SOURCE COVERAGE ─────────────────────────────────────────
-          One-line summary kept for now. The full source list is
-          rendered in the Sources tab so we don't duplicate. */}
+      {/* ── SOURCE COVERAGE ─────────────────────────────────────── */}
       {sources.length > 0 && (
         <section>
-          <h3 className="text-base font-semibold text-text mb-2">Source coverage</h3>
-          <p className="text-sm text-text-secondary">
+          <h3 className="text-base font-semibold text-text mb-1">Source Coverage</h3>
+          <p className="text-sm text-text-tertiary mb-4">
             {sources.length} {sources.length === 1 ? 'source' : 'sources'} from{' '}
             {publications.length} {publications.length === 1 ? 'publication' : 'publications'}
           </p>
+          <div className="flex flex-wrap gap-2">
+            {publications.slice(0, 12).map((pub) => (
+              <span
+                key={pub}
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs bg-bg-secondary/60 border border-border text-text-secondary"
+              >
+                <Globe className="w-3 h-3 text-text-tertiary" />
+                {pub}
+              </span>
+            ))}
+            {publications.length > 12 && (
+              <span className="text-xs text-text-tertiary self-center">+{publications.length - 12} more</span>
+            )}
+          </div>
         </section>
       )}
     </div>
