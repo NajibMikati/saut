@@ -21,9 +21,8 @@
 import { createServiceClient } from '@/lib/supabase/server'
 import { updatePollStats } from './stats'
 import { resolvePollImage } from './image-resolver'
+import { writeSnapshotsIfChanged } from './snapshots'
 
-const SNAPSHOT_STALE_MIN = 30
-const SNAPSHOT_STALE_MS = SNAPSHOT_STALE_MIN * 60_000
 const AVATAR_CAP_PER_RUN = 10
 const EXTERNAL_URL_CAP_PER_RUN = 20
 
@@ -240,59 +239,18 @@ export async function reconcileAllLivePolls(): Promise<ReconciliationResult> {
     errors.push(`updatePollStats: ${e instanceof Error ? e.message : String(e)}`)
   }
 
-  // (ii) Trend snapshots. Pull the most recent snapshot_at per poll in
-  // one query (PostgREST: order desc + limit 1 per poll isn't native,
-  // so we pull a small recent window and reduce client-side).
-  const cutoff = new Date(Date.now() - 2 * SNAPSHOT_STALE_MS).toISOString()
-  const { data: recentTrends } = await supabase
-    .from('poll_trends')
-    .select('poll_id, snapshot_at')
-    .in('poll_id', pollIds)
-    .gte('snapshot_at', cutoff)
-    .order('snapshot_at', { ascending: false })
-    .limit(10_000)
-
-  const lastSnapshotAt = new Map<string, number>()
-  for (const r of recentTrends ?? []) {
-    const t = +new Date(r.snapshot_at as string)
-    const cur = lastSnapshotAt.get(r.poll_id as string)
-    if (cur === undefined || t > cur) lastSnapshotAt.set(r.poll_id as string, t)
-  }
-  const now = Date.now()
-  const pollsNeedingSnapshot: string[] = []
-  for (const p of polls) {
-    const last = lastSnapshotAt.get(p.id)
-    if (last !== undefined && now - last < SNAPSHOT_STALE_MS) {
-      result.snapshots_skipped_recent++
-    } else {
-      pollsNeedingSnapshot.push(p.id)
-    }
-  }
-
-  if (pollsNeedingSnapshot.length > 0) {
-    const { data: opts } = await supabase
-      .from('poll_options')
-      .select('poll_id, name, percentage')
-      .in('poll_id', pollsNeedingSnapshot)
-
-    const rows: { poll_id: string; option_name: string; percentage: number | null; snapshot_at: string }[] = []
-    const snapshotAt = new Date().toISOString()
-    for (const o of opts ?? []) {
-      rows.push({
-        poll_id: o.poll_id as string,
-        option_name: o.name as string,
-        percentage: (o.percentage as number | null) ?? null,
-        snapshot_at: snapshotAt,
-      })
-    }
-    if (rows.length > 0) {
-      const { error } = await supabase.from('poll_trends').insert(rows)
-      if (error) {
-        errors.push(`trend insert: ${error.message}`)
-      } else {
-        result.snapshots_written = pollsNeedingSnapshot.length
-      }
-    }
+  // (ii) Trend snapshots. Delegated to writeSnapshotsIfChanged which
+  // applies change-detection (skip when nothing moved) + a 6-hour
+  // anchor window (still write on flat polls so the chart has a
+  // sparse trail of dots). Replaces the old "every 30 minutes,
+  // unconditionally" behaviour that was filling the trend table
+  // with redundant flat-line rows.
+  try {
+    const written = await writeSnapshotsIfChanged(supabase, pollIds)
+    result.snapshots_written = written
+    result.snapshots_skipped_recent = pollIds.length - written
+  } catch (e: unknown) {
+    errors.push(`writeSnapshots: ${e instanceof Error ? e.message : String(e)}`)
   }
 
   // (iii) Image resolution for polls with NULL image_url.

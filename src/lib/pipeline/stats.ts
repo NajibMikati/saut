@@ -1,4 +1,5 @@
 import { createServiceClient } from '@/lib/supabase/server'
+import { writeSnapshotsIfChanged } from './snapshots'
 
 function bestOptionMatch(voiceContent: string, optionNames: string[]): string | null {
   const text = voiceContent.toLowerCase()
@@ -115,24 +116,21 @@ export async function updatePollStats(pollIds: string[]) {
         .eq('id', opt.id)
     }
 
-    for (const opt of opts) {
-      const pct = totalScore > 0
-        ? Math.round(((optionScores[opt.name] ?? 0) / totalScore) * 100)
-        : Math.round(100 / opts.length)
-
-      await supabase.from('poll_trends').insert({
-        poll_id: pid,
-        option_name: opt.name,
-        percentage: pct,
-        snapshot_at: new Date().toISOString(),
-      })
-    }
+    /* Snapshot is written via writeSnapshotsIfChanged below — it
+     * reads the just-updated poll_options percentages and gates on
+     * change detection. The old "always insert" pattern here is
+     * what produced the flat-line trend graphs. */
 
     await supabase
       .from('polls')
       .update({ updated_at: new Date().toISOString() })
       .eq('id', pid)
   }
+
+  /* Write snapshots in one batched, change-gated pass after all
+   * stats have been recomputed. Polls whose percentages didn't
+   * actually move (or that have no voices yet) get skipped. */
+  await writeSnapshotsIfChanged(supabase, pollIds)
 }
 
 function calcSent(v: { stance: string }[]): number {
@@ -146,15 +144,18 @@ function calcSent(v: { stance: string }[]): number {
 }
 
 /**
- * Snapshot current option percentages into poll_trends for ALL active polls.
- * Called every pipeline run so the trend chart accumulates real data points
- * over time, even for polls that didn't receive new voices in this run.
+ * Snapshot current option percentages into poll_trends. Now delegates
+ * to writeSnapshotsIfChanged so polls that haven't moved (or have no
+ * voices yet) don't accumulate flat-line rows.
+ *
+ * Returns the number of polls for which a fresh snapshot row was
+ * actually written — kept as the public contract so the engine's
+ * log line "[B2C] Trend snapshot: N polls" still makes sense.
  */
 export async function snapshotAllPollTrends(
   pollIds?: string[],
 ): Promise<number> {
   const supabase = createServiceClient()
-  const now = new Date().toISOString()
 
   let ids = pollIds
   if (!ids?.length) {
@@ -167,22 +168,5 @@ export async function snapshotAllPollTrends(
   }
   if (!ids.length) return 0
 
-  let snapped = 0
-  for (const pid of ids) {
-    const { data: opts } = await supabase
-      .from('poll_options')
-      .select('name,percentage')
-      .eq('poll_id', pid)
-    if (!opts?.length) continue
-
-    const rows = opts.map(o => ({
-      poll_id: pid,
-      option_name: o.name,
-      percentage: o.percentage,
-      snapshot_at: now,
-    }))
-    const { error } = await supabase.from('poll_trends').insert(rows)
-    if (!error) snapped++
-  }
-  return snapped
+  return writeSnapshotsIfChanged(supabase, ids)
 }
