@@ -71,17 +71,25 @@ const MARGIN = { top: 28, right: 40, bottom: 28, left: 8 }
 
 const bisectDate = bisector<Point, Date>((d) => d.date).left
 
-function interpolateAt(series: Point[], date: Date): number {
+/* Returns the value that the visible step-after line is showing at the
+ * given timestamp. Step-after means the value held by the previous
+ * snapshot stays in effect until the next snapshot, where it jumps.
+ *
+ * Earlier this function did linear interpolation between adjacent
+ * points — which is what curveMonotoneX actually drew, so the hover
+ * dot stayed glued to the line. After we switched to curveStepAfter
+ * the line itself does sharp horizontal-then-vertical turns, but the
+ * hover dot was still sliding up a non-existent slope between points,
+ * floating above and below the actual line. The two now agree:
+ * between two snapshots we return d0.value so the dot tracks the
+ * horizontal segment the eye is looking at. */
+function valueAt(series: Point[], date: Date): number {
   if (series.length === 0) return 0
   const i = bisectDate(series, date)
   const d0 = series[i - 1]
   const d1 = series[i]
   if (!d0) return d1?.value ?? 0
-  if (!d1) return d0.value
-  const span = +d1.date - +d0.date
-  if (span <= 0) return d0.value
-  const t = Math.max(0, Math.min(1, (+date - +d0.date) / span))
-  return d0.value + t * (d1.value - d0.value)
+  return d0.value
 }
 
 function downsamplePoints(series: Point[], threshold: number): Point[] {
@@ -513,7 +521,7 @@ function ChartInner({
 
           const hoverPoints = processedOptions
             .map((opt) => {
-              const v = interpolateAt(opt.series, hd)
+              const v = valueAt(opt.series, hd)
               return { opt, value: v, dotY: yScale(v), y: yScale(v) }
             })
             .sort((a, b) => a.y - b.y)
@@ -821,15 +829,32 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
       </ParentSize>
       {/* Density readout — confirms the timeframe filter is working
           and gives visible feedback that switching pills actually
-          changed which data you're looking at. */}
-      <div className="flex items-center justify-between mt-2 px-1 text-[11px] text-text-tertiary tabular-nums">
+          changed which data you're looking at.
+          The right-hand side explains the line count: a binary poll
+          shows one line because the other side is strictly 100% minus
+          this one (drawing both is just a mirror). Multi-option polls
+          show every line because there's no inverse relationship. */}
+      <div className="flex items-center justify-between gap-3 mt-2 px-1 text-[11px] text-text-tertiary tabular-nums">
         <span>
           {snapshotsPerOption} snapshot{snapshotsPerOption === 1 ? '' : 's'} · {rangeLabel[activeRange]}
         </span>
-        <span className="text-text-faint">
-          {filteredOptions.length} option{filteredOptions.length === 1 ? '' : 's'}
+        <span className="text-text-faint truncate max-w-[60%] text-right">
+          {isBinary
+            ? `${shortOptionLabel(optionNames[0] ?? '')} line · ${shortOptionLabel(optionNames[1] ?? '')} is the inverse`
+            : `${filteredOptions.length} options compared`}
         </span>
       </div>
     </div>
   )
+}
+
+/* Shortens long option names for the legend. Polls phrased
+ * "Yes, it weakens…" / "No, it risks…" collapse cleanly to "Yes" /
+ * "No" by taking the segment before the first comma. Otherwise we
+ * truncate at 18 characters with an ellipsis so the legend never
+ * wraps or overflows. */
+function shortOptionLabel(name: string): string {
+  const c = name.indexOf(',')
+  if (c > 0 && c <= 20) return name.slice(0, c).trim()
+  return name.length > 18 ? `${name.slice(0, 17).trim()}…` : name
 }
