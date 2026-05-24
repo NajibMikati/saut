@@ -6,7 +6,7 @@ import { scaleLinear, scaleTime } from '@visx/scale'
 import { AxisRight, AxisBottom } from '@visx/axis'
 import { GridRows } from '@visx/grid'
 import { Line } from '@visx/shape'
-import { curveMonotoneX } from '@visx/curve'
+import { curveStepAfter } from '@visx/curve'
 import { ParentSize } from '@visx/responsive'
 import { localPoint } from '@visx/event'
 import { animated, useSpring, useTransition } from '@react-spring/web'
@@ -150,10 +150,16 @@ function AnimatedLine({
 
   const d = useMemo(() => {
     if (data.length < 2) return ''
+    /* curveStepAfter renders Kalshi-style horizontal segments
+     * interrupted by vertical jumps. This is the honest shape for
+     * discrete snapshots: "value held at X from this measurement
+     * until the next one, when it changed to Y". A smooth curve
+     * implied continuous transition between snapshots, which is a
+     * lie — we only know the values at measurement times. */
     const generator = d3Line<Point>()
       .x((p) => xScale(p.date))
       .y((p) => yScale(p.value))
-      .curve(curveMonotoneX)
+      .curve(curveStepAfter)
     return generator(data) || ''
   }, [data, xScale, yScale])
 
@@ -238,10 +244,27 @@ function ChartInner({
   activeRange: Range
   now: number
 }) {
-  const processedOptions = useMemo(
-    () => options.map((opt) => ({ ...opt, series: downsamplePoints(opt.series, 400) })),
-    [options],
-  )
+  /* Apply directional coloring on binary (single-line) charts —
+   * green when the line ends above where it started in the visible
+   * window, red when it ends below. This matches Kalshi's behavior:
+   * a 1D pill showing a net decline draws red even though the long-
+   * term trend (ALL) is up. Multi-option polls keep their per-option
+   * colors since direction loses meaning when stacked. */
+  const processedOptions = useMemo(() => {
+    const downsampled = options.map((opt) => ({
+      ...opt,
+      series: downsamplePoints(opt.series, 400),
+    }))
+    if (downsampled.length !== 1) return downsampled
+    const series = downsampled[0]!.series
+    if (series.length < 2) return downsampled
+    const first = series[0]!.value
+    const last = series[series.length - 1]!.value
+    const directional = last < first - 0.1
+      ? '#ef4444' /* red */
+      : '#22c55e' /* green (also covers flat) */
+    return [{ ...downsampled[0]!, color: directional }]
+  }, [options])
 
   const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right)
   const innerHeight = Math.max(0, height - MARGIN.top - MARGIN.bottom)
@@ -284,28 +307,29 @@ function ChartInner({
     [xDomain, innerWidth],
   )
 
-  /* Y-axis is normally [0, 100] (it's percentage data). But when the
-   * series stays in a narrow band — e.g. a poll that's been ~50/50
-   * for weeks then jumped to 84/16 in the last hour — a 0–100 scale
-   * crushes the variation into a flat-looking line at every timeframe.
+  /* Y-axis is auto-fit to the visible data, Kalshi-style. Each
+   * timeframe shows its own zoom: a 1D view of a poll holding
+   * 84-86% gets an axis spanning ~83-87, while ALL on the same
+   * data might span ~50-90. This is what makes the timeframes
+   * actually feel different — small movements become visible
+   * instead of being crushed into a flat line on a 0-100 scale.
    *
-   * For non-ALL ranges, if the data range is narrow (<25% spread), we
-   * tighten the axis to [min - pad, max + pad] so the spike is visible.
-   * For ALL we keep the standard 0–100 — it's the canonical view.
-   *
-   * Padding scales with the range so very-narrow data still gets some
-   * breathing room. We clamp to [0, 100] so the axis never lies. */
+   * Padding is 15% of the data spread on each side, with a small
+   * absolute floor (1pt) so a perfectly flat segment still has
+   * breathing room. Clamped to [0, 100] so the axis never lies. */
   const yDomain = useMemo<[number, number]>(() => {
-    if (activeRange === 'ALL') return [0, 100]
     const allValues = processedOptions.flatMap((o) => o.series.map((p) => p.value))
     if (allValues.length < 2) return [0, 100]
     const dMin = Math.min(...allValues)
     const dMax = Math.max(...allValues)
-    const spread = dMax - dMin
-    if (spread > 25) return [0, 100]
-    const pad = Math.max(5, spread * 0.4)
-    return [Math.max(0, Math.floor(dMin - pad)), Math.min(100, Math.ceil(dMax + pad))]
-  }, [processedOptions, activeRange])
+    const spread = Math.max(1, dMax - dMin)
+    const pad = Math.max(1, spread * 0.15)
+    const lo = Math.max(0, Math.floor(dMin - pad))
+    const hi = Math.min(100, Math.ceil(dMax + pad))
+    /* Guard against degenerate domains when every value is identical. */
+    if (hi - lo < 2) return [Math.max(0, lo - 1), Math.min(100, hi + 1)]
+    return [lo, hi]
+  }, [processedOptions])
 
   const yScale = useMemo(
     () => scaleLinear({ domain: yDomain, range: [innerHeight, 0] }),
@@ -628,17 +652,44 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
     }))
   }, [trends, optionNames])
 
-  // Determine which range pills actually contain data so we don't strand the
-  // user inside an empty window.
+  /* Determine which range pills actually make sense given the data we
+   * have. Two checks per range:
+   *
+   *   1. the range must contain at least 2 data points (otherwise the
+   *      chart has nothing meaningful to draw), AND
+   *   2. the poll's overall data span must be at least as long as
+   *      half the range. A 5-hour-old poll has no business showing a
+   *      "1M" pill — that view would be 99% empty space and 1% line.
+   *
+   * ALL is always shown when there's any data. The data-span gate
+   * makes new polls automatically simplify to just 1H/6H/ALL until
+   * they accumulate enough history to justify wider windows. */
   const availableRanges = useMemo(() => {
     const set = new Set<Range>()
+
+    /* Compute total data span across all options. */
+    const allDates = allOptions.flatMap((o) => o.series.map((p) => +p.date))
+    if (allDates.length < 2) {
+      if (allDates.length >= 1) set.add('ALL')
+      return set
+    }
+    const oldest = Math.min(...allDates)
+    const newest = Math.max(...allDates)
+    const dataSpanMs = Math.max(0, newest - oldest)
+
     for (const r of RANGES) {
       if (r === 'ALL') {
         if (allOptions.some((o) => o.series.length >= 2)) set.add(r)
         continue
       }
-      const cutoff = now - RANGE_MS[r]
-      const ok = allOptions.some((o) => o.series.filter((p) => p.date.getTime() >= cutoff).length >= 2)
+      const rangeMs = RANGE_MS[r]
+      /* Require data span >= half the range, AND at least 2 points
+       * inside the rolling window. */
+      if (dataSpanMs < rangeMs / 2) continue
+      const cutoff = now - rangeMs
+      const ok = allOptions.some(
+        (o) => o.series.filter((p) => p.date.getTime() >= cutoff).length >= 2,
+      )
       if (ok) set.add(r)
     }
     return set
@@ -656,18 +707,31 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
     return userRange
   }, [availableRanges, userRange])
 
+  /* Binary "yes/no" polls collapse to a single line. The two options
+   * always sum to 100, so plotting both is just a mirror — visual
+   * noise. Kalshi handles binary markets the same way (they show
+   * the "Yes" probability only). For 3+ options we keep all lines.
+   *
+   * We always plot the FIRST option regardless of which side leads,
+   * matching Kalshi's "Yes line stays Yes" behavior. The other side
+   * is implied from the Cast Your Vote panel beside the chart. */
+  const isBinary = optionNames.length === 2
+  const visibleOptions: Option[] = useMemo(() => {
+    return isBinary ? allOptions.slice(0, 1) : allOptions
+  }, [allOptions, isBinary])
+
   const filteredOptions: Option[] = useMemo(() => {
-    if (activeRange === 'ALL') return allOptions
+    if (activeRange === 'ALL') return visibleOptions
     const cutoff = now - RANGE_MS[activeRange]
-    return allOptions.map((opt) => ({
+    return visibleOptions.map((opt) => ({
       ...opt,
       series: opt.series.filter((p) => p.date.getTime() >= cutoff),
     }))
-  }, [allOptions, activeRange, now])
+  }, [visibleOptions, activeRange, now])
 
   const hasChartableData = useMemo(
-    () => allOptions.some((o) => o.series.length >= 2),
-    [allOptions],
+    () => visibleOptions.some((o) => o.series.length >= 2),
+    [visibleOptions],
   )
 
   const barOptions = useMemo(
@@ -706,23 +770,22 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
 
   return (
     <div>
+      {/* Only render the pills that have meaningful data. A new poll
+       * with 5 hours of activity will see just 1H, 6H, ALL — no
+       * "1W" or "1M" buttons leading nowhere. */}
       <div className="flex justify-end items-center gap-1 mb-3">
-        {RANGES.map((r) => {
-          const enabled = availableRanges.has(r)
+        {RANGES.filter((r) => availableRanges.has(r)).map((r) => {
           const active = activeRange === r
           return (
             <button
               key={r}
-              onClick={() => enabled && setUserRange(r)}
-              disabled={!enabled}
+              onClick={() => setUserRange(r)}
               className={cn(
                 'px-2.5 py-1 rounded-md text-[11px] font-medium transition-colors',
                 '[font-variant-numeric:tabular-nums]',
                 active
                   ? 'bg-bg-tertiary text-text'
-                  : enabled
-                  ? 'text-text-tertiary hover:text-text hover:bg-bg-tertiary/60 cursor-pointer'
-                  : 'text-text-faint opacity-40 cursor-not-allowed',
+                  : 'text-text-tertiary hover:text-text hover:bg-bg-tertiary/60 cursor-pointer',
               )}
             >
               {r}
