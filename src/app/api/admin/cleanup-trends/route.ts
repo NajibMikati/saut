@@ -106,24 +106,38 @@ export async function POST(req: Request) {
   let totalPreVoiceTrimmed = 0
 
   for (const poll of polls) {
-    /* 2. Pull the entire trend history for this poll. We rely on
-     * `id` being present on the row — Supabase tables auto-add it
-     * unless explicitly disabled, and our existing reads have used
-     * the ordering safely. If id is missing we fall back to a
-     * (poll_id, option_name, snapshot_at) composite delete. */
-    const { data: snaps, error: snapsErr } = await supabase
-      .from('poll_trends')
-      .select('id, poll_id, option_name, percentage, snapshot_at')
-      .eq('poll_id', poll.id)
-      .order('snapshot_at', { ascending: true })
-      .limit(20_000)
+    /* 2. Pull the entire trend history for this poll. PostgREST has
+     * a 1000-row default cap that silently overrides .limit() —
+     * the only way around it is .range() pagination. We fetch in
+     * 1000-row pages until exhausted. Without this we were cleaning
+     * only the oldest 1000 rows of polls that had thousands. */
+    const PAGE = 1000
+    let rows: SnapshotRow[] = []
+    let pageStart = 0
+    while (true) {
+      const { data: page, error: pageErr } = await supabase
+        .from('poll_trends')
+        .select('id, poll_id, option_name, percentage, snapshot_at')
+        .eq('poll_id', poll.id)
+        .order('snapshot_at', { ascending: true })
+        .range(pageStart, pageStart + PAGE - 1)
 
-    if (snapsErr || !snaps || snaps.length === 0) {
-      perPoll.push({ poll_id: poll.id, topic: poll.topic, before: 0, kept: 0, deleted: 0 })
+      if (pageErr) {
+        perPoll.push({ poll_id: poll.id, topic: poll.topic, before: 0, kept: 0, deleted: 0 })
+        break
+      }
+      if (!page || page.length === 0) break
+      rows = rows.concat(page as SnapshotRow[])
+      if (page.length < PAGE) break
+      pageStart += PAGE
+      /* Safety cap to prevent runaway loops on a corrupted table. */
+      if (pageStart > 200_000) break
+    }
+
+    if (rows.length === 0) {
       continue
     }
 
-    let rows = snaps as SnapshotRow[]
     totalBefore += rows.length
 
     /* 2b. Trim pre-voice snapshots if requested. We grab the earliest

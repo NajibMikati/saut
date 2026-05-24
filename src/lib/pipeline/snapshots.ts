@@ -38,14 +38,6 @@ const EPSILON_PCT = 0.5
  */
 const MAX_FLAT_GAP_MS = 6 * 60 * 60_000
 
-/**
- * Don't write any snapshot at all when a poll has zero voice
- * activity ever. The default 50/50 split before any voices arrive
- * isn't real data — it's seed/initial state. Once a single voice
- * lands the gate opens.
- */
-const REQUIRE_VOICES_FOR_FIRST_SNAPSHOT = true
-
 interface OptionPct {
   poll_id: string
   option_name: string
@@ -74,14 +66,19 @@ export async function writeSnapshotsIfChanged(
 ): Promise<number> {
   if (pollIds.length === 0) return 0
 
-  /* Fan-out fetch: current option percentages, last snapshot per
-   * (poll, option), and (optionally) which polls have any voices.
-   * We pull a 7-day window of recent snapshots since older ones
-   * can't be the freshest anyway, and a smaller window keeps the
-   * row count bounded for very active polls. */
-  const sevenDaysAgo = new Date(Date.now() - 7 * 86_400_000).toISOString()
+  /* Fan-out fetch: current option percentages and last snapshot per
+   * (poll, option).
+   *
+   * NOTE: PostgREST silently caps any .select() at 1000 rows
+   * regardless of .limit() — only .range() pagination escapes it.
+   * We pull a tight 12-hour window and rely on the desc ordering:
+   * we'll see the freshest row for every active key inside that
+   * window, well below the 1000 cap given typical cron cadence.
+   * Polls with no snapshot in 12h are treated as "needs first
+   * snapshot" anyway, which is correct. */
+  const recentWindow = new Date(Date.now() - 12 * 60 * 60_000).toISOString()
 
-  const [optsRes, snapsRes, voicesRes] = await Promise.all([
+  const [optsRes, snapsRes] = await Promise.all([
     supabase
       .from('poll_options')
       .select('poll_id, name, percentage')
@@ -90,21 +87,12 @@ export async function writeSnapshotsIfChanged(
       .from('poll_trends')
       .select('poll_id, option_name, percentage, snapshot_at')
       .in('poll_id', pollIds)
-      .gte('snapshot_at', sevenDaysAgo)
-      .order('snapshot_at', { ascending: false })
-      .limit(50_000),
-    REQUIRE_VOICES_FOR_FIRST_SNAPSHOT
-      ? supabase
-          .from('poll_voices')
-          .select('poll_id')
-          .in('poll_id', pollIds)
-          .limit(100_000)
-      : Promise.resolve({ data: null }),
+      .gte('snapshot_at', recentWindow)
+      .order('snapshot_at', { ascending: false }),
   ])
 
   const opts = (optsRes.data ?? []) as { poll_id: string; name: string; percentage: number | null }[]
   const snaps = (snapsRes.data ?? []) as LastSnapshot[]
-  const voicesData = (voicesRes.data ?? null) as { poll_id: string }[] | null
 
   /* Group current percentages by poll. */
   const currentByPoll = new Map<string, OptionPct[]>()
@@ -121,13 +109,6 @@ export async function writeSnapshotsIfChanged(
   for (const s of snaps) {
     const key = `${s.poll_id}::${s.option_name}`
     if (!lastByKey.has(key)) lastByKey.set(key, s)
-  }
-
-  /* Polls that have ever recorded a voice. Used to gate first-time
-   * snapshots so the seed 50/50 state isn't immortalized. */
-  const pollsWithVoices = new Set<string>()
-  if (voicesData) {
-    for (const v of voicesData) pollsWithVoices.add(v.poll_id)
   }
 
   /* Decide which polls need a snapshot now. */
@@ -160,15 +141,12 @@ export async function writeSnapshotsIfChanged(
       }
     }
 
-    /* First-snapshot gating. If we've never written a snapshot for
-     * this poll, only write one once a real voice has landed —
-     * otherwise we'd permanently bake the seed 50/50 state into
-     * the trend history. */
+    /* First-snapshot gating. We always write the very first
+     * snapshot for a never-seen poll — change-detection then
+     * keeps things sparse afterwards. The cleanup script handles
+     * trimming pre-voice noise from existing data. */
     if (!everSnapshotted) {
-      if (REQUIRE_VOICES_FOR_FIRST_SNAPSHOT && !pollsWithVoices.has(pollId)) {
-        continue
-      }
-      anyChanged = true /* first real snapshot — always write */
+      anyChanged = true
     }
 
     const aged = !everSnapshotted ? false : (now - oldestLastAt) >= MAX_FLAT_GAP_MS
