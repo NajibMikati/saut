@@ -72,6 +72,11 @@ export async function POST(req: Request) {
   const dryRun = url.searchParams.get('dryRun') === '1'
   /* Optional ?pollId=... narrows the cleanup to one poll for testing. */
   const onlyPollId = url.searchParams.get('pollId') ?? undefined
+  /* Optional ?trimPreVoice=1 also deletes snapshots taken before the
+   * poll's first real voice. Those rows are seed-state noise — the
+   * 50/50 default before any real data arrived — and showing them
+   * makes the chart's lead-in look like a meaningless flat line. */
+  const trimPreVoice = url.searchParams.get('trimPreVoice') === '1'
 
   const supabase = createServiceClient()
   const startedAt = Date.now()
@@ -98,6 +103,7 @@ export async function POST(req: Request) {
   const perPoll: PollResult[] = []
   let totalBefore = 0
   let totalDeleted = 0
+  let totalPreVoiceTrimmed = 0
 
   for (const poll of polls) {
     /* 2. Pull the entire trend history for this poll. We rely on
@@ -117,8 +123,49 @@ export async function POST(req: Request) {
       continue
     }
 
-    const rows = snaps as SnapshotRow[]
+    let rows = snaps as SnapshotRow[]
     totalBefore += rows.length
+
+    /* 2b. Trim pre-voice snapshots if requested. We grab the earliest
+     * voice for this poll — anything earlier than that is seed-state
+     * 50/50 noise from before real data started arriving. Trim with
+     * a small backward grace (10 minutes) so the snapshot taken
+     * right before the first voice — which is the "before" anchor
+     * point — is preserved. */
+    if (trimPreVoice) {
+      const { data: firstVoice } = await supabase
+        .from('poll_voices')
+        .select('posted_at')
+        .eq('poll_id', poll.id)
+        .order('posted_at', { ascending: true })
+        .limit(1)
+      const firstVoiceAt = firstVoice && firstVoice.length > 0
+        ? +new Date(firstVoice[0]!.posted_at as string)
+        : null
+
+      if (firstVoiceAt !== null) {
+        const cutoff = firstVoiceAt - 10 * 60_000 /* 10-minute grace */
+        const preVoiceIds: (string | number)[] = []
+        const survivors: SnapshotRow[] = []
+        for (const r of rows) {
+          if (+new Date(r.snapshot_at) < cutoff) {
+            preVoiceIds.push(r.id)
+          } else {
+            survivors.push(r)
+          }
+        }
+        if (!dryRun && preVoiceIds.length > 0) {
+          const BATCH = 500
+          for (let i = 0; i < preVoiceIds.length; i += BATCH) {
+            const slice = preVoiceIds.slice(i, i + BATCH)
+            await supabase.from('poll_trends').delete().in('id', slice)
+          }
+        }
+        totalPreVoiceTrimmed += preVoiceIds.length
+        totalDeleted += preVoiceIds.length
+        rows = survivors
+      }
+    }
 
     /* 3. Group by option_name so each series is processed in time
      * order with its own change-detection state. */
@@ -219,9 +266,11 @@ export async function POST(req: Request) {
   return NextResponse.json({
     ok: true,
     dryRun,
+    trimPreVoice,
     polls_processed: polls.length,
     total_rows_before: totalBefore,
     total_rows_deleted: totalDeleted,
+    total_pre_voice_trimmed: totalPreVoiceTrimmed,
     total_rows_after: totalBefore - totalDeleted,
     duration_ms: Date.now() - startedAt,
     polls: perPoll.slice(0, 50), /* cap response size */
