@@ -469,30 +469,6 @@ function ChartInner({
           />
         ))}
 
-        {/* Snapshot dots. Render a small circle at every individual
-         * data point so the user can SEE how many samples each
-         * timeframe contains. A 1H view with 5 snapshots will show 5
-         * dots; a 1M view with 200 snapshots will show 200 dots.
-         * Without this, a dense series and a sparse series can draw
-         * almost identical lines. We hide the dots when there are too
-         * many (>60 across all options combined) to avoid noise on the
-         * ALL view, and dim them while the user is hovering so the
-         * tooltip dots stay the focus. */}
-        {processedOptions.reduce((sum, o) => sum + o.series.length, 0) <= 60 &&
-          processedOptions.map((opt) =>
-            opt.series.map((p, idx) => (
-              <circle
-                key={`${opt.id}-dot-${idx}`}
-                cx={xScale(p.date)}
-                cy={yScale(p.value)}
-                r={2.25}
-                fill={opt.color}
-                opacity={isHovering ? 0.25 : 0.55}
-                pointerEvents="none"
-              />
-            )),
-          )}
-
         {hoverTransitions((styles, on) => {
           if (!on || hoverX == null || hoverDate == null) return null
           const hx = hoverX
@@ -577,6 +553,27 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
   }, [])
 
   // Build per-option Point[] series from the flat PollTrend[] feed.
+  // ────────────────────────────────────────────────────────────────
+  // SEED-STATE TRIM: when a poll is created, every option is seeded
+  // at exactly 100/N (50% for two options, 33.3% for three, ...).
+  // Until real voices arrive that value just propagates through the
+  // trend table on every cron tick. The chart used to render those
+  // seed snapshots as a flat history line — making every poll look
+  // like "boring 50/50 forever, then a sudden spike at the right
+  // edge", regardless of which timeframe pill was active.
+  //
+  // We treat the seed lead-in as synthetic and chop it off here.
+  // Detection runs in two gates:
+  //
+  //   1. Every option's FIRST snapshot must sit within 0.5pt of the
+  //      mathematical seed (100/N). If even one option starts at a
+  //      genuinely non-seed value, we assume the data is real from
+  //      the start and don't trim.
+  //
+  //   2. For the trim to fire we must find a moment where any option
+  //      deviates from seed by >= 3pt. That timestamp becomes the
+  //      new chart start; everything before it is dropped from
+  //      every option's series so the lines stay aligned in time.
   const allOptions: Option[] = useMemo(() => {
     const byOption = new Map<string, Point[]>()
     optionNames.forEach((n) => byOption.set(n, []))
@@ -586,11 +583,48 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
       series.push({ date: new Date(t.snapshot_at), value: t.percentage })
     }
     for (const series of byOption.values()) series.sort((a, b) => +a.date - +b.date)
-    return optionNames.map((name, i) => ({
+
+    const raw: Option[] = optionNames.map((name, i) => ({
       id: name,
       label: name,
       color: CHART_COLORS[i % CHART_COLORS.length] || '#22c55e',
       series: byOption.get(name) || [],
+    }))
+
+    const N = Math.max(1, optionNames.length)
+    const seedValue = 100 / N
+    const SEED_TOLERANCE = 0.5
+    const REAL_THRESHOLD = 3
+
+    /* Gate 1: are all option series starting at seed? */
+    let allStartAtSeed = true
+    for (const opt of raw) {
+      if (opt.series.length === 0) continue
+      if (Math.abs(opt.series[0]!.value - seedValue) > SEED_TOLERANCE) {
+        allStartAtSeed = false
+        break
+      }
+    }
+    if (!allStartAtSeed) return raw
+
+    /* Gate 2: find the earliest deviation across all options. */
+    let earliestRealTime = Infinity
+    for (const opt of raw) {
+      for (const p of opt.series) {
+        if (Math.abs(p.value - seedValue) >= REAL_THRESHOLD) {
+          if (+p.date < earliestRealTime) earliestRealTime = +p.date
+          break
+        }
+      }
+    }
+    if (!isFinite(earliestRealTime)) return raw
+
+    /* Drop everything before the first real deviation. We keep the
+     * deviation point itself so the line begins at the actual value
+     * (e.g. 85%) rather than implying a slope from 50% → 85%. */
+    return raw.map((opt) => ({
+      ...opt,
+      series: opt.series.filter((p) => +p.date >= earliestRealTime),
     }))
   }, [trends, optionNames])
 
