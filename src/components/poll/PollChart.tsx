@@ -367,6 +367,28 @@ function ChartInner({
     [innerHeight, yDomain],
   )
 
+  /* Explicit y-axis tick values. We compute these ourselves instead of
+   * trusting visx's `numTicks` hint because d3-scale's auto-tick algo
+   * can silently drop "interior" ticks on tight domains (e.g. with
+   * domain [70,90] and numTicks=4 it sometimes returns [70,75,85,90]
+   * instead of [70,75,80,85,90]). Generating a nice round step from
+   * the domain spread guarantees evenly spaced labels every render. */
+  const yTicks = useMemo<number[]>(() => {
+    const [lo, hi] = yDomain
+    const span = hi - lo
+    if (span <= 0) return [lo]
+    const rough = span / 4
+    const power = Math.pow(10, Math.floor(Math.log10(rough)))
+    const norm = rough / power
+    const step = (norm < 1.5 ? 1 : norm < 3 ? 2 : norm < 7 ? 5 : 10) * power
+    const start = Math.ceil(lo / step) * step
+    const ticks: number[] = []
+    for (let v = start; v <= hi + 1e-9; v += step) {
+      ticks.push(Number(v.toFixed(8)))
+    }
+    return ticks
+  }, [yDomain])
+
   const [hoverX, setHoverX] = useState<number | null>(null)
   const [hoverDate, setHoverDate] = useState<Date | null>(null)
 
@@ -501,26 +523,9 @@ function ChartInner({
         <GridRows
           scale={yScale}
           width={innerWidth}
-          numTicks={4}
+          tickValues={yTicks}
           stroke="var(--saut-border-subtle, rgba(0,0,0,0.05))"
           strokeWidth={1}
-        />
-
-        <AxisRight
-          left={innerWidth}
-          scale={yScale}
-          numTicks={4}
-          tickFormat={(v) => `${Math.round(Number(v))}%`}
-          hideAxisLine
-          hideTicks
-          tickLabelProps={() => ({
-            fontSize: 11,
-            fill: 'var(--saut-text-muted, #6b7280)',
-            textAnchor: 'end',
-            dx: -6,
-            dy: 4,
-            style: { fontVariantNumeric: 'tabular-nums' },
-          })}
         />
 
         <AxisBottom
@@ -593,6 +598,27 @@ function ChartInner({
             </g>
           ))}
         </animated.g>
+
+        {/* Y-axis labels render AFTER the dots so they always sit on top
+         * if a tick value lands within the dot's halo radius. Otherwise
+         * the dot can silently swallow a label (e.g. "80%" disappearing
+         * because a green endpoint at 82% painted over it). */}
+        <AxisRight
+          left={innerWidth}
+          scale={yScale}
+          tickValues={yTicks}
+          tickFormat={(v) => `${Math.round(Number(v))}%`}
+          hideAxisLine
+          hideTicks
+          tickLabelProps={() => ({
+            fontSize: 11,
+            fill: 'var(--saut-text-muted, #6b7280)',
+            textAnchor: 'end',
+            dx: -6,
+            dy: 4,
+            style: { fontVariantNumeric: 'tabular-nums' },
+          })}
+        />
 
         {hoverTransitions((styles, on) => {
           if (!on || hoverX == null || hoverDate == null) return null
