@@ -10,7 +10,7 @@ import { curveStepAfter } from '@visx/curve'
 import { ParentSize } from '@visx/responsive'
 import { localPoint } from '@visx/event'
 import { animated, useSpring, useTransition } from '@react-spring/web'
-import { bisector } from 'd3-array'
+import { bisector, extent } from 'd3-array'
 import { line as d3Line } from 'd3-shape'
 import { format } from 'date-fns'
 import { processData as lttbProcess } from 'downsample-lttb'
@@ -53,17 +53,21 @@ const TIME_FORMATS: Record<Range, string> = {
   ALL: 'MMM d, yyyy',
 }
 
-/* X-axis tick labels are now picked by the visible window's actual
- * span (see xTickLabels memo in ChartInner) rather than by which pill
- * is active. That decouples the formatting from the user's selection
- * — a 6-hour ALL view of a brand-new poll formats the same as the 6H
- * pill on a mature poll. The per-range constant is no longer needed. */
+// Adaptive bottom-axis label per range — Kalshi shows time on short ranges
+// and dates on longer ranges. Hover timestamp uses TIME_FORMATS for the
+// full precision read-out.
+const X_TICK_FORMATS: Record<Range, string> = {
+  '1H': 'h:mm a',
+  '6H': 'h a',
+  '1D': 'h a',
+  '1W': 'MMM d',
+  '1M': 'MMM d',
+  ALL: 'MMM d',
+}
 
-/* The right margin reserves space for two visual elements stacked
- * horizontally past the chart edge: the y-axis tick labels (e.g.
- * "86%") and the live current-value pill anchored to the line's
- * right endpoint. 60px gives both room without collision. */
-const MARGIN = { top: 28, right: 60, bottom: 28, left: 8 }
+// right margin only needs room for the y-axis tick labels rendered inside
+// the chart edge (no endpoint labels — those aren't a Kalshi pattern).
+const MARGIN = { top: 28, right: 40, bottom: 28, left: 8 }
 
 const bisectDate = bisector<Point, Date>((d) => d.date).left
 
@@ -286,31 +290,32 @@ function ChartInner({
   const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right)
   const innerHeight = Math.max(0, height - MARGIN.top - MARGIN.bottom)
 
-  /* xDomain is range-anchored on the right edge to `now`, regardless
-   * of when the last snapshot landed. Every visible window — ALL
-   * included — terminates at the present moment, so the synthetic
-   * endpoint appended in allOptionsWithEndpoint always renders inside
-   * the chart area rather than getting clipped past the right edge.
+  /* xDomain is range-anchored, not data-anchored.
    *
-   * - For ALL: left edge = first real snapshot, right edge = now.
-   *   The line stretches edge-to-edge with no left-side floating gap.
-   * - For 1H / 6H / 1D / 1W / 1M: domain = [now - rangeMs, now], so
-   *   sparse polls legitimately show empty space on the left ("we
-   *   don't have data going back that far yet") instead of cheating
-   *   by stretching the line to fill the window.
+   * Previously we used `extent(allDates)` which set the domain to the
+   * earliest and latest snapshot in the data. That meant 1H, 6H, 1D and
+   * 1M all rendered the *same* domain when the poll only had a few
+   * hours of history — the line stretched edge-to-edge regardless of
+   * pill, only the X tick labels changed. Visually identical, which is
+   * exactly what made the timeframes feel wrong.
    *
-   * Edge case: if the computed domain has zero width (single snapshot,
-   * synthetic endpoint at the same millisecond), pad by 1s either side
-   * so scaleTime doesn't crash on a degenerate domain. */
+   * Now: for every range except ALL, the domain is `[now - rangeMs, now]`.
+   * The line itself only renders where snapshots exist, so an empty
+   * stretch on the left of a 1M chart legitimately reads as "we don't
+   * have data going back that far yet" — which is the truth.
+   *
+   * ALL still uses data extent: it's the "show me everything" mode.
+   * Edge case: if the data extent is shorter than 1s (single snapshot),
+   * pad by 1s so we don't crash scaleTime with a zero-width domain. */
   const xDomain = useMemo<[Date, Date] | null>(() => {
     const allDates = processedOptions.flatMap((o) => o.series.map((p) => p.date))
     if (allDates.length === 0) return null
 
     if (activeRange === 'ALL') {
-      const firstMs = Math.min(...allDates.map((d) => +d))
-      const lastMs = now
-      if (lastMs - firstMs < 1000) return [new Date(firstMs - 1000), new Date(lastMs + 1000)]
-      return [new Date(firstMs), new Date(lastMs)]
+      const e = extent(allDates) as [Date, Date]
+      if (!e[0] || !e[1]) return null
+      if (+e[0] === +e[1]) return [new Date(+e[0] - 1000), new Date(+e[1] + 1000)]
+      return e
     }
 
     const end = new Date(now)
@@ -351,75 +356,6 @@ function ChartInner({
     () => scaleLinear({ domain: yDomain, range: [innerHeight, 0] }),
     [innerHeight, yDomain],
   )
-
-  /* X-axis tick labels picked by the actual visible-window span,
-   * not the active pill. Same data → same formatting regardless of
-   * how the user got there. Consecutive identical labels (e.g. two
-   * ticks both falling in "May") are blanked rather than stacked. */
-  const xTickLabels = useMemo(() => {
-    const empty = { values: [] as Date[], byMs: new Map<number, string>() }
-    if (!xDomain) return empty
-    const windowMs = +xDomain[1] - +xDomain[0]
-    const fmt =
-      windowMs <= 12 * 3_600_000 ? 'h:mm a' :
-      windowMs <= 48 * 3_600_000 ? 'MMM d, h a' :
-      windowMs <= 31 * 86_400_000 ? 'MMM d' :
-      windowMs <= 365 * 86_400_000 ? 'MMM' :
-      'MMM yyyy'
-    const ticks = xScale.ticks(5)
-    const seen = new Set<string>()
-    const byMs = new Map<number, string>()
-    for (const t of ticks) {
-      const lbl = format(t, fmt)
-      if (seen.has(lbl)) {
-        byMs.set(+t, '')
-      } else {
-        seen.add(lbl)
-        byMs.set(+t, lbl)
-      }
-    }
-    return { values: ticks, byMs }
-  }, [xScale, xDomain])
-
-  /* Current-value endpoints — one per visible line. Each pill is
-   * pushed down at least 22px from the one above so two near-identical
-   * lines don't stack their labels on top of each other. The dot
-   * itself always stays at the true y; only the pill nudges. */
-  const endpoints = useMemo(() => {
-    const raw = processedOptions
-      .map((opt) => {
-        const series = opt.series
-        if (series.length === 0) return null
-        const last = series[series.length - 1]!
-        return {
-          id: opt.id,
-          color: opt.color,
-          value: last.value,
-          x: xScale(last.date),
-          y: yScale(last.value),
-          pillY: yScale(last.value),
-        }
-      })
-      .filter((e): e is NonNullable<typeof e> => e !== null)
-    raw.sort((a, b) => a.pillY - b.pillY)
-    for (let i = 1; i < raw.length; i++) {
-      const cur = raw[i]!
-      const prev = raw[i - 1]!
-      if (cur.pillY - prev.pillY < 22) cur.pillY = prev.pillY + 22
-    }
-    return raw
-  }, [processedOptions, xScale, yScale])
-
-  /* Y-axis tick values, with any tick within 14px of a current-value
-   * pill suppressed so the pill text never overlaps a tick label. */
-  const yTickValues = useMemo(() => {
-    const all = yScale.ticks(4)
-    if (endpoints.length === 0) return all
-    return all.filter((t) => {
-      const ty = yScale(t)
-      return !endpoints.some((e) => Math.abs(ty - e.pillY) < 14)
-    })
-  }, [yScale, endpoints])
 
   const [hoverX, setHoverX] = useState<number | null>(null)
   const [hoverDate, setHoverDate] = useState<Date | null>(null)
@@ -532,7 +468,7 @@ function ChartInner({
         <AxisRight
           left={innerWidth}
           scale={yScale}
-          tickValues={yTickValues}
+          numTicks={4}
           tickFormat={(v) => `${Math.round(Number(v))}%`}
           hideAxisLine
           hideTicks
@@ -549,8 +485,11 @@ function ChartInner({
         <AxisBottom
           top={innerHeight}
           scale={xScale}
-          tickValues={xTickLabels.values}
-          tickFormat={(d) => xTickLabels.byMs.get(+(d as Date)) ?? ''}
+          /* Adaptive tick count by range. Short windows get fewer ticks
+           * so labels like "1 PM" / "2 PM" don't repeat or overlap when
+           * the inner width is narrow. */
+          numTicks={activeRange === '1H' ? 4 : activeRange === '6H' ? 5 : activeRange === '1D' ? 5 : 6}
+          tickFormat={(d) => format(d as Date, X_TICK_FORMATS[activeRange])}
           hideAxisLine
           hideTicks
           tickLabelProps={() => ({
@@ -573,46 +512,6 @@ function ChartInner({
             beforeClipId={beforeClipId}
             afterClipId={afterClipId}
           />
-        ))}
-
-        {/* Current-value markers: a dot anchored to each line's right
-            endpoint (the synthetic `now` point) and a colour-filled
-            pill in the reserved right margin showing the latest value.
-            Drawn after the lines so the dot sits on top of any
-            terminal stroke segment; drawn before the hover overlay so
-            the hover lockup wins when both are visible. */}
-        {endpoints.map((ep) => (
-          <g key={`endpoint-${ep.id}`} pointerEvents="none">
-            <circle
-              cx={ep.x}
-              cy={ep.y}
-              r={3.5}
-              fill={ep.color}
-              stroke="var(--saut-bg, #ffffff)"
-              strokeWidth={1.5}
-            />
-            <g transform={`translate(${ep.x + 6}, ${ep.pillY})`}>
-              <rect
-                x={0}
-                y={-9}
-                width={46}
-                height={18}
-                rx={4}
-                fill={ep.color}
-              />
-              <text
-                x={23}
-                y={4}
-                fontSize={11}
-                fontWeight={600}
-                fill="#ffffff"
-                textAnchor="middle"
-                style={{ fontVariantNumeric: 'tabular-nums' }}
-              >
-                {ep.value.toFixed(1)}%
-              </text>
-            </g>
-          </g>
         ))}
 
         {hoverTransitions((styles, on) => {
@@ -847,34 +746,9 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
    * matching Kalshi's "Yes line stays Yes" behavior. The other side
    * is implied from the Cast Your Vote panel beside the chart. */
   const isBinary = optionNames.length === 2
-
-  /* Extend each option's series to `now` with a synthetic flat-hold
-   * point at the last known value. Without this, the line ended at
-   * whenever the latest snapshot landed and left a gap to the right
-   * edge — the "floating dot" Kalshi explicitly avoids. With the
-   * appended point, curveStepAfter draws a clean horizontal segment
-   * holding the last value all the way to the present, and the
-   * current-value dot at the line's right end actually sits on the
-   * line.
-   *
-   * `allOptions` (without the synthetic point) is still used for
-   * data-density measurement so the pill-availability gate and the
-   * footer counters aren't inflated by this purely visual point. */
-  const allOptionsWithEndpoint: Option[] = useMemo(() => {
-    return allOptions.map((opt) => {
-      if (opt.series.length === 0) return opt
-      const last = opt.series[opt.series.length - 1]!
-      if (+last.date >= now - 1000) return opt
-      return {
-        ...opt,
-        series: [...opt.series, { date: new Date(now), value: last.value }],
-      }
-    })
-  }, [allOptions, now])
-
   const visibleOptions: Option[] = useMemo(() => {
-    return isBinary ? allOptionsWithEndpoint.slice(0, 1) : allOptionsWithEndpoint
-  }, [allOptionsWithEndpoint, isBinary])
+    return isBinary ? allOptions.slice(0, 1) : allOptions
+  }, [allOptions, isBinary])
 
   const filteredOptions: Option[] = useMemo(() => {
     if (activeRange === 'ALL') return visibleOptions
@@ -908,15 +782,13 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
 
   if (!hasChartableData) return <OptionBars options={barOptions} />
 
-  /* Snapshot count for the active range. We count from `allOptions`
-   * (the unmodified series) rather than `filteredOptions` so the
-   * synthetic line-extends-to-now endpoint doesn't inflate the
-   * displayed density by 1. */
-  const snapshotsPerOption = (() => {
-    if (allOptions.length === 0) return 0
-    const cutoff = activeRange === 'ALL' ? -Infinity : now - RANGE_MS[activeRange]
-    return allOptions[0]!.series.filter((p) => +p.date >= cutoff).length
-  })()
+  /* Snapshot count for the active range. This is the *real* signal that
+   * tells the user "1H is showing fewer points than 1M" — without it,
+   * two visually-similar lines feel like the same data. We sum across
+   * all options so the count reflects the total density in the window. */
+  const visibleSnapshotCount = filteredOptions.reduce((sum, o) => sum + o.series.length, 0)
+  const optionCount = Math.max(1, filteredOptions.length)
+  const snapshotsPerOption = Math.round(visibleSnapshotCount / optionCount)
   const rangeLabel: Record<Range, string> = {
     '1H': 'last hour',
     '6H': 'last 6 hours',
