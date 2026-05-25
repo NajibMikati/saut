@@ -10,7 +10,7 @@ import { curveStepAfter } from '@visx/curve'
 import { ParentSize } from '@visx/responsive'
 import { localPoint } from '@visx/event'
 import { animated, useSpring, useTransition } from '@react-spring/web'
-import { bisector, extent } from 'd3-array'
+import { bisector } from 'd3-array'
 import { line as d3Line } from 'd3-shape'
 import { format } from 'date-fns'
 import { processData as lttbProcess } from 'downsample-lttb'
@@ -288,48 +288,73 @@ function ChartInner({
       ...opt,
       series: downsamplePoints(opt.series, 400),
     }))
-    if (downsampled.length !== 1) return downsampled
-    const series = downsampled[0]!.series
-    if (series.length < 2) return downsampled
-    const first = series[0]!.value
-    const last = series[series.length - 1]!.value
-    const directional = last < first - 0.1 ? CHART_RED : CHART_GREEN
-    return [{ ...downsampled[0]!, color: directional }]
-  }, [options])
+
+    /* Apply directional coloring (binary polls only). */
+    let colored = downsampled
+    if (downsampled.length === 1) {
+      const series = downsampled[0]!.series
+      if (series.length >= 2) {
+        const first = series[0]!.value
+        const last = series[series.length - 1]!.value
+        const directional = last < first - 0.1 ? CHART_RED : CHART_GREEN
+        colored = [{ ...downsampled[0]!, color: directional }]
+      }
+    }
+
+    /* Extend each series to "now" with a synthetic flat point at the
+     * last measured value. This is Kalshi's pattern: the line always
+     * reaches the right edge of the plot area, holding the most recent
+     * value flat from the last snapshot to the current time. Without
+     * this the line stops at the last snapshot timestamp (e.g. May 24)
+     * leaving an empty gap until the y-axis at "now" — which reads as
+     * a broken/incomplete chart. The synthetic point is silent in the
+     * hover read-out (we hover on snapshot timestamps via bisector). */
+    return colored.map((opt) => {
+      const last = opt.series[opt.series.length - 1]
+      if (!last) return opt
+      if (now - +last.date < 1000) return opt
+      return {
+        ...opt,
+        series: [...opt.series, { date: new Date(now), value: last.value }],
+      }
+    })
+  }, [options, now])
 
   const innerWidth = Math.max(0, width - MARGIN.left - MARGIN.right)
   const innerHeight = Math.max(0, height - MARGIN.top - MARGIN.bottom)
 
-  /* xDomain is range-anchored, not data-anchored.
+  /* xDomain — start clamped to first data, end always at "now".
    *
-   * Previously we used `extent(allDates)` which set the domain to the
-   * earliest and latest snapshot in the data. That meant 1H, 6H, 1D and
-   * 1M all rendered the *same* domain when the poll only had a few
-   * hours of history — the line stretched edge-to-edge regardless of
-   * pill, only the X tick labels changed. Visually identical, which is
-   * exactly what made the timeframes feel wrong.
+   * Two principles, both Kalshi-style:
    *
-   * Now: for every range except ALL, the domain is `[now - rangeMs, now]`.
-   * The line itself only renders where snapshots exist, so an empty
-   * stretch on the left of a 1M chart legitimately reads as "we don't
-   * have data going back that far yet" — which is the truth.
+   *  1. The line ALWAYS starts at the left edge. If the active range
+   *     asks for more history than we have (e.g. 1W pill on a poll
+   *     with 3 days of data), we don't pad with empty space on the
+   *     left — we just shorten the domain. The line never "spawns
+   *     in the middle" of the chart.
    *
-   * ALL still uses data extent: it's the "show me everything" mode.
-   * Edge case: if the data extent is shorter than 1s (single snapshot),
-   * pad by 1s so we don't crash scaleTime with a zero-width domain. */
+   *  2. The line ALWAYS ends at the right edge ("now"), with a
+   *     synthetic flat segment held from the last snapshot. The
+   *     endpoint dot lands flush against the y-axis instead of
+   *     floating inset with empty space behind it. */
   const xDomain = useMemo<[Date, Date] | null>(() => {
-    const allDates = processedOptions.flatMap((o) => o.series.map((p) => p.date))
+    const allDates = processedOptions.flatMap((o) => o.series.map((p) => +p.date))
     if (allDates.length === 0) return null
 
-    if (activeRange === 'ALL') {
-      const e = extent(allDates) as [Date, Date]
-      if (!e[0] || !e[1]) return null
-      if (+e[0] === +e[1]) return [new Date(+e[0] - 1000), new Date(+e[1] + 1000)]
-      return e
+    const firstDataMs = Math.min(...allDates)
+    const end = new Date(now)
+
+    /* Degenerate single-instant case. */
+    if (firstDataMs >= now - 1000) {
+      return [new Date(firstDataMs - 60_000), end]
     }
 
-    const end = new Date(now)
-    const start = new Date(now - RANGE_MS[activeRange])
+    if (activeRange === 'ALL') {
+      return [new Date(firstDataMs), end]
+    }
+
+    const requestedStart = now - RANGE_MS[activeRange]
+    const start = new Date(Math.max(requestedStart, firstDataMs))
     return [start, end]
   }, [processedOptions, activeRange, now])
 
@@ -780,32 +805,26 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
   }, [trends, optionNames])
 
   /* Determine which range pills actually make sense given the data
-   * we have. Three gates per range, all of which must pass:
+   * we have. A pill is available only when:
    *
-   *   1. The poll's total data span must be at least as long as half
-   *      the range. A 5-hour-old poll has no business showing a
-   *      "1M" pill — that view would be 99% empty space and 1% line.
+   *   1. The poll's data span is at least as long as the requested
+   *      range. A 3-day-old poll does NOT show "1W" — that view
+   *      would be 4 days of empty space and 3 days of line, which
+   *      is exactly the "spawns in the middle" pathology Kalshi
+   *      avoids. If it isn't a week old we don't fucking show it.
    *
-   *   2. The rolling window must contain at least MIN_DENSITY
-   *      snapshots from at least one option. A step-after chart
-   *      drawn with 2-3 points looks brutal — two horizontal blocks
-   *      and a single vertical jump, nothing visually informative.
-   *      Five is the minimum for a step chart to read like a chart
-   *      instead of a diagram.
+   *   2. The rolling window contains at least MIN_DENSITY snapshots
+   *      from at least one option. Step-after with 2-3 points looks
+   *      like a diagram, not a trend. Five is the minimum for the
+   *      shape to read as a real chart.
    *
-   *   3. (implicit, pre-existing) The series must have ≥2 points so
-   *      d3-shape has something to interpolate.
-   *
-   * ALL is always shown when there's any chartable data. The pills
-   * thin out automatically — new polls show only ALL until they
-   * earn the shorter ranges, mature polls earn 6H once they're
-   * dense enough, and so on. The user's stated mental model exactly:
-   * "some will have 1 week, some will have 1 month, depending". */
+   * ALL is always shown when there's any chartable data. New polls
+   * show only ALL until they earn shorter ranges; mature polls earn
+   * 6H, 1D, 1W, 1M as the data span grows. */
   const availableRanges = useMemo(() => {
     const set = new Set<Range>()
     const MIN_DENSITY = 5
 
-    /* Compute total data span across all options. */
     const allDates = allOptions.flatMap((o) => o.series.map((p) => +p.date))
     if (allDates.length < 2) {
       if (allDates.length >= 1) set.add('ALL')
@@ -821,7 +840,9 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
         continue
       }
       const rangeMs = RANGE_MS[r]
-      if (dataSpanMs < rangeMs / 2) continue
+      /* Strict gate: the data must cover the full requested window.
+       * 1W needs 7 days, 1M needs 30. No fake pills. */
+      if (dataSpanMs < rangeMs) continue
       const cutoff = now - rangeMs
       const ok = allOptions.some(
         (o) => o.series.filter((p) => p.date.getTime() >= cutoff).length >= MIN_DENSITY,
