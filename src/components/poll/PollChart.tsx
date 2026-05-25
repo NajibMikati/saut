@@ -69,6 +69,11 @@ const X_TICK_FORMATS: Record<Range, string> = {
 // the chart edge (no endpoint labels — those aren't a Kalshi pattern).
 const MARGIN = { top: 28, right: 40, bottom: 28, left: 8 }
 
+// Range-anchored coloring: green = up, red = down across the *visible window*.
+// Kalshi uses these exact hex values for their "Yes" rising / falling line.
+const CHART_GREEN = '#22c55e'
+const CHART_RED = '#ef4444'
+
 const bisectDate = bisector<Point, Date>((d) => d.date).left
 
 /* Returns the value that the visible step-after line is showing at the
@@ -153,7 +158,7 @@ function AnimatedLine({
   afterClipId: string
 }) {
   const pathRef = useRef<SVGPathElement>(null)
-  const [pathLength, setPathLength] = useState(0)
+  const [pathLength, setPathLength] = useState<number | null>(null)
   const drawnRef = useRef(false)
 
   const d = useMemo(() => {
@@ -171,17 +176,26 @@ function AnimatedLine({
     return generator(data) || ''
   }, [data, xScale, yScale])
 
-  // Spring for the draw-in stroke-dashoffset, driven imperatively so it only
-  // fires once after the path has been measured (the literal `from: pathLength`
-  // pattern doesn't work because pathLength is 0 on the render that creates
-  // the spring).
+  /* Stroke-dashoffset draw-in. Two key invariants:
+   *  1. Before we've measured the path's actual length, dasharray
+   *     is omitted entirely (not 0 — that renders solid, but the
+   *     measurement might fire before the *next* render, leaving us
+   *     in an inconsistent state). Omitting it means the line draws
+   *     as a normal solid stroke until the spring is wired up.
+   *  2. On any subsequent `d` change we snap the offset to 0 and
+   *     re-set the dasharray to the new length. Otherwise an old
+   *     dasharray clips a new path mid-stride. */
   const [drawIn, drawApi] = useSpring(() => ({ offset: 0 }), [])
 
   useEffect(() => {
     if (!pathRef.current) return
     const len = pathRef.current.getTotalLength()
+    if (!isFinite(len) || len <= 0) {
+      setPathLength(null)
+      return
+    }
     setPathLength(len)
-    if (!drawnRef.current && len > 0) {
+    if (!drawnRef.current) {
       drawnRef.current = true
       drawApi.set({ offset: len })
       drawApi.start({
@@ -193,24 +207,14 @@ function AnimatedLine({
             t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2,
         },
       })
-    } else if (drawnRef.current) {
-      /* Range/data change after the initial draw: snap the dashoffset
-       * to 0 so the line is fully visible. Without this, a path-length
+    } else {
+      /* Range/data change after the initial draw: snap to 0 so the
+       * line is fully visible immediately. Without this, a path-length
        * change would leave the stroke partially clipped by the stale
-       * stroke-dasharray value. */
+       * dashoffset value. */
       drawApi.set({ offset: 0 })
     }
   }, [d, delay, drawApi])
-
-  /* The previous implementation tweened the path's `d` attribute on
-   * range changes via useSpring({ d }). react-spring requires both
-   * keyframes to have the same arity (segment count), so any time
-   * the new path had a different number of moveto/lineto segments
-   * — switching pills, swapping options, the binary-collapse — it
-   * would throw "The arity of each 'output' value must be equal"
-   * and crash the whole chart. We drop the morph and snap directly
-   * to the new `d`. The stroke-dashoffset draw-in still animates,
-   * so range changes still feel intentional. */
 
   // Spring on the after-hover segment's opacity so it fades in/out smoothly
   // (120ms each way) instead of popping when the user enters/leaves.
@@ -220,6 +224,10 @@ function AnimatedLine({
   })
 
   if (data.length < 2) return null
+
+  const dashProps = pathLength
+    ? { strokeDasharray: pathLength, strokeDashoffset: drawIn.offset as unknown as number }
+    : {}
 
   return (
     <g>
@@ -232,8 +240,7 @@ function AnimatedLine({
         strokeLinecap="round"
         strokeLinejoin="round"
         vectorEffect="non-scaling-stroke"
-        strokeDasharray={pathLength}
-        strokeDashoffset={drawIn.offset as unknown as number}
+        {...dashProps}
         clipPath={hovering ? `url(#${beforeClipId})` : undefined}
       />
       <animated.path
@@ -270,7 +277,12 @@ function ChartInner({
    * window, red when it ends below. This matches Kalshi's behavior:
    * a 1D pill showing a net decline draws red even though the long-
    * term trend (ALL) is up. Multi-option polls keep their per-option
-   * colors since direction loses meaning when stacked. */
+   * colors since direction loses meaning when stacked.
+   *
+   * The "first" reference is the FIRST point inside the active window,
+   * not the absolute first point of the original series, because we
+   * want the color to reflect the window's net move (Kalshi semantics:
+   * "what happened over the timeframe you're looking at"). */
   const processedOptions = useMemo(() => {
     const downsampled = options.map((opt) => ({
       ...opt,
@@ -281,9 +293,7 @@ function ChartInner({
     if (series.length < 2) return downsampled
     const first = series[0]!.value
     const last = series[series.length - 1]!.value
-    const directional = last < first - 0.1
-      ? '#ef4444' /* red */
-      : '#22c55e' /* green (also covers flat) */
+    const directional = last < first - 0.1 ? CHART_RED : CHART_GREEN
     return [{ ...downsampled[0]!, color: directional }]
   }, [options])
 
@@ -422,6 +432,37 @@ function ChartInner({
     config: { duration: 120 },
   })
 
+  // Endpoint markers fade out smoothly while hovering so the hover dot
+  // can take over without two dots stacking on top of each other.
+  const endpointFade = useSpring({
+    opacity: isHovering ? 0 : 1,
+    config: { duration: 140 },
+  })
+
+  /* Compute the "live" endpoint for each option — the most recent data
+   * point we have. Kalshi anchors a small dot here, NOT at the right
+   * edge of the plot area. The right edge is `now` (the time we're
+   * computing the chart for), and any gap between the last snapshot
+   * and now reads as visible empty space, which is the honest signal
+   * that "we haven't received an update for X minutes". A synthetic
+   * point pinned to `now` would lie about data freshness.
+   *
+   * We also gate on the endpoint's X being inside the visible window
+   * so the dot doesn't render off-screen on the 1H/6H pills when the
+   * last snapshot is older than the window. */
+  const endpoints = useMemo(() => {
+    return processedOptions
+      .map((opt) => {
+        const last = opt.series[opt.series.length - 1]
+        if (!last) return null
+        const cx = xScale(last.date)
+        const cy = yScale(last.value)
+        if (cx < -2 || cx > innerWidth + 2) return null
+        return { id: opt.id, color: opt.color, cx, cy }
+      })
+      .filter((e): e is { id: string; color: string; cx: number; cy: number } => e !== null)
+  }, [processedOptions, xScale, yScale, innerWidth])
+
   // Stable unique clip-path ids so multiple charts on a page don't collide.
   const clipUid = useId().replace(/[^a-zA-Z0-9]/g, '')
   const beforeClipId = `before-hover-${clipUid}`
@@ -492,6 +533,30 @@ function ChartInner({
           tickFormat={(d) => format(d as Date, X_TICK_FORMATS[activeRange])}
           hideAxisLine
           hideTicks
+          /* Deduplicate consecutive identical labels (e.g. ALL view on
+           * a 3-day-old poll formatted as MMM d would render
+           * "May 22, May 22, May 23, May 23, May 24, May 24"). We pass
+           * a custom tickComponent that suppresses repeats and lets
+           * visx position the remaining ones. */
+          tickComponent={(() => {
+            let lastLabel = ''
+            return ({ x, y, formattedValue }) => {
+              if (formattedValue === lastLabel) return <></>
+              lastLabel = formattedValue ?? ''
+              return (
+                <text
+                  x={x}
+                  y={y}
+                  fontSize={11}
+                  fill="var(--saut-text-muted, #6b7280)"
+                  textAnchor="middle"
+                  dy={4}
+                >
+                  {formattedValue}
+                </text>
+              )
+            }
+          })()}
           tickLabelProps={() => ({
             fontSize: 11,
             fill: 'var(--saut-text-muted, #6b7280)',
@@ -513,6 +578,21 @@ function ChartInner({
             afterClipId={afterClipId}
           />
         ))}
+
+        {/* Endpoint markers — small dot at each line's last data point,
+         * with a soft halo for emphasis. This is the Kalshi pattern:
+         * the dot marks the most recent measurement, not "now". When the
+         * data is fresh the dot sits at the right edge; when it's stale
+         * the dot sits inset, which visually communicates staleness
+         * without needing a "last updated X ago" label inside the chart. */}
+        <animated.g style={endpointFade} pointerEvents="none">
+          {endpoints.map((e) => (
+            <g key={`endpoint-${e.id}`}>
+              <circle cx={e.cx} cy={e.cy} r={7} fill={e.color} opacity={0.18} />
+              <circle cx={e.cx} cy={e.cy} r={3.5} fill={e.color} />
+            </g>
+          ))}
+        </animated.g>
 
         {hoverTransitions((styles, on) => {
           if (!on || hoverX == null || hoverDate == null) return null
