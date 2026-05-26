@@ -9,50 +9,177 @@
       <rect width="3" height="3" fill="#FAFAF9"/>
       <circle cx="1" cy="1" r="0.35" fill="rgba(0,0,0,0.018)"/>
     </pattern>
+    <linearGradient id="og-home-areaFill" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0%" stop-color="#22c55e" stop-opacity="0.16"/>
+      <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
+    </linearGradient>
+    <filter id="og-home-cardLift" x="-5%" y="-10%" width="110%" height="120%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="10"/>
+      <feOffset dx="0" dy="8"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.07"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
   </defs>
 
   <rect width="2400" height="1260" fill="#FAFAF9"/>
   <rect width="2400" height="1260" fill="url(#og-home-grain)" opacity="0.6"/>
   <rect width="2400" height="1260" fill="url(#og-home-glow)"/>
 
+  <!-- Masthead -->
   <image href="/logo-black.svg" xlink:href="/logo-black.svg" x="140" y="130" width="220" height="94" preserveAspectRatio="xMinYMid meet"/>
   <text x="2260" y="183" font-size="22" letter-spacing="-0.2" text-anchor="end" fill="#27272A" font-weight="600">saut.app</text>
 
   <line x1="0" y1="232" x2="2400" y2="232" stroke="#000" stroke-opacity="0.04"/>
 
-  <!-- Plot: 1960x780 starting at (220, 320). 7 daily snapshots; binary Yes/No
-       crossing each other over the week. Pure chart, no chrome. -->
-  <g transform="translate(220, 320)" shape-rendering="geometricPrecision">
+  <!-- ─── HERO: page breadcrumb, topic, leading metric, meta ─── -->
 
-    <!-- No (gray, descending) -->
-    <path d="M 0 130 L 327 182 L 653 273 L 980 377 L 1307 468 L 1633 546 L 1960 611"
-          fill="none" stroke="#A1A1AA" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Breadcrumb -->
+  <text x="220" y="288" font-size="20" font-weight="500" letter-spacing="-0.1" fill="#71717A">&#8592; Back &#183; Politics</text>
 
-    <!-- Yes (green, ascending) -->
-    <path d="M 0 650 L 327 598 L 653 507 L 980 403 L 1307 312 L 1633 234 L 1960 169"
-          fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Topic question -->
+  <text x="220" y="380" font-size="58" font-weight="700" letter-spacing="-1.4" fill="#18181B">Should the EU regulate AI development?</text>
+
+  <!-- Big leading % + leading option -->
+  <text x="220" y="540" font-size="128" font-weight="700" letter-spacing="-3.5" fill="#18181B" style="font-variant-numeric: tabular-nums;">67%</text>
+  <text x="220" y="600" font-size="30" font-weight="500" letter-spacing="-0.4" fill="#52525B">&#8220;Support, with safeguards&#8221;</text>
+
+  <!-- Meta row -->
+  <g font-size="22" font-weight="500" letter-spacing="-0.15" style="font-variant-numeric: tabular-nums;">
+    <text x="220" y="652" fill="#16a34a">&#9650; 3.2</text>
+    <text x="298" y="652" fill="#D4D4D8">&#8226;</text>
+    <text x="322" y="652" fill="#71717A">12,847 voices</text>
+    <text x="490" y="652" fill="#D4D4D8">&#8226;</text>
+    <text x="514" y="652" fill="#71717A">Updated 4 min ago</text>
+  </g>
+
+  <!-- ─── BODY: chart panel (left) + vote card (right) ─── -->
+
+  <!-- Chart panel: x=220 to x=1620 (width 1400), y=720 to y=1160 (height 440) -->
+  <g filter="url(#og-home-cardLift)">
+    <rect x="220" y="720" width="1400" height="440" rx="20" fill="#FFFFFF" stroke="#E7E5E4" stroke-width="1"/>
+  </g>
+
+  <!-- Chart panel header: live pulse + section label, range pills right -->
+  <g>
+    <circle cx="252" cy="758" r="5" fill="#22c55e"/>
+    <circle cx="252" cy="758" r="10" fill="#22c55e" opacity="0.22"/>
+    <text x="272" y="764" font-size="16" font-weight="600" letter-spacing="0.1" fill="#27272A">Live</text>
+    <text x="312" y="764" font-size="16" font-weight="500" letter-spacing="-0.1" fill="#71717A">Sentiment over time</text>
+  </g>
+  <g font-size="14" font-weight="500" style="font-variant-numeric: tabular-nums;">
+    <text x="1402" y="763" fill="#A1A1AA" text-anchor="middle">6H</text>
+    <text x="1438" y="763" fill="#A1A1AA" text-anchor="middle">1D</text>
+    <rect x="1458" y="747" width="34" height="22" rx="6" fill="#F4F4F5"/>
+    <text x="1475" y="763" font-weight="700" fill="#18181B" text-anchor="middle">1W</text>
+    <text x="1512" y="763" fill="#A1A1AA" text-anchor="middle">1M</text>
+    <text x="1554" y="763" fill="#A1A1AA" text-anchor="middle">ALL</text>
+  </g>
+
+  <line x1="220" y1="788" x2="1620" y2="788" stroke="#000" stroke-opacity="0.05"/>
+
+  <!-- Plot: native 1280x320 inside the panel, with right-margin column for Y-axis ticks -->
+  <g transform="translate(260, 810)" shape-rendering="geometricPrecision">
+
+    <!-- Gridlines -->
+    <g stroke="rgba(0,0,0,0.05)" stroke-width="1">
+      <line x1="0" y1="40" x2="1240" y2="40"/>
+      <line x1="0" y1="120" x2="1240" y2="120"/>
+      <line x1="0" y1="200" x2="1240" y2="200"/>
+      <line x1="0" y1="280" x2="1240" y2="280"/>
+    </g>
+
+    <!-- Y-axis tick labels in right-margin column (60/40/20%) -->
+    <g font-size="14" fill="#A1A1AA" text-anchor="start" style="font-variant-numeric: tabular-nums;">
+      <text x="1258" y="44">60%</text>
+      <text x="1258" y="124">40%</text>
+      <text x="1258" y="204">20%</text>
+    </g>
+
+    <!-- Area fill under the leading-option line -->
+    <path d="M 0 248 L 207 232 L 413 200 L 620 160 L 827 116 L 1033 76 L 1240 50 L 1240 320 L 0 320 Z"
+          fill="url(#og-home-areaFill)"/>
+
+    <!-- Leading option (green ascending): step-after through 7 daily snapshots -->
+    <path d="M 0 248 L 207 248 L 207 232 L 413 232 L 413 200 L 620 200 L 620 160 L 827 160 L 827 116 L 1033 116 L 1033 76 L 1240 76 L 1240 50"
+          fill="none" stroke="#22c55e" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Second option (gray descending) -->
+    <path d="M 0 100 L 207 100 L 207 120 L 413 120 L 413 156 L 620 156 L 620 196 L 827 196 L 827 226 L 1033 226 L 1033 252 L 1240 252 L 1240 268"
+          fill="none" stroke="#A1A1AA" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
 
     <!-- Endpoint markers -->
-    <circle cx="1960" cy="169" r="20" fill="#22c55e" opacity="0.18"/>
-    <circle cx="1960" cy="169" r="9" fill="#22c55e"/>
-    <circle cx="1960" cy="611" r="20" fill="#A1A1AA" opacity="0.18"/>
-    <circle cx="1960" cy="611" r="9" fill="#A1A1AA"/>
+    <circle cx="1240" cy="50" r="14" fill="#22c55e" opacity="0.18"/>
+    <circle cx="1240" cy="50" r="7" fill="#22c55e"/>
+    <circle cx="1240" cy="268" r="14" fill="#A1A1AA" opacity="0.18"/>
+    <circle cx="1240" cy="268" r="7" fill="#A1A1AA"/>
 
-    <!-- Date labels -->
-    <g font-size="22" font-weight="500" fill="#A1A1AA" text-anchor="middle" letter-spacing="-0.1" style="font-variant-numeric: tabular-nums;">
-      <text x="0" y="840">May 18</text>
-      <text x="653" y="840">May 20</text>
-      <text x="1307" y="840">May 22</text>
-      <text x="1960" y="840">May 24</text>
+    <!-- X-axis date labels -->
+    <g font-size="14" fill="#A1A1AA" font-weight="500" text-anchor="middle" letter-spacing="-0.05" style="font-variant-numeric: tabular-nums;">
+      <text x="0" y="338">May 18</text>
+      <text x="248" y="338">May 19</text>
+      <text x="496" y="338">May 20</text>
+      <text x="744" y="338">May 21</text>
+      <text x="992" y="338">May 22</text>
+      <text x="1240" y="338">May 23</text>
     </g>
   </g>
 
-  <!-- Right-side endpoint legend - the only labels in the entire image -->
-  <g style="font-variant-numeric: tabular-nums;">
-    <text x="2210" y="475" font-size="22" font-weight="500" letter-spacing="-0.1" fill="#22c55e">Yes</text>
-    <text x="2210" y="525" font-size="56" font-weight="700" letter-spacing="-1.6" fill="#22c55e">67%</text>
+  <!-- ─── Vote card (right side): x=1660 to x=2180 (width 520), y=720 to y=1160 ─── -->
+  <g filter="url(#og-home-cardLift)">
+    <rect x="1660" y="720" width="520" height="440" rx="20" fill="#FFFFFF" stroke="#E7E5E4" stroke-width="1"/>
+  </g>
 
-    <text x="2210" y="910" font-size="22" font-weight="500" letter-spacing="-0.1" fill="#71717A">No</text>
-    <text x="2210" y="960" font-size="56" font-weight="700" letter-spacing="-1.6" fill="#71717A">33%</text>
+  <text x="1696" y="772" font-size="20" font-weight="700" letter-spacing="-0.3" fill="#18181B">Cast Your Vote</text>
+  <text x="2144" y="772" font-size="22" text-anchor="end" fill="#000">&#127466;&#127482;</text>
+
+  <!-- Option 1: Support, with safeguards - 67% (leading, blue) -->
+  <rect x="1696" y="800" width="448" height="76" rx="12" fill="#2563EB" fill-opacity="0.04" stroke="#2563EB" stroke-opacity="0.32" stroke-width="2"/>
+  <circle cx="1722" cy="826" r="9" fill="none" stroke="#2563EB" stroke-width="2"/>
+  <circle cx="1722" cy="826" r="5" fill="#2563EB"/>
+  <text x="1742" y="832" font-size="18" font-weight="500" fill="#18181B">Support, with safeguards</text>
+  <text x="2124" y="832" font-size="18" font-weight="700" text-anchor="end" fill="#18181B" style="font-variant-numeric: tabular-nums;">67%</text>
+  <rect x="1714" y="852" width="412" height="6" rx="3" fill="#E4E4E7"/>
+  <rect x="1714" y="852" width="276" height="6" rx="3" fill="#2563EB"/>
+
+  <!-- Option 2: Oppose, let the market lead - 33% -->
+  <rect x="1696" y="892" width="448" height="76" rx="12" fill="#FFFFFF" stroke="#E4E4E7" stroke-width="1"/>
+  <circle cx="1722" cy="918" r="9" fill="none" stroke="#D4D4D8" stroke-width="2"/>
+  <text x="1742" y="924" font-size="18" font-weight="500" fill="#27272A">Oppose, let the market lead</text>
+  <text x="2124" y="924" font-size="18" font-weight="700" text-anchor="end" fill="#18181B" style="font-variant-numeric: tabular-nums;">33%</text>
+  <rect x="1714" y="944" width="412" height="6" rx="3" fill="#E4E4E7"/>
+  <rect x="1714" y="944" width="136" height="6" rx="3" fill="#64748B" fill-opacity="0.5"/>
+
+  <!-- Stats inside vote card: voices, platforms, sources, updated -->
+  <line x1="1696" y1="1000" x2="2144" y2="1000" stroke="#000" stroke-opacity="0.05"/>
+
+  <g font-size="16" font-weight="500" letter-spacing="-0.1">
+    <text x="1696" y="1034" fill="#71717A">Voices</text>
+    <text x="2144" y="1034" text-anchor="end" fill="#18181B" font-weight="600" style="font-variant-numeric: tabular-nums;">12,847</text>
+  </g>
+
+  <g font-size="16" font-weight="500" letter-spacing="-0.1">
+    <text x="1696" y="1072" fill="#71717A">Platforms</text>
+    <g transform="translate(2076, 1058)">
+      <!-- X (Twitter) -->
+      <g transform="translate(0, 0)">
+        <circle cx="9" cy="9" r="11" fill="#000"/>
+        <text x="9" y="14" font-size="13" font-weight="700" text-anchor="middle" fill="#FFFFFF">X</text>
+      </g>
+      <!-- Reddit -->
+      <g transform="translate(28, 0)">
+        <circle cx="9" cy="9" r="11" fill="#FF4500"/>
+        <text x="9" y="14" font-size="11" font-weight="700" text-anchor="middle" fill="#FFFFFF">r/</text>
+      </g>
+      <!-- YouTube -->
+      <g transform="translate(56, 0)">
+        <rect x="0" y="3" width="18" height="12" rx="3" fill="#FF0000"/>
+        <path d="M 7 6 L 13 9 L 7 12 Z" fill="#FFFFFF"/>
+      </g>
+    </g>
+  </g>
+
+  <g font-size="16" font-weight="500" letter-spacing="-0.1">
+    <text x="1696" y="1110" fill="#71717A">Sources</text>
+    <text x="2144" y="1110" text-anchor="end" fill="#18181B" font-weight="600" style="font-variant-numeric: tabular-nums;">42</text>
   </g>
 </svg>
