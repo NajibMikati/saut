@@ -9,11 +9,6 @@
       <rect width="3" height="3" fill="#FAFAF9"/>
       <circle cx="1" cy="1" r="0.35" fill="rgba(0,0,0,0.018)"/>
     </pattern>
-    <!-- Soft gradient that fills the area under the line, evoking "rising sentiment" -->
-    <linearGradient id="og-home-areaFill" x1="0" y1="0" x2="0" y2="1">
-      <stop offset="0%" stop-color="#22c55e" stop-opacity="0.18"/>
-      <stop offset="100%" stop-color="#22c55e" stop-opacity="0"/>
-    </linearGradient>
   </defs>
 
   <rect width="2400" height="1260" fill="#FAFAF9"/>
@@ -25,55 +20,39 @@
 
   <line x1="0" y1="232" x2="2400" y2="232" stroke="#000" stroke-opacity="0.04"/>
 
-  <g fill="#0A0A0A" font-weight="600" letter-spacing="-1.8" text-anchor="middle">
-    <text x="1200" y="300" font-size="78">Know what the world thinks</text>
-    <text x="1200" y="384" font-size="78">before it makes headlines.</text>
-  </g>
+  <!-- Plot: 1960x780 starting at (220, 320). 7 daily snapshots; binary Yes/No
+       crossing each other over the week. Pure chart, no chrome. -->
+  <g transform="translate(220, 320)" shape-rendering="geometricPrecision">
 
-  <text x="1200" y="436" font-size="22" font-weight="500" letter-spacing="-0.28" fill="#8A8F98" text-anchor="middle">Real-time sentiment intelligence across X, Reddit, and the news.</text>
+    <!-- No (gray, descending) -->
+    <path d="M 0 130 L 327 182 L 653 273 L 980 377 L 1307 468 L 1633 546 L 1960 611"
+          fill="none" stroke="#A1A1AA" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <!-- Chart panel - lives directly on the canvas, no card chrome.
-       Topic header (top), trajectory (middle), date labels (bottom),
-       billboard endpoint value (right of line). Single story, told once. -->
+    <!-- Yes (green, ascending) -->
+    <path d="M 0 650 L 327 598 L 653 507 L 980 403 L 1307 312 L 1633 234 L 1960 169"
+          fill="none" stroke="#22c55e" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
 
-  <!-- Topic header (left-anchored to plot, no right-side chrome) -->
-  <text x="185" y="540" font-size="36" font-weight="500" letter-spacing="-0.4" fill="#27272A">Should AI development be regulated?</text>
+    <!-- Endpoint markers -->
+    <circle cx="1960" cy="169" r="20" fill="#22c55e" opacity="0.18"/>
+    <circle cx="1960" cy="169" r="9" fill="#22c55e"/>
+    <circle cx="1960" cy="611" r="20" fill="#A1A1AA" opacity="0.18"/>
+    <circle cx="1960" cy="611" r="9" fill="#A1A1AA"/>
 
-  <!-- Plot at translate(185, 590), inner area 1700x500 -->
-  <g transform="translate(185, 590)" shape-rendering="geometricPrecision">
-
-    <!-- Baseline hairline at the bottom of the plot -->
-    <line x1="0" y1="500" x2="1700" y2="500" stroke="#000" stroke-opacity="0.05"/>
-
-    <!-- Area fill under the line - subtle, evokes "rising sentiment" mass -->
-    <path d="M 0 433 L 283 433 L 283 378 L 567 378 L 567 311 L 850 311 L 850 244 L 1133 244 L 1133 167 L 1417 167 L 1417 89 L 1700 89 L 1700 33 L 1700 500 L 0 500 Z"
-          fill="url(#og-home-areaFill)"/>
-
-    <!-- Trajectory line, curveStepAfter (31% to 67% over 7 days) -->
-    <path d="M 0 433 L 283 433 L 283 378 L 567 378 L 567 311 L 850 311 L 850 244 L 1133 244 L 1133 167 L 1417 167 L 1417 89 L 1700 89 L 1700 33"
-          fill="none" stroke="#22c55e" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-
-    <!-- Start anchor - small dot + label at the trajectory origin -->
-    <circle cx="0" cy="433" r="5" fill="#9CA3AF"/>
-    <text x="0" y="475" font-size="20" font-weight="600" letter-spacing="-0.15" fill="#71717A" text-anchor="start" style="font-variant-numeric: tabular-nums;">31%</text>
-
-    <!-- Endpoint marker - large halo + dot at the live measurement -->
-    <circle cx="1700" cy="33" r="20" fill="#22c55e" opacity="0.15"/>
-    <circle cx="1700" cy="33" r="10" fill="#22c55e"/>
-
-    <!-- Date labels at the bottom -->
-    <g font-size="20" fill="#71717A" font-weight="500" letter-spacing="-0.1" text-anchor="middle" style="font-variant-numeric: tabular-nums;">
-      <text x="0" y="540">May 18</text>
-      <text x="567" y="540">May 20</text>
-      <text x="1133" y="540">May 22</text>
-      <text x="1700" y="540">May 24</text>
+    <!-- Date labels -->
+    <g font-size="22" font-weight="500" fill="#A1A1AA" text-anchor="middle" letter-spacing="-0.1" style="font-variant-numeric: tabular-nums;">
+      <text x="0" y="840">May 18</text>
+      <text x="653" y="840">May 20</text>
+      <text x="1307" y="840">May 22</text>
+      <text x="1960" y="840">May 24</text>
     </g>
   </g>
 
-  <!-- Billboard endpoint value - sits right of the line endpoint, vertically anchored to it -->
+  <!-- Right-side endpoint legend - the only labels in the entire image -->
   <g style="font-variant-numeric: tabular-nums;">
-    <text x="1915" y="660" font-size="124" font-weight="700" letter-spacing="-3.5" fill="#22c55e">67%</text>
-    <text x="1915" y="710" font-size="28" font-weight="600" letter-spacing="-0.4" fill="#22c55e">Supportive</text>
-    <text x="1915" y="752" font-size="20" font-weight="500" letter-spacing="-0.15" fill="#71717A">Up 36 points in 7 days</text>
+    <text x="2210" y="475" font-size="22" font-weight="500" letter-spacing="-0.1" fill="#22c55e">Yes</text>
+    <text x="2210" y="525" font-size="56" font-weight="700" letter-spacing="-1.6" fill="#22c55e">67%</text>
+
+    <text x="2210" y="910" font-size="22" font-weight="500" letter-spacing="-0.1" fill="#71717A">No</text>
+    <text x="2210" y="960" font-size="56" font-weight="700" letter-spacing="-1.6" fill="#71717A">33%</text>
   </g>
 </svg>
