@@ -16,7 +16,7 @@ export const metadata: Metadata = {
     description: 'Know what the world thinks before it makes headlines. Saut uses AI to track and classify public discourse in real time — delivering structured sentiment intelligence to newsrooms, governments, and enterprises.',
     url: 'https://www.saut.app',
     siteName: 'Saut',
-    images: [{ url: 'https://www.saut.app/og-home.png', width: 1200, height: 630 }],
+    images: [{ url: 'https://www.saut.app/og-home.png', width: 2400, height: 1260 }],
     type: 'website',
   },
   twitter: {

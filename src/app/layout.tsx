@@ -43,7 +43,7 @@ export const metadata: Metadata = {
     siteName: 'Saut',
     title: 'Saut — Real-Time Public Opinion Intelligence',
     description: 'Know what the world thinks before it makes headlines. AI-powered sentiment intelligence for teams and organizations.',
-    images: [{ url: '/og-home.png', width: 1200, height: 630, alt: 'Saut — Real-Time Public Opinion Intelligence' }],
+    images: [{ url: '/og-home.png', width: 2400, height: 1260, alt: 'Saut — Real-Time Public Opinion Intelligence' }],
   },
   twitter: {
     card: 'summary_large_image',
