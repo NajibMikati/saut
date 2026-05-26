@@ -60,7 +60,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
   const topic = poll.topic ?? ''
   const topicLen = topic.length
-  const questionFontSize = topicLen > 110 ? 44 : topicLen > 80 ? 52 : topicLen > 56 ? 58 : 64
+  const questionFontSize = topicLen > 110 ? 88 : topicLen > 80 ? 104 : topicLen > 56 ? 116 : 128
 
   return new ImageResponse(
     (
@@ -71,7 +71,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: '#FAFAF9',
-          padding: '80px',
+          padding: '160px',
           fontFamily: 'Inter',
         }}
       >
@@ -81,14 +81,14 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            height: 50,
+            height: 100,
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoBase64} width={116} height={50} alt="" style={{ display: 'block' }} />
+          <img src={logoBase64} width={232} height={100} alt="" style={{ display: 'block' }} />
           <span
             style={{
-              fontSize: 14,
+              fontSize: 28,
               fontWeight: 500,
               color: '#71717A',
               letterSpacing: '-0.005em',
@@ -99,7 +99,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         </div>
 
         {/* Question — sits in the upper portion of the card */}
-        <div style={{ display: 'flex', marginTop: 100, maxWidth: 1040 }}>
+        <div style={{ display: 'flex', marginTop: 200, maxWidth: 2080 }}>
           <span
             style={{
               fontSize: questionFontSize,
@@ -121,7 +121,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           <div style={{ display: 'flex', alignItems: 'baseline' }}>
             <span
               style={{
-                fontSize: 64,
+                fontSize: 128,
                 fontWeight: 700,
                 color: '#0A0A0A',
                 letterSpacing: '-0.028em',
@@ -133,11 +133,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
             </span>
             <span
               style={{
-                fontSize: 40,
+                fontSize: 80,
                 fontWeight: 600,
                 color: '#A1A1AA',
                 letterSpacing: '-0.015em',
-                marginLeft: 2,
+                marginLeft: 4,
                 lineHeight: 1,
               }}
             >
@@ -147,11 +147,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
           <span
             style={{
-              fontSize: 22,
+              fontSize: 44,
               fontWeight: 500,
               color: stanceColor,
               letterSpacing: '-0.013em',
-              marginTop: 14,
+              marginTop: 28,
             }}
           >
             {stanceLabel}
@@ -159,11 +159,11 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
 
           <span
             style={{
-              fontSize: 14,
+              fontSize: 28,
               fontWeight: 500,
               color: '#71717A',
               letterSpacing: '-0.005em',
-              marginTop: 28,
+              marginTop: 56,
               fontVariantNumeric: 'tabular-nums',
             }}
           >
@@ -173,8 +173,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       </div>
     ),
     {
-      width: 1200,
-      height: 630,
+      width: 2400,
+      height: 1260,
       fonts: [
         { name: 'Inter', data: font500, style: 'normal' as const, weight: 500 },
         { name: 'Inter', data: font600, style: 'normal' as const, weight: 600 },

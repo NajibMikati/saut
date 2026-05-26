@@ -61,7 +61,7 @@ export async function generateMetadata({ params }: PollPageProps): Promise<Metad
       description: desc,
       type: 'website',
       siteName: 'Saut',
-      images: [{ url: ogImageUrl, width: 1200, height: 630 }],
+      images: [{ url: ogImageUrl, width: 2400, height: 1260 }],
     },
     twitter: {
       card: 'summary_large_image',
