@@ -65,9 +65,13 @@ const X_TICK_FORMATS: Record<Range, string> = {
   ALL: 'MMM d',
 }
 
-// right margin only needs room for the y-axis tick labels rendered inside
-// the chart edge (no endpoint labels — those aren't a Kalshi pattern).
-const MARGIN = { top: 28, right: 40, bottom: 28, left: 8 }
+/* Right margin reserves a dedicated column for the y-axis tick labels.
+ * Kalshi anchors labels OUTSIDE the plot area on the right, with a
+ * generous gap (~20px) between the endpoint dot and the labels so
+ * the eye reads them as a separate axis column, not as inline tags
+ * on the line. 64px = 22px label width + 20px gap + ~22px breathing
+ * room on the SVG's right edge. */
+const MARGIN = { top: 28, right: 64, bottom: 28, left: 8 }
 
 // Range-anchored coloring: green = up, red = down across the *visible window*.
 // Kalshi uses these exact hex values for their "Yes" rising / falling line.
@@ -392,16 +396,18 @@ function ChartInner({
     [innerHeight, yDomain],
   )
 
-  /* Explicit y-axis tick values. We compute these ourselves instead of
-   * trusting visx's `numTicks` hint because d3-scale's auto-tick algo
-   * can silently drop "interior" ticks on tight domains (e.g. with
-   * domain [70,90] and numTicks=4 it sometimes returns [70,75,85,90]
-   * instead of [70,75,80,85,90]). Generating a nice round step from
-   * the domain spread guarantees evenly spaced labels every render. */
-  const yTicks = useMemo<number[]>(() => {
+  /* Explicit y-axis tick values + matching label precision.
+   *
+   * We compute ticks ourselves instead of trusting visx's `numTicks`
+   * hint because d3-scale's auto-tick algo can silently drop "interior"
+   * ticks on tight domains. Nice-step picks the step size; tick decimal
+   * precision follows from the step (step 0.5 → "82.5%", step 1 → "82%",
+   * step 5 → "85%") so we don't print duplicate integer labels when
+   * the step is fractional. */
+  const { yTicks, yTickDecimals } = useMemo<{ yTicks: number[]; yTickDecimals: number }>(() => {
     const [lo, hi] = yDomain
     const span = hi - lo
-    if (span <= 0) return [lo]
+    if (span <= 0) return { yTicks: [lo], yTickDecimals: 0 }
     const rough = span / 4
     const power = Math.pow(10, Math.floor(Math.log10(rough)))
     const norm = rough / power
@@ -411,7 +417,8 @@ function ChartInner({
     for (let v = start; v <= hi + 1e-9; v += step) {
       ticks.push(Number(v.toFixed(8)))
     }
-    return ticks
+    const decimals = step >= 1 ? 0 : Math.min(2, Math.max(0, Math.ceil(-Math.log10(step))))
+    return { yTicks: ticks, yTickDecimals: decimals }
   }, [yDomain])
 
   const [hoverX, setHoverX] = useState<number | null>(null)
@@ -618,28 +625,30 @@ function ChartInner({
         <animated.g style={endpointFade} pointerEvents="none">
           {endpoints.map((e) => (
             <g key={`endpoint-${e.id}`}>
-              <circle cx={e.cx} cy={e.cy} r={7} fill={e.color} opacity={0.18} />
-              <circle cx={e.cx} cy={e.cy} r={3.5} fill={e.color} />
+              <circle cx={e.cx} cy={e.cy} r={6} fill={e.color} opacity={0.18} />
+              <circle cx={e.cx} cy={e.cy} r={3} fill={e.color} />
             </g>
           ))}
         </animated.g>
 
-        {/* Y-axis labels render AFTER the dots so they always sit on top
-         * if a tick value lands within the dot's halo radius. Otherwise
-         * the dot can silently swallow a label (e.g. "80%" disappearing
-         * because a green endpoint at 82% painted over it). */}
+        {/* Y-axis labels live in their OWN COLUMN to the right of the
+         * plot area (textAnchor="start", dx=+10). This is the Kalshi
+         * pattern: the data line and endpoint dot stop at innerWidth,
+         * the labels begin a few pixels later. The two never overlap,
+         * so we no longer need to worry about a dot swallowing a label
+         * or a line crossing through text. */}
         <AxisRight
           left={innerWidth}
           scale={yScale}
           tickValues={yTicks}
-          tickFormat={(v) => `${Math.round(Number(v))}%`}
+          tickFormat={(v) => `${Number(v).toFixed(yTickDecimals)}%`}
           hideAxisLine
           hideTicks
           tickLabelProps={() => ({
             fontSize: 11,
             fill: 'var(--saut-text-muted, #6b7280)',
-            textAnchor: 'end',
-            dx: -6,
+            textAnchor: 'start',
+            dx: 20,
             dy: 4,
             style: { fontVariantNumeric: 'tabular-nums' },
           })}
@@ -804,53 +813,24 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
     }))
   }, [trends, optionNames])
 
-  /* Determine which range pills actually make sense given the data
-   * we have. A pill is available only when:
+  /* Show every range pill, always. Kalshi's UX rationale: a new market
+   * displays 1H/6H/1D/1W/1M/ALL even when most of them show the same
+   * 30-minute-old data — letting users see for themselves that nothing
+   * has happened over longer windows is more honest than hiding the
+   * pills. As snapshots accrue, the pills naturally diverge.
    *
-   *   1. The poll's data span is at least as long as the requested
-   *      range. A 3-day-old poll does NOT show "1W" — that view
-   *      would be 4 days of empty space and 3 days of line, which
-   *      is exactly the "spawns in the middle" pathology Kalshi
-   *      avoids. If it isn't a week old we don't fucking show it.
-   *
-   *   2. The rolling window contains at least MIN_DENSITY snapshots
-   *      from at least one option. Step-after with 2-3 points looks
-   *      like a diagram, not a trend. Five is the minimum for the
-   *      shape to read as a real chart.
-   *
-   * ALL is always shown when there's any chartable data. New polls
-   * show only ALL until they earn shorter ranges; mature polls earn
-   * 6H, 1D, 1W, 1M as the data span grows. */
+   * The only legitimate gate is "do we have any chartable data at
+   * all", since 0-1 snapshots can't draw a line. */
   const availableRanges = useMemo(() => {
     const set = new Set<Range>()
-    const MIN_DENSITY = 5
-
-    const allDates = allOptions.flatMap((o) => o.series.map((p) => +p.date))
-    if (allDates.length < 2) {
-      if (allDates.length >= 1) set.add('ALL')
+    const hasAny = allOptions.some((o) => o.series.length >= 2)
+    if (!hasAny) {
+      if (allOptions.some((o) => o.series.length >= 1)) set.add('ALL')
       return set
     }
-    const oldest = Math.min(...allDates)
-    const newest = Math.max(...allDates)
-    const dataSpanMs = Math.max(0, newest - oldest)
-
-    for (const r of RANGES) {
-      if (r === 'ALL') {
-        if (allOptions.some((o) => o.series.length >= 2)) set.add(r)
-        continue
-      }
-      const rangeMs = RANGE_MS[r]
-      /* Strict gate: the data must cover the full requested window.
-       * 1W needs 7 days, 1M needs 30. No fake pills. */
-      if (dataSpanMs < rangeMs) continue
-      const cutoff = now - rangeMs
-      const ok = allOptions.some(
-        (o) => o.series.filter((p) => p.date.getTime() >= cutoff).length >= MIN_DENSITY,
-      )
-      if (ok) set.add(r)
-    }
+    for (const r of RANGES) set.add(r)
     return set
-  }, [allOptions, now])
+  }, [allOptions])
 
   // Effective range = the user's pick if it has data, otherwise fall back
   // through the largest-window order. Derived (not stored) so we don't violate
