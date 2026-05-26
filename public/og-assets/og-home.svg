@@ -9,129 +9,115 @@
       <rect width="3" height="3" fill="#FAFAF9"/>
       <circle cx="1" cy="1" r="0.35" fill="rgba(0,0,0,0.018)"/>
     </pattern>
-    <!-- Hover-state clip paths in native chart coords (720x420 viewBox; cursor at x=367) -->
     <clipPath id="og-home-beforeHover">
-      <rect x="0" y="0" width="367" height="420"/>
+      <rect x="0" y="0" width="450" height="344"/>
     </clipPath>
     <clipPath id="og-home-afterHover">
-      <rect x="367" y="0" width="353" height="420"/>
+      <rect x="450" y="0" width="192" height="344"/>
     </clipPath>
   </defs>
 
-  <!-- Surface -->
   <rect width="2400" height="1260" fill="#FAFAF9"/>
   <rect width="2400" height="1260" fill="url(#og-home-grain)" opacity="0.6"/>
   <rect width="2400" height="1260" fill="url(#og-home-glow)"/>
 
-  <!-- Masthead frame (same coords as og-enterprise.svg for cross-OG consistency) -->
   <image href="/logo-black.svg" xlink:href="/logo-black.svg" x="140" y="130" width="220" height="94" preserveAspectRatio="xMinYMid meet"/>
   <text x="2260" y="183" font-size="22" letter-spacing="-0.2" text-anchor="end" fill="#27272A" font-weight="600">saut.app</text>
 
-  <!-- Hairline divider beneath masthead -->
   <line x1="0" y1="232" x2="2400" y2="232" stroke="#000" stroke-opacity="0.04"/>
 
-  <!-- Headline -->
-  <g fill="#0A0A0A" font-weight="600" letter-spacing="-1.9" text-anchor="middle">
-    <text x="1200" y="320" font-size="84">Know what the world thinks</text>
-    <text x="1200" y="410" font-size="84">before it makes headlines.</text>
+  <g fill="#0A0A0A" font-weight="600" letter-spacing="-1.8" text-anchor="middle">
+    <text x="1200" y="300" font-size="78">Know what the world thinks</text>
+    <text x="1200" y="384" font-size="78">before it makes headlines.</text>
   </g>
 
-  <!-- Subtitle -->
-  <text x="1200" y="468" font-size="24" font-weight="500" letter-spacing="-0.28" fill="#8A8F98" text-anchor="middle">Real-time sentiment intelligence across X, Reddit, and the news.</text>
+  <text x="1200" y="436" font-size="22" font-weight="500" letter-spacing="-0.28" fill="#8A8F98" text-anchor="middle">Real-time sentiment intelligence across X, Reddit, and the news.</text>
 
-  <!-- Hairline divider above chart -->
-  <line x1="0" y1="505" x2="2400" y2="505" stroke="#000" stroke-opacity="0.04"/>
+  <!-- Chart - native 720x420 viewBox uniformly scaled 1.8x and centered.
+       Mirrors the live PollChart: right-margin y-axis labels, step-after
+       lines through evenly-distributed daily snapshots aligned with the
+       date labels, hover state with cursor + colored dots + value labels. -->
+  <g transform="translate(552, 488) scale(1.8)">
 
-  <!-- ─── CHART ────────────────────────────────────────────────────────
-       Native saut-chart.svg geometry (720x420 viewBox), uniformly scaled
-       1.78x and centered. Native aspect (no stretch), substantial size —
-       fills the bottom 60% of canvas without distorting line slopes. -->
-  <g transform="translate(560, 532) scale(1.78)">
-    <!-- Range pills (top-right) -->
+    <!-- Range pills (top-right). 1W active for a 6-day visible window. -->
     <g font-size="11" font-weight="500" style="font-variant-numeric: tabular-nums;">
-      <text x="510" y="24" fill="#9CA3AF" text-anchor="middle">1H</text>
-      <text x="540" y="24" fill="#9CA3AF" text-anchor="middle">6H</text>
-      <text x="570" y="24" fill="#9CA3AF" text-anchor="middle">1D</text>
-      <rect x="586" y="10" width="32" height="22" rx="6" fill="#F4F4F5"/>
-      <text x="602" y="24" font-weight="600" fill="#111827" text-anchor="middle">1W</text>
-      <text x="634" y="24" fill="#9CA3AF" text-anchor="middle">1M</text>
-      <text x="670" y="24" fill="#9CA3AF" text-anchor="middle">ALL</text>
+      <text x="510" y="24" fill="#9CA3AF" text-anchor="middle">6H</text>
+      <text x="540" y="24" fill="#9CA3AF" text-anchor="middle">1D</text>
+      <rect x="556" y="10" width="32" height="22" rx="6" fill="#F4F4F5"/>
+      <text x="572" y="24" font-weight="600" fill="#111827" text-anchor="middle">1W</text>
+      <text x="604" y="24" fill="#9CA3AF" text-anchor="middle">1M</text>
+      <text x="638" y="24" fill="#9CA3AF" text-anchor="middle">ALL</text>
     </g>
 
     <g transform="translate(8, 50)" shape-rendering="geometricPrecision">
 
-      <!-- Gridlines -->
+      <!-- Gridlines at the y-axis ticks (20/40/60%). -->
       <g stroke="rgba(0,0,0,0.05)" stroke-width="1">
-        <line x1="0" y1="0" x2="642" y2="0"/>
-        <line x1="0" y1="86" x2="642" y2="86"/>
-        <line x1="0" y1="172" x2="642" y2="172"/>
-        <line x1="0" y1="258" x2="642" y2="258"/>
-        <line x1="0" y1="344" x2="642" y2="344"/>
+        <line x1="0" y1="53" x2="642" y2="53"/>
+        <line x1="0" y1="159" x2="642" y2="159"/>
+        <line x1="0" y1="265" x2="642" y2="265"/>
       </g>
 
-      <!-- X-axis labels -->
-      <g font-size="10" fill="#9CA3AF" text-anchor="middle">
-        <text x="0" y="362">May 18</text>
-        <text x="161" y="362">May 19</text>
-        <text x="321" y="362">May 21</text>
-        <text x="482" y="362">May 23</text>
-        <text x="642" y="362">May 25</text>
+      <!-- Y-axis labels in their own right-margin column (Kalshi pattern). -->
+      <g font-size="11" fill="#6B7280" text-anchor="start" style="font-variant-numeric: tabular-nums;">
+        <text x="662" y="57">60%</text>
+        <text x="662" y="163">40%</text>
+        <text x="662" y="269">20%</text>
       </g>
 
-      <!-- Lines BEFORE the hover cursor (full opacity) -->
+      <!-- X-axis daily labels - one per snapshot, at the exact snapshot x. -->
+      <g font-size="11" fill="#6B7280" text-anchor="middle">
+        <text x="0" y="364">May 18</text>
+        <text x="128" y="364">May 19</text>
+        <text x="257" y="364">May 20</text>
+        <text x="385" y="364">May 21</text>
+        <text x="514" y="364">May 22</text>
+        <text x="642" y="364">May 23</text>
+      </g>
+
+      <!-- Lines BEFORE the hover cursor (full opacity). curveStepAfter geometry. -->
       <g stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" clip-path="url(#og-home-beforeHover)">
-        <path d="M 0 166 L 92 166 L 92 149 L 275 149 L 275 126 L 459 126 L 459 98 L 550 98 L 550 69 L 642 69 L 642 46" stroke="#22c55e"/>
-        <path d="M 0 178 L 92 178 L 92 183 L 275 183 L 275 201 L 459 201 L 459 224 L 550 224 L 550 235 L 642 235 L 642 258" stroke="#64748b"/>
-        <path d="M 0 287 L 92 287 L 92 298 L 275 298 L 275 304 L 459 304 L 459 310 L 550 310 L 550 327 L 642 327" stroke="#f97316"/>
+        <path d="M 0 169 L 128 169 L 128 143 L 257 143 L 257 122 L 385 122 L 385 95 L 514 95 L 514 69 L 642 69 L 642 42" stroke="#22c55e"/>
+        <path d="M 0 148 L 128 148 L 128 169 L 257 169 L 257 191 L 385 191 L 385 206 L 514 206 L 514 222 L 642 222 L 642 238" stroke="#64748b"/>
+        <path d="M 0 265 L 128 265 L 128 270 L 257 270 L 257 270 L 385 270 L 385 280 L 514 280 L 514 291 L 642 291 L 642 302" stroke="#f97316"/>
       </g>
 
-      <!-- Lines AFTER the hover cursor (faded — speculative future) -->
+      <!-- Lines AFTER the hover cursor (faded - the speculative future). -->
       <g stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-opacity="0.3" clip-path="url(#og-home-afterHover)">
-        <path d="M 0 166 L 92 166 L 92 149 L 275 149 L 275 126 L 459 126 L 459 98 L 550 98 L 550 69 L 642 69 L 642 46" stroke="#22c55e"/>
-        <path d="M 0 178 L 92 178 L 92 183 L 275 183 L 275 201 L 459 201 L 459 224 L 550 224 L 550 235 L 642 235 L 642 258" stroke="#64748b"/>
-        <path d="M 0 287 L 92 287 L 92 298 L 275 298 L 275 304 L 459 304 L 459 310 L 550 310 L 550 327 L 642 327" stroke="#f97316"/>
+        <path d="M 0 169 L 128 169 L 128 143 L 257 143 L 257 122 L 385 122 L 385 95 L 514 95 L 514 69 L 642 69 L 642 42" stroke="#22c55e"/>
+        <path d="M 0 148 L 128 148 L 128 169 L 257 169 L 257 191 L 385 191 L 385 206 L 514 206 L 514 222 L 642 222 L 642 238" stroke="#64748b"/>
+        <path d="M 0 265 L 128 265 L 128 270 L 257 270 L 257 270 L 385 270 L 385 280 L 514 280 L 514 291 L 642 291 L 642 302" stroke="#f97316"/>
       </g>
 
-      <!-- Hover cursor -->
-      <line x1="367" y1="0" x2="367" y2="344" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>
+      <!-- Hover cursor (vertical, at x=450 - clearly between May 21 and May 22). -->
+      <line x1="450" y1="0" x2="450" y2="344" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>
 
-      <!-- Hover timestamp -->
-      <text x="367" y="-12" font-size="11" font-weight="500" fill="#111111" text-anchor="middle" style="font-variant-numeric: tabular-nums;">May 22, 2026</text>
+      <!-- Hover timestamp - centered above plot. -->
+      <text x="450" y="-10" font-size="11" font-weight="500" fill="#111111" text-anchor="middle" style="font-variant-numeric: tabular-nums;">May 21, 1:00 PM</text>
 
-      <!-- Endpoint dot + halo -->
+      <!-- Endpoint dots at the most recent snapshot (May 23, x=642). -->
       <g>
-        <circle cx="642" cy="46" r="7" fill="#22c55e" opacity="0.18"/>
-        <circle cx="642" cy="46" r="3.5" fill="#22c55e"/>
-        <circle cx="642" cy="258" r="7" fill="#64748b" opacity="0.18"/>
-        <circle cx="642" cy="258" r="3.5" fill="#64748b"/>
-        <circle cx="642" cy="327" r="7" fill="#f97316" opacity="0.18"/>
-        <circle cx="642" cy="327" r="3.5" fill="#f97316"/>
+        <circle cx="642" cy="42" r="6" fill="#22c55e" opacity="0.18"/>
+        <circle cx="642" cy="42" r="3" fill="#22c55e"/>
+        <circle cx="642" cy="238" r="6" fill="#64748b" opacity="0.18"/>
+        <circle cx="642" cy="238" r="3" fill="#64748b"/>
+        <circle cx="642" cy="302" r="6" fill="#f97316" opacity="0.18"/>
+        <circle cx="642" cy="302" r="3" fill="#f97316"/>
       </g>
 
-      <!-- Endpoint labels -->
-      <g style="font-variant-numeric: tabular-nums;">
-        <text x="652" y="42" font-size="10" font-weight="500" fill="#6B7280">Supportive</text>
-        <text x="652" y="56" font-size="13" font-weight="600" fill="#22c55e">62%</text>
-
-        <text x="652" y="254" font-size="10" font-weight="500" fill="#6B7280">Critical</text>
-        <text x="652" y="268" font-size="13" font-weight="600" fill="#64748b">25%</text>
-
-        <text x="652" y="323" font-size="10" font-weight="500" fill="#6B7280">Neutral</text>
-        <text x="652" y="337" font-size="13" font-weight="600" fill="#f97316">13%</text>
-      </g>
-
-      <!-- Hover dots -->
+      <!-- Hover dots (white-stroked, on the line at cursor x).
+           Step-after: between May 21 and May 22, value held = May 21 values. -->
       <g>
-        <circle cx="367" cy="126" r="4" fill="#22c55e" stroke="#ffffff" stroke-width="2"/>
-        <circle cx="367" cy="201" r="4" fill="#64748b" stroke="#ffffff" stroke-width="2"/>
-        <circle cx="367" cy="304" r="4" fill="#f97316" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="450" cy="95" r="4" fill="#22c55e" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="450" cy="206" r="4" fill="#64748b" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="450" cy="280" r="4" fill="#f97316" stroke="#ffffff" stroke-width="2"/>
       </g>
 
-      <!-- Hover value labels -->
-      <g font-size="11" font-weight="600" style="font-variant-numeric: tabular-nums;">
-        <text x="375" y="130" fill="#22c55e">48.0%</text>
-        <text x="375" y="205" fill="#64748b">35.0%</text>
-        <text x="375" y="308" fill="#f97316">17.0%</text>
+      <!-- Hover value labels (right of cursor, colored to match each line). -->
+      <g font-size="12" font-weight="600" text-anchor="start" style="font-variant-numeric: tabular-nums;">
+        <text x="460" y="99" fill="#22c55e">52.0%</text>
+        <text x="460" y="210" fill="#64748b">31.0%</text>
+        <text x="460" y="284" fill="#f97316">17.0%</text>
       </g>
     </g>
   </g>
