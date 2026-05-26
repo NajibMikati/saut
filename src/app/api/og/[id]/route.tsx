@@ -71,27 +71,31 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
           display: 'flex',
           flexDirection: 'column',
           backgroundColor: '#FAFAF9',
-          padding: '160px',
+          // Warm editorial glow from the top-left, same as og-home.svg and og-enterprise.svg
+          backgroundImage:
+            'radial-gradient(circle at 18% 10%, rgba(37,99,235,0.07) 0%, rgba(37,99,235,0.015) 55%, rgba(37,99,235,0) 100%)',
+          padding: '130px 140px 140px 140px',
           fontFamily: 'Inter',
         }}
       >
-        {/* Header: logo left, category right */}
+        {/* Masthead — logo left, category right. Coords match the static OGs:
+            logo at (140, 130) sized 220x94, right-aligned label baseline at y=183. */}
         <div
           style={{
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
-            height: 100,
+            height: 94,
           }}
         >
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src={logoBase64} width={232} height={100} alt="" style={{ display: 'block' }} />
+          <img src={logoBase64} width={220} height={94} alt="" style={{ display: 'block' }} />
           <span
             style={{
-              fontSize: 28,
-              fontWeight: 500,
-              color: '#71717A',
-              letterSpacing: '-0.005em',
+              fontSize: 22,
+              fontWeight: 600,
+              color: '#27272A',
+              letterSpacing: '-0.009em',
             }}
           >
             {poll.category ?? ''}
@@ -99,7 +103,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
         </div>
 
         {/* Question — sits in the upper portion of the card */}
-        <div style={{ display: 'flex', marginTop: 200, maxWidth: 2080 }}>
+        <div style={{ display: 'flex', marginTop: 156, maxWidth: 2120 }}>
           <span
             style={{
               fontSize: questionFontSize,

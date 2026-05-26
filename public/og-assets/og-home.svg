@@ -9,12 +9,12 @@
       <rect width="3" height="3" fill="#FAFAF9"/>
       <circle cx="1" cy="1" r="0.35" fill="rgba(0,0,0,0.018)"/>
     </pattern>
-    <!-- Lines BEFORE the hover cursor are full opacity; AFTER fades to 0.3 - same idiom as PollChart -->
+    <!-- Hover-state clip paths in native chart coords (720x420 viewBox; cursor at x=367) -->
     <clipPath id="og-home-beforeHover">
-      <rect x="0" y="0" width="1106" height="500"/>
+      <rect x="0" y="0" width="367" height="420"/>
     </clipPath>
     <clipPath id="og-home-afterHover">
-      <rect x="1106" y="0" width="974" height="500"/>
+      <rect x="367" y="0" width="353" height="420"/>
     </clipPath>
   </defs>
 
@@ -23,114 +23,116 @@
   <rect width="2400" height="1260" fill="url(#og-home-grain)" opacity="0.6"/>
   <rect width="2400" height="1260" fill="url(#og-home-glow)"/>
 
-  <!-- Masthead frame -->
-  <image href="/logo-black.svg" xlink:href="/logo-black.svg" x="140" y="100" width="220" height="94" preserveAspectRatio="xMinYMid meet"/>
-  <text x="2260" y="155" font-size="22" letter-spacing="-0.2" text-anchor="end" fill="#27272A" font-weight="600">saut.app</text>
+  <!-- Masthead frame (same coords as og-enterprise.svg for cross-OG consistency) -->
+  <image href="/logo-black.svg" xlink:href="/logo-black.svg" x="140" y="130" width="220" height="94" preserveAspectRatio="xMinYMid meet"/>
+  <text x="2260" y="183" font-size="22" letter-spacing="-0.2" text-anchor="end" fill="#27272A" font-weight="600">saut.app</text>
 
   <!-- Hairline divider beneath masthead -->
-  <line x1="0" y1="240" x2="2400" y2="240" stroke="#000" stroke-opacity="0.04"/>
+  <line x1="0" y1="232" x2="2400" y2="232" stroke="#000" stroke-opacity="0.04"/>
 
-  <!-- Headline - real brand copy from src/app/page.tsx metadata description -->
-  <g fill="#0A0A0A" font-weight="600" letter-spacing="-2.4" text-anchor="middle">
-    <text x="1200" y="400" font-size="108">Know what the world thinks</text>
-    <text x="1200" y="520" font-size="108">before it makes headlines.</text>
+  <!-- Headline -->
+  <g fill="#0A0A0A" font-weight="600" letter-spacing="-1.9" text-anchor="middle">
+    <text x="1200" y="320" font-size="84">Know what the world thinks</text>
+    <text x="1200" y="410" font-size="84">before it makes headlines.</text>
   </g>
 
-  <!-- Subtitle - brand gray, single confident line -->
-  <text x="1200" y="588" font-size="28" font-weight="500" letter-spacing="-0.32" fill="#8A8F98" text-anchor="middle">Real-time sentiment intelligence across X, Reddit, and the news.</text>
+  <!-- Subtitle -->
+  <text x="1200" y="468" font-size="24" font-weight="500" letter-spacing="-0.28" fill="#8A8F98" text-anchor="middle">Real-time sentiment intelligence across X, Reddit, and the news.</text>
 
   <!-- Hairline divider above chart -->
-  <line x1="0" y1="660" x2="2400" y2="660" stroke="#000" stroke-opacity="0.04"/>
+  <line x1="0" y1="505" x2="2400" y2="505" stroke="#000" stroke-opacity="0.04"/>
 
-  <!--  CHART 
-       Wide-format port of saut-chart.svg / PollChart.tsx - Kalshi-style
-       stepped lines spanning the OG canvas. 2080x520 chart bounds. -->
-  <g transform="translate(160, 700)" shape-rendering="geometricPrecision">
-    <!-- Chart frame is invisible; the bg cream shows through -->
-
-    <!-- Range pills (top-right) - matches the live chart UI -->
-    <g font-size="13" font-weight="500" style="font-variant-numeric: tabular-nums;">
-      <text x="1750" y="32" fill="#9CA3AF" text-anchor="middle">1H</text>
-      <text x="1790" y="32" fill="#9CA3AF" text-anchor="middle">6H</text>
-      <text x="1830" y="32" fill="#9CA3AF" text-anchor="middle">1D</text>
-      <rect x="1865" y="14" width="38" height="26" rx="7" fill="#F4F4F5"/>
-      <text x="1884" y="32" font-weight="600" fill="#111827" text-anchor="middle">1W</text>
-      <text x="1930" y="32" fill="#9CA3AF" text-anchor="middle">1M</text>
-      <text x="1980" y="32" fill="#9CA3AF" text-anchor="middle">ALL</text>
+  <!-- ─── CHART ────────────────────────────────────────────────────────
+       Native saut-chart.svg geometry (720x420 viewBox), uniformly scaled
+       1.78x and centered. Native aspect (no stretch), substantial size —
+       fills the bottom 60% of canvas without distorting line slopes. -->
+  <g transform="translate(560, 532) scale(1.78)">
+    <!-- Range pills (top-right) -->
+    <g font-size="11" font-weight="500" style="font-variant-numeric: tabular-nums;">
+      <text x="510" y="24" fill="#9CA3AF" text-anchor="middle">1H</text>
+      <text x="540" y="24" fill="#9CA3AF" text-anchor="middle">6H</text>
+      <text x="570" y="24" fill="#9CA3AF" text-anchor="middle">1D</text>
+      <rect x="586" y="10" width="32" height="22" rx="6" fill="#F4F4F5"/>
+      <text x="602" y="24" font-weight="600" fill="#111827" text-anchor="middle">1W</text>
+      <text x="634" y="24" fill="#9CA3AF" text-anchor="middle">1M</text>
+      <text x="670" y="24" fill="#9CA3AF" text-anchor="middle">ALL</text>
     </g>
 
-    <!-- Gridlines (100% / 75% / 50% / 25% / 0%) -->
-    <g stroke="rgba(0,0,0,0.05)" stroke-width="1">
-      <line x1="20" y1="70" x2="1920" y2="70"/>
-      <line x1="20" y1="170" x2="1920" y2="170"/>
-      <line x1="20" y1="270" x2="1920" y2="270"/>
-      <line x1="20" y1="370" x2="1920" y2="370"/>
-      <line x1="20" y1="470" x2="1920" y2="470"/>
-    </g>
+    <g transform="translate(8, 50)" shape-rendering="geometricPrecision">
 
-    <!-- X-axis date labels - evenly distributed -->
-    <g font-size="13" fill="#9CA3AF" text-anchor="middle">
-      <text x="20" y="500">May 18</text>
-      <text x="495" y="500">May 19</text>
-      <text x="970" y="500">May 21</text>
-      <text x="1445" y="500">May 23</text>
-      <text x="1920" y="500">May 25</text>
-    </g>
+      <!-- Gridlines -->
+      <g stroke="rgba(0,0,0,0.05)" stroke-width="1">
+        <line x1="0" y1="0" x2="642" y2="0"/>
+        <line x1="0" y1="86" x2="642" y2="86"/>
+        <line x1="0" y1="172" x2="642" y2="172"/>
+        <line x1="0" y1="258" x2="642" y2="258"/>
+        <line x1="0" y1="344" x2="642" y2="344"/>
+      </g>
 
-    <!-- Lines BEFORE the hover cursor (full opacity) -->
-    <g stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" clip-path="url(#og-home-beforeHover)">
-      <path d="M 20 263 L 292 263 L 292 243 L 834 243 L 834 217 L 1379 217 L 1379 184 L 1648 184 L 1648 150 L 1920 150 L 1920 124" stroke="#22c55e"/>
-      <path d="M 20 277 L 292 277 L 292 283 L 834 283 L 834 304 L 1379 304 L 1379 330 L 1648 330 L 1648 343 L 1920 343 L 1920 370" stroke="#64748b"/>
-      <path d="M 20 404 L 292 404 L 292 416 L 834 416 L 834 423 L 1379 423 L 1379 430 L 1648 430 L 1648 450 L 1920 450" stroke="#f97316"/>
-    </g>
+      <!-- X-axis labels -->
+      <g font-size="10" fill="#9CA3AF" text-anchor="middle">
+        <text x="0" y="362">May 18</text>
+        <text x="161" y="362">May 19</text>
+        <text x="321" y="362">May 21</text>
+        <text x="482" y="362">May 23</text>
+        <text x="642" y="362">May 25</text>
+      </g>
 
-    <!-- Lines AFTER the hover cursor (faded - speculative future) -->
-    <g stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-opacity="0.3" clip-path="url(#og-home-afterHover)">
-      <path d="M 20 263 L 292 263 L 292 243 L 834 243 L 834 217 L 1379 217 L 1379 184 L 1648 184 L 1648 150 L 1920 150 L 1920 124" stroke="#22c55e"/>
-      <path d="M 20 277 L 292 277 L 292 283 L 834 283 L 834 304 L 1379 304 L 1379 330 L 1648 330 L 1648 343 L 1920 343 L 1920 370" stroke="#64748b"/>
-      <path d="M 20 404 L 292 404 L 292 416 L 834 416 L 834 423 L 1379 423 L 1379 430 L 1648 430 L 1648 450 L 1920 450" stroke="#f97316"/>
-    </g>
+      <!-- Lines BEFORE the hover cursor (full opacity) -->
+      <g stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" clip-path="url(#og-home-beforeHover)">
+        <path d="M 0 166 L 92 166 L 92 149 L 275 149 L 275 126 L 459 126 L 459 98 L 550 98 L 550 69 L 642 69 L 642 46" stroke="#22c55e"/>
+        <path d="M 0 178 L 92 178 L 92 183 L 275 183 L 275 201 L 459 201 L 459 224 L 550 224 L 550 235 L 642 235 L 642 258" stroke="#64748b"/>
+        <path d="M 0 287 L 92 287 L 92 298 L 275 298 L 275 304 L 459 304 L 459 310 L 550 310 L 550 327 L 642 327" stroke="#f97316"/>
+      </g>
 
-    <!-- Hover cursor - vertical guide -->
-    <line x1="1106" y1="70" x2="1106" y2="470" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>
+      <!-- Lines AFTER the hover cursor (faded — speculative future) -->
+      <g stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-opacity="0.3" clip-path="url(#og-home-afterHover)">
+        <path d="M 0 166 L 92 166 L 92 149 L 275 149 L 275 126 L 459 126 L 459 98 L 550 98 L 550 69 L 642 69 L 642 46" stroke="#22c55e"/>
+        <path d="M 0 178 L 92 178 L 92 183 L 275 183 L 275 201 L 459 201 L 459 224 L 550 224 L 550 235 L 642 235 L 642 258" stroke="#64748b"/>
+        <path d="M 0 287 L 92 287 L 92 298 L 275 298 L 275 304 L 459 304 L 459 310 L 550 310 L 550 327 L 642 327" stroke="#f97316"/>
+      </g>
 
-    <!-- Hover timestamp -->
-    <text x="1106" y="56" font-size="13" font-weight="500" fill="#111111" text-anchor="middle" style="font-variant-numeric: tabular-nums;">May 22, 2026</text>
+      <!-- Hover cursor -->
+      <line x1="367" y1="0" x2="367" y2="344" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>
 
-    <!-- Endpoint markers (Kalshi-style - solid dot with translucent halo) -->
-    <g>
-      <circle cx="1920" cy="124" r="10" fill="#22c55e" opacity="0.18"/>
-      <circle cx="1920" cy="124" r="5" fill="#22c55e"/>
-      <circle cx="1920" cy="370" r="10" fill="#64748b" opacity="0.18"/>
-      <circle cx="1920" cy="370" r="5" fill="#64748b"/>
-      <circle cx="1920" cy="450" r="10" fill="#f97316" opacity="0.18"/>
-      <circle cx="1920" cy="450" r="5" fill="#f97316"/>
-    </g>
+      <!-- Hover timestamp -->
+      <text x="367" y="-12" font-size="11" font-weight="500" fill="#111111" text-anchor="middle" style="font-variant-numeric: tabular-nums;">May 22, 2026</text>
 
-    <!-- Endpoint labels (right margin - Kalshi-style) -->
-    <g style="font-variant-numeric: tabular-nums;">
-      <text x="1940" y="116" font-size="14" font-weight="500" fill="#6B7280">Supportive</text>
-      <text x="1940" y="140" font-size="20" font-weight="600" fill="#22c55e">62%</text>
+      <!-- Endpoint dot + halo -->
+      <g>
+        <circle cx="642" cy="46" r="7" fill="#22c55e" opacity="0.18"/>
+        <circle cx="642" cy="46" r="3.5" fill="#22c55e"/>
+        <circle cx="642" cy="258" r="7" fill="#64748b" opacity="0.18"/>
+        <circle cx="642" cy="258" r="3.5" fill="#64748b"/>
+        <circle cx="642" cy="327" r="7" fill="#f97316" opacity="0.18"/>
+        <circle cx="642" cy="327" r="3.5" fill="#f97316"/>
+      </g>
 
-      <text x="1940" y="362" font-size="14" font-weight="500" fill="#6B7280">Critical</text>
-      <text x="1940" y="386" font-size="20" font-weight="600" fill="#64748b">25%</text>
+      <!-- Endpoint labels -->
+      <g style="font-variant-numeric: tabular-nums;">
+        <text x="652" y="42" font-size="10" font-weight="500" fill="#6B7280">Supportive</text>
+        <text x="652" y="56" font-size="13" font-weight="600" fill="#22c55e">62%</text>
 
-      <text x="1940" y="442" font-size="14" font-weight="500" fill="#6B7280">Neutral</text>
-      <text x="1940" y="466" font-size="20" font-weight="600" fill="#f97316">13%</text>
-    </g>
+        <text x="652" y="254" font-size="10" font-weight="500" fill="#6B7280">Critical</text>
+        <text x="652" y="268" font-size="13" font-weight="600" fill="#64748b">25%</text>
 
-    <!-- Hover dots (white ring matches PollChart's hover state) -->
-    <g>
-      <circle cx="1106" cy="217" r="5.5" fill="#22c55e" stroke="#ffffff" stroke-width="2.5"/>
-      <circle cx="1106" cy="304" r="5.5" fill="#64748b" stroke="#ffffff" stroke-width="2.5"/>
-      <circle cx="1106" cy="423" r="5.5" fill="#f97316" stroke="#ffffff" stroke-width="2.5"/>
-    </g>
+        <text x="652" y="323" font-size="10" font-weight="500" fill="#6B7280">Neutral</text>
+        <text x="652" y="337" font-size="13" font-weight="600" fill="#f97316">13%</text>
+      </g>
 
-    <!-- Hover value labels - sit on the faded post-cursor line so legible -->
-    <g font-size="14" font-weight="600" style="font-variant-numeric: tabular-nums;">
-      <text x="1118" y="222" fill="#22c55e">48.0%</text>
-      <text x="1118" y="309" fill="#64748b">35.0%</text>
-      <text x="1118" y="428" fill="#f97316">17.0%</text>
+      <!-- Hover dots -->
+      <g>
+        <circle cx="367" cy="126" r="4" fill="#22c55e" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="367" cy="201" r="4" fill="#64748b" stroke="#ffffff" stroke-width="2"/>
+        <circle cx="367" cy="304" r="4" fill="#f97316" stroke="#ffffff" stroke-width="2"/>
+      </g>
+
+      <!-- Hover value labels -->
+      <g font-size="11" font-weight="600" style="font-variant-numeric: tabular-nums;">
+        <text x="375" y="130" fill="#22c55e">48.0%</text>
+        <text x="375" y="205" fill="#64748b">35.0%</text>
+        <text x="375" y="308" fill="#f97316">17.0%</text>
+      </g>
     </g>
   </g>
 </svg>
