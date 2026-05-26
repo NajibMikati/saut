@@ -13,7 +13,7 @@ export const metadata: Metadata = {
     description: 'Purpose-built sentiment intelligence for newsrooms, governments, and enterprises.',
     url: PAGE_URL,
     siteName: 'Saut',
-    images: [{ url: `${SITE_URL}/og-enterprise.png`, width: 1200, height: 630 }],
+    images: [{ url: `${SITE_URL}/og-enterprise.png`, width: 2400, height: 1260 }],
     type: 'website',
   },
   twitter: {
