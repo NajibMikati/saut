@@ -20,7 +20,7 @@ import type { PollTrend } from '@/types'
 
 export const CHART_COLORS = ['#22c55e', '#64748b', '#f97316', '#8b5cf6', '#06b6d4', '#ec4899']
 
-type Range = '1H' | '6H' | '1D' | '1W' | '1M' | 'ALL'
+type Range = '6H' | '1D' | '1W' | '1M' | 'ALL'
 type Point = { date: Date; value: number }
 type Option = { id: string; label: string; color: string; series: Point[] }
 
@@ -33,10 +33,9 @@ interface PollChartProps {
   showControls?: boolean
 }
 
-const RANGES: Range[] = ['1H', '6H', '1D', '1W', '1M', 'ALL']
+const RANGES: Range[] = ['6H', '1D', '1W', '1M', 'ALL']
 
 const RANGE_MS: Record<Range, number> = {
-  '1H': 3_600_000,
   '6H': 6 * 3_600_000,
   '1D': 86_400_000,
   '1W': 7 * 86_400_000,
@@ -45,7 +44,6 @@ const RANGE_MS: Record<Range, number> = {
 }
 
 const TIME_FORMATS: Record<Range, string> = {
-  '1H': 'MMM d, h:mm:ss a',
   '6H': 'MMM d, h:mm:ss a',
   '1D': 'MMM d, h:mm a',
   '1W': 'MMM d, h:mm a',
@@ -57,7 +55,6 @@ const TIME_FORMATS: Record<Range, string> = {
 // and dates on longer ranges. Hover timestamp uses TIME_FORMATS for the
 // full precision read-out.
 const X_TICK_FORMATS: Record<Range, string> = {
-  '1H': 'h:mm a',
   '6H': 'h a',
   '1D': 'h a',
   '1W': 'MMM d',
@@ -502,7 +499,7 @@ function ChartInner({
    * point pinned to `now` would lie about data freshness.
    *
    * We also gate on the endpoint's X being inside the visible window
-   * so the dot doesn't render off-screen on the 1H/6H pills when the
+   * so the dot doesn't render off-screen on the 6H pill when the
    * last snapshot is older than the window. */
   const endpoints = useMemo(() => {
     return processedOptions
@@ -566,7 +563,7 @@ function ChartInner({
           /* Adaptive tick count by range. Short windows get fewer ticks
            * so labels like "1 PM" / "2 PM" don't repeat or overlap when
            * the inner width is narrow. */
-          numTicks={activeRange === '1H' ? 4 : activeRange === '6H' ? 5 : activeRange === '1D' ? 5 : 6}
+          numTicks={activeRange === '6H' ? 5 : activeRange === '1D' ? 5 : 6}
           tickFormat={(d) => format(d as Date, X_TICK_FORMATS[activeRange])}
           hideAxisLine
           hideTicks
@@ -730,7 +727,7 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
   const [userRange, setUserRange] = useState<Range>('1M')
 
   // Read `Date.now()` from state so derived memos stay pure between renders;
-  // refreshed every minute so the rolling-window pills (1H, 6H…) don't freeze.
+  // refreshed every minute so the rolling-window pills (6H, 1D…) don't freeze.
   const [now, setNow] = useState<number>(() => Date.now())
   useEffect(() => {
     const id = setInterval(() => setNow(Date.now()), 60_000)
@@ -814,7 +811,7 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
   }, [trends, optionNames])
 
   /* Show every range pill, always. Kalshi's UX rationale: a new market
-   * displays 1H/6H/1D/1W/1M/ALL even when most of them show the same
+   * displays 6H/1D/1W/1M/ALL even when most of them show the same
    * 30-minute-old data — letting users see for themselves that nothing
    * has happened over longer windows is more honest than hiding the
    * pills. As snapshots accrue, the pills naturally diverge.
@@ -837,7 +834,7 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
   // the set-state-in-effect rule.
   const activeRange: Range = useMemo(() => {
     if (availableRanges.has(userRange)) return userRange
-    const fallbackOrder: Range[] = ['1M', '1W', '1D', '6H', '1H', 'ALL']
+    const fallbackOrder: Range[] = ['1M', '1W', '1D', '6H', 'ALL']
     for (const r of fallbackOrder) {
       if (availableRanges.has(r)) return r
     }
@@ -890,14 +887,13 @@ export function PollChart({ trends, optionNames, height = 320 }: PollChartProps)
   if (!hasChartableData) return <OptionBars options={barOptions} />
 
   /* Snapshot count for the active range. This is the *real* signal that
-   * tells the user "1H is showing fewer points than 1M" — without it,
+   * tells the user "6H is showing fewer points than 1M" — without it,
    * two visually-similar lines feel like the same data. We sum across
    * all options so the count reflects the total density in the window. */
   const visibleSnapshotCount = filteredOptions.reduce((sum, o) => sum + o.series.length, 0)
   const optionCount = Math.max(1, filteredOptions.length)
   const snapshotsPerOption = Math.round(visibleSnapshotCount / optionCount)
   const rangeLabel: Record<Range, string> = {
-    '1H': 'last hour',
     '6H': 'last 6 hours',
     '1D': 'last 24 hours',
     '1W': 'last 7 days',
