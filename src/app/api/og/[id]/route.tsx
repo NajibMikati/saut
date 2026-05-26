@@ -3,6 +3,15 @@ import { createClient } from '@supabase/supabase-js'
 
 export const runtime = 'edge'
 
+const STANCE_COLORS: Record<string, string> = {
+  Supportive: '#10B981',
+  Critical: '#EF4444',
+  Neutral: '#6B7280',
+  Divided: '#F59E0B',
+}
+
+const FALLBACK_STANCE_COLOR = '#10B981'
+
 function getSupabase() {
   return createClient(process.env.NEXT_PUBLIC_SUPABASE_URL!, process.env.SUPABASE_SERVICE_ROLE_KEY!)
 }
@@ -17,135 +26,149 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
   const sb = getSupabase()
 
   const origin = new URL(req.url).origin
-  const [{ data: poll }, font400, font500, font600, font700, font800, templateRes] = await Promise.all([
+  const [{ data: poll }, font500, font600, font700, logoRes] = await Promise.all([
     sb.from('polls').select('topic,category').eq('id', id).single(),
-    loadFont(400),
     loadFont(500),
     loadFont(600),
     loadFont(700),
-    loadFont(800),
-    fetch(`${origin}/og-template.png`),
+    fetch(`${origin}/og-assets/logo-black@4x.png`),
   ])
   if (!poll) return new Response('Not found', { status: 404 })
 
-  const templateBuf = await templateRes.arrayBuffer()
-  const templateBase64 = `data:image/png;base64,${Buffer.from(templateBuf).toString('base64')}`
+  const logoBuf = await logoRes.arrayBuffer()
+  const logoBase64 = `data:image/png;base64,${Buffer.from(logoBuf).toString('base64')}`
 
-  const { data: options } = await sb.from('poll_options').select('name,percentage').eq('poll_id', id).order('percentage', { ascending: false })
+  const { data: options } = await sb
+    .from('poll_options')
+    .select('name,percentage')
+    .eq('poll_id', id)
+    .order('percentage', { ascending: false })
+
   const leading = options?.[0]
+  const stanceLabel = leading?.name ?? ''
+  const stanceColor = STANCE_COLORS[stanceLabel] ?? FALLBACK_STANCE_COLOR
+  const pctNum = Math.round(leading?.percentage ?? 0)
 
-  const { data: voices } = await sb.from('poll_voices').select('platform').eq('poll_id', id)
-  const voiceCount = voices?.length ?? 0
-  const platforms = [...new Set((voices ?? []).map(v => v.platform?.toLowerCase()))]
-    .filter(Boolean)
-    .map(p => p === 'x' ? 'X' : p === 'reddit' ? 'Reddit' : p === 'youtube' ? 'YouTube' : p)
-    .slice(0, 3)
-  const platformStr = platforms.length ? platforms.join(', ') : 'social media'
+  const { count: voiceCount } = await sb
+    .from('poll_voices')
+    .select('id', { count: 'exact', head: true })
+    .eq('poll_id', id)
 
-  const url = new URL(req.url)
-  const stance = url.searchParams.get('stance')
+  const voicesText = voiceCount && voiceCount > 0
+    ? `${voiceCount.toLocaleString('en-US')} voices analyzed`
+    : 'Awaiting voices'
 
-  const questionLen = poll.topic.length
-  const fontSize = questionLen > 90 ? 30 : questionLen > 70 ? 36 : questionLen > 50 ? 42 : 48
-  const pctNum = leading?.percentage ?? 0
-  const pctFontSize = 64
-  const pctSymbolSize = Math.round(pctFontSize * 0.6)
+  const topic = poll.topic ?? ''
+  const topicLen = topic.length
+  const questionFontSize = topicLen > 110 ? 44 : topicLen > 80 ? 52 : topicLen > 56 ? 58 : 64
 
   return new ImageResponse(
     (
-      <div style={{
-        display: 'flex', width: '100%', height: '100%', position: 'relative',
-        fontFamily: 'Inter',
-      }}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={templateBase64}
-          width={1200}
-          height={630}
-          alt=""
-          style={{ position: 'absolute', top: 0, left: 0, width: 1200, height: 630 }}
-        />
+      <div
+        style={{
+          width: '100%',
+          height: '100%',
+          display: 'flex',
+          flexDirection: 'column',
+          backgroundColor: '#FAFAF9',
+          padding: '80px',
+          fontFamily: 'Inter',
+        }}
+      >
+        {/* Header: logo left, category right */}
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            height: 50,
+          }}
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={logoBase64} width={116} height={50} alt="" style={{ display: 'block' }} />
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: 500,
+              color: '#71717A',
+              letterSpacing: '-0.005em',
+            }}
+          >
+            {poll.category ?? ''}
+          </span>
+        </div>
 
-        <div style={{
-          display: 'flex', flexDirection: 'column', width: '100%', height: '100%',
-          padding: '104px 64px 44px 64px', position: 'relative',
-        }}>
-          {/* Category */}
-          <span style={{
-            fontSize: 11, fontWeight: 600, color: '#71717A',
-            textTransform: 'uppercase', letterSpacing: '0.12em',
-            marginBottom: '18px',
-          }}>
-            {poll.category}
+        {/* Question — sits in the upper portion of the card */}
+        <div style={{ display: 'flex', marginTop: 100, maxWidth: 1040 }}>
+          <span
+            style={{
+              fontSize: questionFontSize,
+              fontWeight: 700,
+              color: '#0A0A0A',
+              letterSpacing: '-0.026em',
+              lineHeight: 1.08,
+            }}
+          >
+            {topic}
+          </span>
+        </div>
+
+        {/* Spacer pushes the stat block to the bottom */}
+        <div style={{ display: 'flex', flex: 1 }} />
+
+        {/* Stat block: number + muted % + stance accent */}
+        <div style={{ display: 'flex', flexDirection: 'column' }}>
+          <div style={{ display: 'flex', alignItems: 'baseline' }}>
+            <span
+              style={{
+                fontSize: 64,
+                fontWeight: 700,
+                color: '#0A0A0A',
+                letterSpacing: '-0.028em',
+                fontVariantNumeric: 'tabular-nums',
+                lineHeight: 1,
+              }}
+            >
+              {pctNum}
+            </span>
+            <span
+              style={{
+                fontSize: 40,
+                fontWeight: 600,
+                color: '#A1A1AA',
+                letterSpacing: '-0.015em',
+                marginLeft: 2,
+                lineHeight: 1,
+              }}
+            >
+              %
+            </span>
+          </div>
+
+          <span
+            style={{
+              fontSize: 22,
+              fontWeight: 500,
+              color: stanceColor,
+              letterSpacing: '-0.013em',
+              marginTop: 14,
+            }}
+          >
+            {stanceLabel}
           </span>
 
-          {/* Poll question — sits in upper portion */}
-          <span style={{
-            fontSize, fontWeight: 700, color: '#111827',
-            lineHeight: 1.15, letterSpacing: '-0.02em',
-            maxWidth: '88%',
-          }}>
-            {poll.topic}
+          <span
+            style={{
+              fontSize: 14,
+              fontWeight: 500,
+              color: '#71717A',
+              letterSpacing: '-0.005em',
+              marginTop: 28,
+              fontVariantNumeric: 'tabular-nums',
+            }}
+          >
+            {voicesText}
           </span>
-
-          {/* Breathing room — pushes data to bottom */}
-          <div style={{ display: 'flex', flex: 1 }} />
-
-          {/* Bottom data bar */}
-          {leading && (
-            <div style={{
-              display: 'flex', alignItems: 'flex-end', justifyContent: 'space-between',
-            }}>
-              {/* Left: percentage + stance */}
-              <div style={{ display: 'flex', alignItems: 'flex-end', gap: '24px' }}>
-                {/* Percentage — hero element */}
-                <div style={{ display: 'flex', alignItems: 'baseline' }}>
-                  <span style={{
-                    fontSize: pctFontSize, fontWeight: 800, color: '#111827',
-                    letterSpacing: '-0.03em', lineHeight: 1,
-                  }}>
-                    {pctNum}
-                  </span>
-                  <span style={{
-                    fontSize: pctSymbolSize, fontWeight: 700, color: '#111827',
-                    letterSpacing: '-0.02em', lineHeight: 1,
-                  }}>
-                    %
-                  </span>
-                </div>
-
-                {/* Stance + bar */}
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '6px', marginBottom: '6px' }}>
-                  <span style={{
-                    fontSize: 11, fontWeight: 600, color: '#A1A1AA',
-                    textTransform: 'uppercase', letterSpacing: '0.1em',
-                  }}>
-                    Leading stance
-                  </span>
-                  <span style={{
-                    fontSize: 17, fontWeight: 600, color: '#3F3F46',
-                    letterSpacing: '-0.01em',
-                  }}>
-                    &ldquo;{leading.name}&rdquo;
-                  </span>
-                  <div style={{
-                    display: 'flex', width: 180, height: 6, backgroundColor: '#E5E7EB',
-                    borderRadius: 3, overflow: 'hidden',
-                  }}>
-                    <div style={{
-                      width: `${pctNum}%`, height: '100%',
-                      backgroundColor: '#111827', borderRadius: 3,
-                    }} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Right: CTA */}
-              <span style={{ fontSize: 14, fontWeight: 500, color: '#71717A', marginBottom: '6px' }}>
-                {stance ? `Voted: ${stance.replace(/-/g, ' ')}` : 'What do you think? →'}
-              </span>
-            </div>
-          )}
         </div>
       </div>
     ),
@@ -153,11 +176,9 @@ export async function GET(req: Request, { params }: { params: Promise<{ id: stri
       width: 1200,
       height: 630,
       fonts: [
-        { name: 'Inter', data: font400, style: 'normal' as const, weight: 400 },
         { name: 'Inter', data: font500, style: 'normal' as const, weight: 500 },
         { name: 'Inter', data: font600, style: 'normal' as const, weight: 600 },
         { name: 'Inter', data: font700, style: 'normal' as const, weight: 700 },
-        { name: 'Inter', data: font800, style: 'normal' as const, weight: 800 },
       ],
     },
   )

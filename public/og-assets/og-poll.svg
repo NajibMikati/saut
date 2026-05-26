@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 1200 630" font-family="Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif">
+  <rect width="1200" height="630" fill="#FAFAF9"/>
+
+  <!-- Brand mark + category -->
+  <image href="/logo-black.svg" xlink:href="/logo-black.svg" x="80" y="72" width="116" height="50" preserveAspectRatio="xMinYMid meet"/>
+  <text x="1120" y="104" font-size="14" font-weight="500" fill="#71717A" text-anchor="end" letter-spacing="-0.1">Politics</text>
+
+  <!-- Question -->
+  <g fill="#0A0A0A" font-weight="700" letter-spacing="-1.6">
+    <text x="80" y="262" font-size="64">Should the U.S. recognize</text>
+    <text x="80" y="338" font-size="64">Palestine as a state?</text>
+  </g>
+
+  <!-- Result: 62% with muted % glyph + stance accent -->
+  <g>
+    <text x="80" y="504" font-size="64" font-weight="700" fill="#0A0A0A" letter-spacing="-1.3" style="font-variant-numeric: tabular-nums;">62</text>
+    <text x="156" y="504" font-size="40" font-weight="600" fill="#A1A1AA" letter-spacing="-0.6">%</text>
+    <text x="80" y="540" font-size="22" font-weight="500" fill="#10B981" letter-spacing="-0.3">Supportive</text>
+  </g>
+
+  <!-- Meta -->
+  <text x="80" y="590" font-size="14" font-weight="500" fill="#71717A" letter-spacing="-0.1">3,481 voices analyzed</text>
+</svg>

@@ -1,0 +1,369 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1320 760" font-family="Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif">
+  <defs>
+    <filter id="cardShadow" x="-2%" y="-2%" width="104%" height="104%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="3"/>
+      <feOffset dx="0" dy="2"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.05"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+    <filter id="pillShadow" x="-20%" y="-20%" width="140%" height="140%">
+      <feGaussianBlur in="SourceAlpha" stdDeviation="1"/>
+      <feOffset dx="0" dy="1"/>
+      <feComponentTransfer><feFuncA type="linear" slope="0.06"/></feComponentTransfer>
+      <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+    </filter>
+  </defs>
+
+  <rect x="0.5" y="0.5" width="1319" height="759" rx="16" fill="#FAFAF9" stroke="#E7E5E4"/>
+
+  <!-- SIDEBAR -->
+  <g>
+    <g transform="translate(12, 12)">
+      <rect x="8" y="8" width="32" height="32" rx="10" fill="#1D4ED8"/>
+      <text x="24" y="29" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle" letter-spacing="-0.02em">AR</text>
+      <text x="48" y="24" font-size="13" font-weight="600" fill="#111827">Atlas Research</text>
+      <text x="48" y="38" font-size="10" fill="#9CA3AF">Enterprise &#183; Global</text>
+      <path d="M 188 22 L 194 28 L 200 22" stroke="#9CA3AF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
+
+    <g transform="translate(12, 72)">
+      <rect x="0" y="0" width="208" height="34" rx="8" fill="#F5F5F4" stroke="#E7E5E4"/>
+      <circle cx="14" cy="17" r="4.5" fill="none" stroke="#9CA3AF" stroke-width="1.4"/>
+      <line x1="17.5" y1="20.5" x2="21" y2="24" stroke="#9CA3AF" stroke-width="1.4" stroke-linecap="round"/>
+      <text x="30" y="21" font-size="12" fill="#9CA3AF">Search...</text>
+      <rect x="170" y="9" width="26" height="16" rx="3" fill="#FFFFFF" stroke="#E7E5E4"/>
+      <text x="183" y="20" font-size="9" fill="#6B7280" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">K</text>
+    </g>
+
+    <g transform="translate(12, 120)">
+      <rect x="0" y="0" width="208" height="32" rx="10" fill="#FFFFFF" stroke="#E7E5E4" filter="url(#pillShadow)"/>
+      <g transform="translate(12, 10)">
+        <rect x="0" y="0" width="5" height="5" rx="1" fill="#4B5563"/>
+        <rect x="7" y="0" width="5" height="5" rx="1" fill="#4B5563"/>
+        <rect x="0" y="7" width="5" height="5" rx="1" fill="#4B5563"/>
+        <rect x="7" y="7" width="5" height="5" rx="1" fill="#4B5563"/>
+      </g>
+      <text x="36" y="20" font-size="13" font-weight="500" fill="#111827">Overview</text>
+
+      <g transform="translate(12, 46)">
+        <circle cx="6" cy="6" r="5" fill="none" stroke="#9CA3AF" stroke-width="1.3"/>
+        <circle cx="6" cy="6" r="1.5" fill="#9CA3AF"/>
+      </g>
+      <text x="36" y="56" font-size="13" fill="#71717A">Monitors</text>
+
+      <g transform="translate(12, 82)">
+        <rect x="0" y="1" width="13" height="2" rx="1" fill="#9CA3AF"/>
+        <rect x="0" y="5" width="13" height="2" rx="1" fill="#9CA3AF"/>
+        <rect x="0" y="9" width="13" height="2" rx="1" fill="#9CA3AF"/>
+      </g>
+      <text x="36" y="92" font-size="13" fill="#71717A">All Polls</text>
+
+      <g transform="translate(12, 118)">
+        <path d="M 1 11 L 5 7 L 8 9 L 12 3" stroke="#9CA3AF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+        <path d="M 9 3 L 12 3 L 12 6" stroke="#9CA3AF" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <text x="36" y="128" font-size="13" fill="#71717A">Analytics</text>
+
+      <g transform="translate(12, 154)">
+        <path d="M 2 8 Q 2 2 6.5 2 Q 11 2 11 8 L 12 10 L 1 10 Z" stroke="#9CA3AF" stroke-width="1.3" fill="none" stroke-linejoin="round"/>
+        <path d="M 5 11 Q 6.5 13 8 11" stroke="#9CA3AF" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      </g>
+      <text x="36" y="164" font-size="13" fill="#71717A">Alerts</text>
+      <circle cx="194" cy="160" r="9" fill="#EF4444"/>
+      <text x="194" y="164" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+    </g>
+
+    <text x="28" y="320" font-size="9" font-weight="700" fill="#9CA3AF" letter-spacing="0.12em">TOOLS</text>
+    <g transform="translate(12, 332)">
+      <g transform="translate(12, 10)">
+        <path d="M 6 0 L 6 9 M 2 5 L 6 9 L 10 5 M 0 12 L 12 12" stroke="#9CA3AF" stroke-width="1.4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+      <text x="36" y="20" font-size="13" fill="#71717A">Export</text>
+
+      <g transform="translate(12, 46)">
+        <circle cx="3" cy="9" r="2.5" stroke="#9CA3AF" stroke-width="1.3" fill="none"/>
+        <path d="M 5 8 L 12 1 M 9 4 L 11 6" stroke="#9CA3AF" stroke-width="1.3" fill="none" stroke-linecap="round"/>
+      </g>
+      <text x="36" y="56" font-size="13" fill="#71717A">API</text>
+    </g>
+
+    <text x="28" y="436" font-size="9" font-weight="700" fill="#9CA3AF" letter-spacing="0.12em">MONITORS</text>
+    <g transform="translate(20, 446)" font-size="11">
+      <circle cx="6" cy="14" r="4" fill="#22C55E"/>
+      <text x="18" y="17" fill="#71717A">AI governance &amp; frontier...</text>
+      <text x="196" y="17" fill="#9CA3AF" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">62</text>
+
+      <circle cx="6" cy="40" r="4" fill="#8B5CF6"/>
+      <text x="18" y="43" fill="#71717A">Climate &amp; energy transiti...</text>
+      <text x="196" y="43" fill="#9CA3AF" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">49</text>
+
+      <circle cx="6" cy="66" r="4" fill="#EF4444"/>
+      <text x="18" y="69" fill="#71717A">Online speech &amp; platfor...</text>
+      <text x="196" y="69" fill="#9CA3AF" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">24</text>
+
+      <circle cx="6" cy="92" r="4" fill="#F59E0B"/>
+      <text x="18" y="95" fill="#71717A">Labor markets &amp; automa...</text>
+      <text x="196" y="95" fill="#9CA3AF" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">41</text>
+    </g>
+  </g>
+
+  <!-- MAIN CARD -->
+  <rect x="240" y="8" width="1072" height="744" rx="16" fill="#FFFFFF" stroke="#E7E5E4" filter="url(#cardShadow)"/>
+
+  <!-- Header: Overview title + time pills + Live -->
+  <text x="272" y="50" font-size="22" font-weight="600" fill="#111827" letter-spacing="-0.02em">Overview</text>
+
+  <g transform="translate(1100, 28)">
+    <rect x="0" y="0" width="138" height="28" rx="8" fill="#F5F5F4" stroke="#E7E5E4"/>
+    <rect x="3" y="3" width="36" height="22" rx="6" fill="#FFFFFF" stroke="#E7E5E4" filter="url(#pillShadow)"/>
+    <text x="21" y="19" font-size="11" font-weight="600" fill="#111827" text-anchor="middle">24h</text>
+    <text x="54" y="19" font-size="11" fill="#9CA3AF" text-anchor="middle">7d</text>
+    <text x="84" y="19" font-size="11" fill="#9CA3AF" text-anchor="middle">30d</text>
+    <text x="118" y="19" font-size="11" fill="#9CA3AF" text-anchor="middle">90d</text>
+  </g>
+  <g transform="translate(1252, 28)">
+    <circle cx="6" cy="14" r="3" fill="#3B82F6"/>
+    <text x="14" y="18" font-size="11" font-weight="500" fill="#9CA3AF">Live</text>
+  </g>
+
+  <!-- StatsBar -->
+  <line x1="240" y1="76" x2="1312" y2="76" stroke="#F4F4F5"/>
+  <g transform="translate(272, 96)" font-size="11">
+    <text x="0" y="0" font-weight="600" fill="#9CA3AF" letter-spacing="0.12em">MONITORS</text>
+    <text x="76" y="0" font-weight="700" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">4</text>
+
+    <text x="116" y="0" font-weight="600" fill="#9CA3AF" letter-spacing="0.12em">POLLS</text>
+    <text x="164" y="0" font-weight="700" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">8</text>
+
+    <text x="196" y="0" font-weight="600" fill="#9CA3AF" letter-spacing="0.12em">VOICES</text>
+    <text x="254" y="0" font-weight="700" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">13,273</text>
+
+    <text x="324" y="0" font-weight="600" fill="#9CA3AF" letter-spacing="0.12em">ARABIC</text>
+    <text x="378" y="0" font-weight="700" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">0</text>
+
+    <text x="408" y="0" font-weight="600" fill="#9CA3AF" letter-spacing="0.12em">ENGLISH</text>
+    <text x="470" y="0" font-weight="700" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">8</text>
+
+    <text x="502" y="0" font-weight="600" fill="#9CA3AF" letter-spacing="0.12em">AVG SENTIMENT</text>
+    <text x="616" y="0" font-weight="700" fill="#111827" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">49</text>
+  </g>
+  <line x1="240" y1="118" x2="1312" y2="118" stroke="#F4F4F5"/>
+
+  <!-- Vertical divider between main content and voice feed -->
+  <line x1="972" y1="118" x2="972" y2="752" stroke="#F4F4F5"/>
+
+  <!-- MAIN CONTENT (alerts + top movers) -->
+  <g>
+    <!-- Active Alerts header -->
+    <text x="272" y="148" font-size="10" font-weight="700" fill="#9CA3AF" letter-spacing="0.12em">ACTIVE ALERTS</text>
+
+    <!-- Alerts container -->
+    <rect x="272" y="160" width="672" height="86" rx="12" fill="#FFFFFF" stroke="#F4F4F5"/>
+    <rect x="272" y="160" width="672" height="43" rx="12" fill="#FEF2F2" fill-opacity="0.4"/>
+    <line x1="272" y1="203" x2="944" y2="203" stroke="#F4F4F5"/>
+
+    <g transform="translate(290, 181)">
+      <circle cx="0" cy="0" r="4" fill="#EF4444"/>
+      <text x="14" y="4" font-size="13" font-weight="500" fill="#111827">Velocity spike</text>
+      <text x="116" y="4" font-size="13" fill="#6B7280">Online speech &amp; platform policy &#8212; Voice volume up 3.1x on algorithmic-liability bi...</text>
+      <text x="640" y="4" font-size="10" fill="#D1D5DB" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">18h ago</text>
+    </g>
+    <g transform="translate(290, 224)">
+      <circle cx="0" cy="0" r="4" fill="#F59E0B"/>
+      <text x="14" y="4" font-size="13" font-weight="500" fill="#111827">Polarization shift</text>
+      <text x="126" y="4" font-size="13" fill="#6B7280">Climate &amp; energy transition &#8212; Nuclear-essential split is now 52/48 &#8212; was 71/29...</text>
+      <text x="640" y="4" font-size="10" fill="#D1D5DB" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">2h ago</text>
+    </g>
+
+    <!-- Top Movers header -->
+    <text x="272" y="282" font-size="10" font-weight="700" fill="#9CA3AF" letter-spacing="0.12em">TOP MOVERS &#8212; 24H</text>
+
+    <!-- Top Movers container -->
+    <rect x="272" y="294" width="672" height="280" rx="12" fill="#FFFFFF" stroke="#F4F4F5"/>
+
+    <!-- Table header -->
+    <g transform="translate(272, 294)" font-size="10" font-weight="600" fill="#9CA3AF" letter-spacing="0.08em">
+      <text x="16" y="22">POLL</text>
+      <text x="430" y="22">CAT</text>
+      <text x="510" y="22" text-anchor="end">VOICES</text>
+      <text x="530" y="22">SENTIMENT</text>
+      <text x="640" y="22" text-anchor="middle">&#916; 24H</text>
+      <line x1="0" y1="32" x2="672" y2="32" stroke="#F4F4F5"/>
+    </g>
+
+    <!-- Table rows -->
+    <g transform="translate(272, 326)" font-size="13">
+      <g>
+        <text x="16" y="26" fill="#111827" font-weight="500">Should governments require safety audits for frontier AI ...</text>
+        <rect x="418" y="14" width="44" height="18" rx="4" fill="#EFF6FF"/>
+        <text x="440" y="26" font-size="9" font-weight="700" fill="#1D4ED8" text-anchor="middle" letter-spacing="0.04em">TECH</text>
+        <text x="510" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end" font-weight="600">1,247</text>
+        <rect x="530" y="19" width="80" height="6" rx="3" fill="#F4F4F5"/>
+        <rect x="530" y="19" width="50" height="6" rx="3" fill="#10B981"/>
+        <text x="618" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">62</text>
+        <g transform="translate(640, 26)">
+          <path d="M -1 -4 L 2 -7 L 5 -4 M 2 -7 L 2 2" stroke="#10B981" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="9" y="0" fill="#10B981" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">3</text>
+        </g>
+        <path d="M 666 22 L 676 20 L 686 23 L 696 16 L 706 18 L 716 13" stroke="#10B981" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <g transform="translate(0, 40)">
+        <line x1="0" y1="-8" x2="672" y2="-8" stroke="#F4F4F5"/>
+        <text x="16" y="26" fill="#111827" font-weight="500">Has remote work been a net positive for the economy?</text>
+        <rect x="418" y="14" width="44" height="18" rx="4" fill="#FEF3C7"/>
+        <text x="440" y="26" font-size="9" font-weight="700" fill="#92400E" text-anchor="middle" letter-spacing="0.04em">ECON</text>
+        <text x="510" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end" font-weight="600">2,103</text>
+        <rect x="530" y="19" width="80" height="6" rx="3" fill="#F4F4F5"/>
+        <rect x="530" y="19" width="22" height="6" rx="3" fill="#EF4444"/>
+        <text x="618" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">28</text>
+        <g transform="translate(640, 26)">
+          <path d="M -1 -2 L 2 1 L 5 -2 M 2 -5 L 2 1" stroke="#EF4444" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="9" y="0" fill="#EF4444" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">14</text>
+        </g>
+        <path d="M 666 16 L 676 18 L 686 17 L 696 21 L 706 20 L 716 23" stroke="#EF4444" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <g transform="translate(0, 80)">
+        <line x1="0" y1="-8" x2="672" y2="-8" stroke="#F4F4F5"/>
+        <text x="16" y="26" fill="#111827" font-weight="500">Should social media platforms be liable for algorithmic ha...</text>
+        <rect x="418" y="14" width="44" height="18" rx="4" fill="#EFF6FF"/>
+        <text x="440" y="26" font-size="9" font-weight="700" fill="#1D4ED8" text-anchor="middle" letter-spacing="0.04em">TECH</text>
+        <text x="510" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end" font-weight="600">1,891</text>
+        <rect x="530" y="19" width="80" height="6" rx="3" fill="#F4F4F5"/>
+        <rect x="530" y="19" width="45" height="6" rx="3" fill="#F59E0B"/>
+        <text x="618" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">56</text>
+        <g transform="translate(640, 26)">
+          <path d="M -1 -2 L 2 1 L 5 -2 M 2 -5 L 2 1" stroke="#EF4444" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="9" y="0" fill="#EF4444" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">3</text>
+        </g>
+        <path d="M 666 17 L 676 16 L 686 18 L 696 19 L 706 18 L 716 21" stroke="#EF4444" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <g transform="translate(0, 120)">
+        <line x1="0" y1="-8" x2="672" y2="-8" stroke="#F4F4F5"/>
+        <text x="16" y="26" fill="#111827" font-weight="500">Is nuclear power essential to reaching net-zero by 2050?</text>
+        <rect x="412" y="14" width="56" height="18" rx="4" fill="#DCFCE7"/>
+        <text x="440" y="26" font-size="9" font-weight="700" fill="#166534" text-anchor="middle" letter-spacing="0.04em">CLIMATE</text>
+        <text x="510" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end" font-weight="600">3,412</text>
+        <rect x="530" y="19" width="80" height="6" rx="3" fill="#F4F4F5"/>
+        <rect x="530" y="19" width="25" height="6" rx="3" fill="#EF4444"/>
+        <text x="618" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">31</text>
+        <g transform="translate(640, 26)">
+          <path d="M -1 -2 L 2 1 L 5 -2 M 2 -5 L 2 1" stroke="#EF4444" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="9" y="0" fill="#EF4444" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">2</text>
+        </g>
+        <path d="M 666 18 L 676 19 L 686 18 L 696 21 L 706 20 L 716 22" stroke="#EF4444" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <g transform="translate(0, 160)">
+        <line x1="0" y1="-8" x2="672" y2="-8" stroke="#F4F4F5"/>
+        <text x="16" y="26" fill="#111827" font-weight="500">Should AI-generated content carry a mandatory waterma...</text>
+        <rect x="418" y="14" width="44" height="18" rx="4" fill="#EFF6FF"/>
+        <text x="440" y="26" font-size="9" font-weight="700" fill="#1D4ED8" text-anchor="middle" letter-spacing="0.04em">TECH</text>
+        <text x="510" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end" font-weight="600">987</text>
+        <rect x="530" y="19" width="80" height="6" rx="3" fill="#F4F4F5"/>
+        <rect x="530" y="19" width="51" height="6" rx="3" fill="#10B981"/>
+        <text x="618" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">64</text>
+        <g transform="translate(640, 26)">
+          <path d="M -1 -4 L 2 -7 L 5 -4 M 2 -7 L 2 2" stroke="#10B981" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="9" y="0" fill="#10B981" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">2</text>
+        </g>
+        <path d="M 666 22 L 676 20 L 686 21 L 696 16 L 706 17 L 716 14" stroke="#10B981" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+
+      <g transform="translate(0, 200)">
+        <line x1="0" y1="-8" x2="672" y2="-8" stroke="#F4F4F5"/>
+        <text x="16" y="26" fill="#111827" font-weight="500">Are sovereign wealth funds being managed transparently?</text>
+        <rect x="418" y="14" width="44" height="18" rx="4" fill="#FEF3C7"/>
+        <text x="440" y="26" font-size="9" font-weight="700" fill="#92400E" text-anchor="middle" letter-spacing="0.04em">ECON</text>
+        <text x="510" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" text-anchor="end" font-weight="600">1,654</text>
+        <rect x="530" y="19" width="80" height="6" rx="3" fill="#F4F4F5"/>
+        <rect x="530" y="19" width="15" height="6" rx="3" fill="#EF4444"/>
+        <text x="618" y="26" fill="#374151" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">19</text>
+        <g transform="translate(640, 26)">
+          <path d="M -1 -2 L 2 1 L 5 -2 M 2 -5 L 2 1" stroke="#EF4444" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+          <text x="9" y="0" fill="#EF4444" font-family="ui-monospace, SFMono-Regular, Menlo, monospace" font-weight="600">6</text>
+        </g>
+        <path d="M 666 16 L 676 18 L 686 19 L 696 20 L 706 22 L 716 24" stroke="#EF4444" stroke-width="1.5" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+      </g>
+    </g>
+  </g>
+
+  <!-- VOICE FEED PANEL (white, border-left) -->
+  <g>
+    <!-- Sticky header -->
+    <g transform="translate(992, 138)">
+      <text x="0" y="0" font-size="10" font-weight="700" fill="#9CA3AF" letter-spacing="0.12em">VOICE FEED (5)</text>
+      <rect x="280" y="-12" width="28" height="18" rx="4" fill="#F9FAFB" stroke="#F4F4F5"/>
+      <text x="294" y="1" font-size="9" font-weight="600" fill="#6B7280" text-anchor="middle" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">EN 8</text>
+    </g>
+    <line x1="972" y1="156" x2="1312" y2="156" stroke="#F4F4F5"/>
+
+    <!-- Voice card 1 (X) -->
+    <g transform="translate(992, 172)">
+      <circle cx="12" cy="12" r="11" fill="#000000"/>
+      <text x="12" y="16" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">X</text>
+      <text x="32" y="11" font-size="11" font-weight="600" fill="#111827">@frontier_ai</text>
+      <text x="296" y="11" font-size="10" fill="#9CA3AF" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">12m</text>
+      <text x="32" y="26" font-size="10" fill="#9CA3AF">X</text>
+      <text x="0" y="46" font-size="11.5" fill="#374151" font-style="italic">&#8220;Frontier model evals before release</text>
+      <text x="0" y="62" font-size="11.5" fill="#374151" font-style="italic">is the absolute minimum. The industry</text>
+      <text x="0" y="78" font-size="11.5" fill="#374151" font-style="italic">already runs them &#8212; codifying it just</text>
+      <text x="0" y="94" font-size="11.5" fill="#374151" font-style="italic">makes the floor visible.&#8221;</text>
+      <rect x="0" y="106" width="62" height="18" rx="9" fill="rgba(37,99,235,0.06)" stroke="rgba(37,99,235,0.18)"/>
+      <text x="31" y="119" font-size="9" font-weight="600" fill="#2563EB" text-anchor="middle">Supportive</text>
+      <text x="70" y="119" font-size="10" fill="#9CA3AF">Safety audits for frontier AI</text>
+    </g>
+
+    <line x1="992" y1="312" x2="1292" y2="312" stroke="#F4F4F5"/>
+
+    <!-- Voice card 2 (Reddit) -->
+    <g transform="translate(992, 328)">
+      <circle cx="12" cy="12" r="11" fill="#FF4500"/>
+      <text x="12" y="16" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">r</text>
+      <text x="32" y="11" font-size="11" font-weight="600" fill="#111827">u/policymatters</text>
+      <text x="296" y="11" font-size="10" fill="#9CA3AF" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">38m</text>
+      <text x="32" y="26" font-size="10" fill="#9CA3AF">Reddit</text>
+      <text x="0" y="46" font-size="11.5" fill="#374151" font-style="italic">&#8220;Mandatory pre-deployment audits</text>
+      <text x="0" y="62" font-size="11.5" fill="#374151" font-style="italic">without a defined methodology are just</text>
+      <text x="0" y="78" font-size="11.5" fill="#374151" font-style="italic">security theater. Show me the test suite</text>
+      <text x="0" y="94" font-size="11.5" fill="#374151" font-style="italic">first, then I will support it.&#8221;</text>
+      <rect x="0" y="106" width="46" height="18" rx="9" fill="rgba(239,68,68,0.06)" stroke="rgba(239,68,68,0.15)"/>
+      <text x="23" y="119" font-size="9" font-weight="600" fill="#EF4444" text-anchor="middle">Critical</text>
+      <text x="54" y="119" font-size="10" fill="#9CA3AF">Safety audits for frontier AI</text>
+    </g>
+
+    <line x1="992" y1="468" x2="1292" y2="468" stroke="#F4F4F5"/>
+
+    <!-- Voice card 3 (News) -->
+    <g transform="translate(992, 484)">
+      <rect x="1" y="1" width="22" height="22" rx="6" fill="#27272A"/>
+      <text x="12" y="16" font-size="8" font-weight="700" fill="#FFFFFF" text-anchor="middle">N</text>
+      <text x="32" y="11" font-size="11" font-weight="600" fill="#111827">The Economist</text>
+      <text x="296" y="11" font-size="10" fill="#9CA3AF" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">1h</text>
+      <text x="32" y="26" font-size="10" fill="#9CA3AF">News</text>
+      <text x="0" y="46" font-size="11.5" fill="#374151" font-style="italic">&#8220;Five years on, the remote-work</text>
+      <text x="0" y="62" font-size="11.5" fill="#374151" font-style="italic">productivity question still has no</text>
+      <text x="0" y="78" font-size="11.5" fill="#374151" font-style="italic">consensus answer. The data points in</text>
+      <text x="0" y="94" font-size="11.5" fill="#374151" font-style="italic">every direction depending on the...&#8221;</text>
+      <rect x="0" y="106" width="50" height="18" rx="9" fill="rgba(107,114,128,0.06)" stroke="rgba(107,114,128,0.15)"/>
+      <text x="25" y="119" font-size="9" font-weight="600" fill="#6B7280" text-anchor="middle">Neutral</text>
+      <text x="58" y="119" font-size="10" fill="#9CA3AF">Remote work and the economy</text>
+    </g>
+
+    <line x1="992" y1="624" x2="1292" y2="624" stroke="#F4F4F5"/>
+
+    <!-- Voice card 4 (X) - partial -->
+    <g transform="translate(992, 640)">
+      <circle cx="12" cy="12" r="11" fill="#000000"/>
+      <text x="12" y="16" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">X</text>
+      <text x="32" y="11" font-size="11" font-weight="600" fill="#111827">@climate_realist</text>
+      <text x="296" y="11" font-size="10" fill="#9CA3AF" text-anchor="end" font-family="ui-monospace, SFMono-Regular, Menlo, monospace">2h</text>
+      <text x="32" y="26" font-size="10" fill="#9CA3AF">X</text>
+      <text x="0" y="46" font-size="11.5" fill="#374151" font-style="italic">&#8220;Every credible net-zero pathway from</text>
+      <text x="0" y="62" font-size="11.5" fill="#374151" font-style="italic">the IEA includes a doubling of nuclear</text>
+      <text x="0" y="78" font-size="11.5" fill="#374151" font-style="italic">capacity. Pretending otherwise is...&#8221;</text>
+    </g>
+  </g>
+</svg>

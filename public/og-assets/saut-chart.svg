@@ -1,0 +1,99 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 420" font-family="Inter, -apple-system, BlinkMacSystemFont, system-ui, sans-serif">
+  <defs>
+    <clipPath id="beforeHover">
+      <rect x="0" y="0" width="367" height="344"/>
+    </clipPath>
+    <clipPath id="afterHover">
+      <rect x="367" y="0" width="275" height="344"/>
+    </clipPath>
+  </defs>
+
+  <rect width="720" height="420" fill="#ffffff"/>
+
+  <!-- Range pills (top right, matches actual PollChart UI) -->
+  <g font-size="11" font-weight="500" style="font-variant-numeric: tabular-nums;">
+    <text x="510" y="24" fill="#9CA3AF" text-anchor="middle">1H</text>
+    <text x="540" y="24" fill="#9CA3AF" text-anchor="middle">6H</text>
+    <text x="570" y="24" fill="#9CA3AF" text-anchor="middle">1D</text>
+
+    <rect x="586" y="10" width="32" height="22" rx="6" fill="#F4F4F5"/>
+    <text x="602" y="24" font-weight="600" fill="#111827" text-anchor="middle">1W</text>
+
+    <text x="634" y="24" fill="#9CA3AF" text-anchor="middle">1M</text>
+    <text x="670" y="24" fill="#9CA3AF" text-anchor="middle">ALL</text>
+  </g>
+
+  <g transform="translate(8, 50)" shape-rendering="geometricPrecision">
+
+    <g stroke="rgba(0,0,0,0.05)" stroke-width="1">
+      <line x1="0" y1="0" x2="642" y2="0"/>
+      <line x1="0" y1="115" x2="642" y2="115"/>
+      <line x1="0" y1="229" x2="642" y2="229"/>
+      <line x1="0" y1="344" x2="642" y2="344"/>
+    </g>
+
+    <g font-size="10" fill="#9CA3AF" text-anchor="middle">
+      <text x="0" y="362">May 18</text>
+      <text x="161" y="362">May 19</text>
+      <text x="321" y="362">May 21</text>
+      <text x="482" y="362">May 23</text>
+      <text x="642" y="362">May 25</text>
+    </g>
+
+    <!-- Lines BEFORE cursor (full opacity) -->
+    <g stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" clip-path="url(#beforeHover)">
+      <path d="M 0 166 L 92 166 L 92 149 L 275 149 L 275 126 L 459 126 L 459 98 L 550 98 L 550 69 L 642 69 L 642 46" stroke="#22c55e"/>
+      <path d="M 0 178 L 92 178 L 92 183 L 275 183 L 275 201 L 459 201 L 459 224 L 550 224 L 550 235 L 642 235 L 642 258" stroke="#64748b"/>
+      <path d="M 0 287 L 92 287 L 92 298 L 275 298 L 275 304 L 459 304 L 459 310 L 550 310 L 550 327 L 642 327" stroke="#f97316"/>
+    </g>
+
+    <!-- Lines AFTER cursor faded to 0.3 -->
+    <g stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" fill="none" stroke-opacity="0.3" clip-path="url(#afterHover)">
+      <path d="M 0 166 L 92 166 L 92 149 L 275 149 L 275 126 L 459 126 L 459 98 L 550 98 L 550 69 L 642 69 L 642 46" stroke="#22c55e"/>
+      <path d="M 0 178 L 92 178 L 92 183 L 275 183 L 275 201 L 459 201 L 459 224 L 550 224 L 550 235 L 642 235 L 642 258" stroke="#64748b"/>
+      <path d="M 0 287 L 92 287 L 92 298 L 275 298 L 275 304 L 459 304 L 459 310 L 550 310 L 550 327 L 642 327" stroke="#f97316"/>
+    </g>
+
+    <!-- Endpoint markers (dot with halo, Kalshi style) -->
+    <g>
+      <circle cx="642" cy="46" r="7" fill="#22c55e" opacity="0.18"/>
+      <circle cx="642" cy="46" r="3.5" fill="#22c55e"/>
+      <circle cx="642" cy="258" r="7" fill="#64748b" opacity="0.18"/>
+      <circle cx="642" cy="258" r="3.5" fill="#64748b"/>
+      <circle cx="642" cy="327" r="7" fill="#f97316" opacity="0.18"/>
+      <circle cx="642" cy="327" r="3.5" fill="#f97316"/>
+    </g>
+
+    <!-- Endpoint labels (outside chart, right margin) -->
+    <g style="font-variant-numeric: tabular-nums;">
+      <text x="652" y="42" font-size="10" font-weight="500" fill="#6B7280">Supportive</text>
+      <text x="652" y="56" font-size="13" font-weight="600" fill="#22c55e">62%</text>
+
+      <text x="652" y="254" font-size="10" font-weight="500" fill="#6B7280">Critical</text>
+      <text x="652" y="268" font-size="13" font-weight="600" fill="#64748b">25%</text>
+
+      <text x="652" y="323" font-size="10" font-weight="500" fill="#6B7280">Neutral</text>
+      <text x="652" y="337" font-size="13" font-weight="600" fill="#f97316">13%</text>
+    </g>
+
+    <!-- Hover cursor line -->
+    <line x1="367" y1="0" x2="367" y2="344" stroke="rgba(0,0,0,0.15)" stroke-width="1"/>
+
+    <!-- Hover dots -->
+    <g>
+      <circle cx="367" cy="126" r="4" fill="#22c55e" stroke="#ffffff" stroke-width="2"/>
+      <circle cx="367" cy="201" r="4" fill="#64748b" stroke="#ffffff" stroke-width="2"/>
+      <circle cx="367" cy="304" r="4" fill="#f97316" stroke="#ffffff" stroke-width="2"/>
+    </g>
+
+    <!-- Hover value labels - sit on faded line so readable -->
+    <g font-size="11" font-weight="600" style="font-variant-numeric: tabular-nums;">
+      <text x="375" y="130" fill="#22c55e">48.0%</text>
+      <text x="375" y="205" fill="#64748b">35.0%</text>
+      <text x="375" y="308" fill="#f97316">17.0%</text>
+    </g>
+
+    <!-- Hover timestamp at top -->
+    <text x="367" y="-12" font-size="11" font-weight="500" fill="#111111" text-anchor="middle" style="font-variant-numeric: tabular-nums;">May 22, 2026</text>
+  </g>
+</svg>
