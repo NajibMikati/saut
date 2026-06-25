@@ -4,7 +4,11 @@
  * Docs: https://apidirect.io/
  */
 
-const API_KEY = process.env.API_DIRECT_KEY
+/* Kill-switch: set to true to stop all API Direct calls and prevent charges
+ * while the project is paused. Set back to false to re-enable. */
+const DISABLED = true
+
+const API_KEY = DISABLED ? undefined : process.env.API_DIRECT_KEY
 const BASE = 'https://apidirect.io/v1'
 
 export interface ApiDirectPost {
